@@ -36,7 +36,7 @@ import {
 import {
   FILONS_PAR_STRATE, PIOCHES, equipA, degatsClic, critChance, critMult,
   multCompagnon, dpsUn, dps, partRiche, mEclats, talentMax, talentEffectif, record,
-  eclatsDuRecord, autoclicSuspect, garderRecentes, noterRelachement, FRAPPES_MAX, FRAPPES_RAFALE, HORLOGE_TOLERANCE, CACHE_MAX,
+  eclatsDuRecord, autoclicSuspect, garderRecentes, noterRelachement, majDecote, FRAPPES_MAX, FRAPPES_RAFALE, HORLOGE_TOLERANCE, CACHE_MAX,
   teinteFortune, xpRequis, brisesIci, eclatsDispo, ECLAT_BONUS, coutUn,
   coutN, nbAbordable, genererEclats, strate,
   naitreFilon, infliger, simulerAbsence, rendementAbsence, absenceMax,
@@ -91,7 +91,7 @@ function sobreParDefaut() {
 
 function MinesDeKazim({
   onCommande, onRemise, remisePayee = false, tafix = TAFIX_VIDE, onTafix,
-  storage, spritesBase, godPioche = false, onAutoclic = null, reprise = 0,
+  storage, spritesBase, godPioche = false, controleAutoclic = false, reprise = 0,
 }) {
   const S = useRef(etatNeuf());
   // Lue une fois, à la relecture de la sauvegarde (voir plus bas).
@@ -322,9 +322,12 @@ function MinesDeKazim({
   /* Les frappes tentées des dernières secondes, refusées comprises, pour le
      contrôle des autoclickers (`autoclicSuspect`) : l'instant, la position
      du doigt ou du pointeur (rien au clavier) et la durée de l'appui, notée
-     au relâchement (`relacher`). Signalé une fois. */
+     au relâchement (`relacher`). */
   const tentees = useRef([]);
-  const signale = useRef(false);
+  /* La décote des frappes de machine (`majDecote`) : `x` divise chaque frappe
+     manuelle. `rendement` n'en garde que l'affichage, arrondi. */
+  const decote = useRef({ x: 1, t: 0, averti: false });
+  const [rendement, setRendement] = useState(1);
   /** Le relâchement d'une frappe : la durée de son appui, pour `appuisMecaniques`. */
   const relacher = useCallback((ev) => {
     noterRelachement(tentees.current, ev?.pointerId ?? ev?.code ?? "clavier", ev?.timeStamp);
@@ -338,14 +341,23 @@ function MinesDeKazim({
     if (ev?.pointerType === "mouse") { try { ev.currentTarget?.setPointerCapture?.(ev.pointerId); } catch { /* pointeur déjà relâché */ } }
     const sq = seau.current;
     const maintenant = performance.now();
-    if (onAutoclic && !signale.current) {
+    if (controleAutoclic) {
       const l = tentees.current;
       const pos = ev && typeof ev.clientX === "number" ? { x: ev.clientX, y: ev.clientY } : {};
       // `a` : l'horodatage de l'événement, pris à sa création et non quand la
       // page le traite, pour que l'appui mesuré ne dépende pas de sa charge.
       l.push({ t: maintenant, ...pos, k: ev?.pointerId ?? ev?.code ?? "clavier", a: ev?.timeStamp });
       garderRecentes(l, maintenant);
-      if (autoclicSuspect(l, maintenant)) { signale.current = true; onAutoclic(); return; }
+      const dc = decote.current;
+      const suspect = autoclicSuspect(l, maintenant);
+      dc.x = majDecote(dc.x, suspect, dc.t ? maintenant - dc.t : 0);
+      dc.t = maintenant;
+      const r = Math.round(100 / dc.x) / 100;
+      setRendement((v) => (v === r ? v : r));
+      if (suspect && !dc.averti) {
+        dc.averti = true;
+        noter("Tafix : « Tac, tac, tac, toujours pareil… Ça, c'est une machine. Tafix rationne l'étoile tant que ça dure. »");
+      }
     }
     sq.jetons = Math.min(FRAPPES_RAFALE, sq.jetons + ((maintenant - sq.t) * FRAPPES_MAX) / 1000);
     sq.t = maintenant;
@@ -356,7 +368,7 @@ function MinesDeKazim({
     // God-Pioche : exactement ce qui reste au filon, pour qu'il se brise sans
     // que le surplus ne file dans les suivants.
     const frenesie = enFrenesie(frenesieRef.current) ? FRENESIE.mult : 1;
-    const d = godPioche ? Math.max(1, s.pv) : degatsClic(s) * (crit ? critMult(s) : 1) * frenesie;
+    const d = godPioche ? Math.max(1, s.pv) : degatsClic(s) * (crit ? critMult(s) : 1) * frenesie / decote.current.x;
     appliquerDegats(d);
     if (effetsRef.current) {
       const p = point(ev);
@@ -373,7 +385,7 @@ function MinesDeKazim({
       minuteurs.current.hit = setTimeout(() => el.classList.remove("kz-hit"), 100);
     }
     forcer();
-  }, [appliquerDegats, point, swing, bulle, onde, particules, rejouer, godPioche, onAutoclic]);
+  }, [appliquerDegats, point, swing, bulle, onde, particules, rejouer, godPioche, controleAutoclic, noter]);
 
   /* ---------- boucle ---------- */
 
@@ -1286,6 +1298,11 @@ function MinesDeKazim({
                  if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) frapper(e); }
                }}
                onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") relacher(e); }}>
+            {rendement < 0.95 && (
+              <p className="kz-decote" role="status">
+                Tafix rationne : rythme de machine, coups <b>×{rendement.toLocaleString("fr-FR")}</b>
+              </p>
+            )}
             <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
               <defs>
                 <radialGradient id="kz-lueur" cx="50%" cy="52%">

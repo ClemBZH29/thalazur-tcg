@@ -746,6 +746,26 @@ pas exclu.
 Aucune fermeture n'a été prononcée sous la règle 2
 avant cette révision (1.1.1 pas encore publiée) : `regle` reste à 2.
 
+**La décote (05/11/2026), à la place de la fermeture.** Décision de Clément
+après l'audit : plus de fermeture de 24 h. Tant que les frappes restent
+suspectes, un compteur `x` monte d'une unité toutes les 10 s et chaque frappe
+manuelle ne rend que 1/x (`majDecote`, `DECOTE`) :
+
+| Rythme de machine tenu | Rendement des frappes |
+|---|---|
+| 10 s (après les 10 s de cadence qui déclenchent le contrôle) | 1/2 |
+| 1 min | 1/7 |
+| 10 min | 1/61 |
+
+Dès que le rythme redevient humain, `x` redescend d'une unité toutes les 2 s :
+une minute de décote se récupère en 12 s. Rien n'est enregistré dans le
+compte, rien ne survit au rechargement de la page : un faux positif coûte
+quelques secondes de rendement, un autoclicker laissé tourner ne rapporte
+bientôt plus rien. Les compagnons ne sont pas touchés. Sur la roche, une
+pastille l'annonce (« Tafix rationne : rythme de machine, coups ×0,5 ») et
+Tafix le dit une fois dans le journal. `bloquerMine` n'est plus appelée ;
+l'écran de fermeture reste pour une fermeture encore en cours.
+
 ## Outils MJ
 
 En développement (`npm run dev`), **Réglages MJ → Mode test → Mines de Kazim**

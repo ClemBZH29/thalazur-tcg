@@ -626,7 +626,27 @@ export function frappesMecaniques(frappes, maintenant) {
   return appuisMecaniques(l) === true;
 }
 
-/** Ce qui ferme la mine : la cadence maximale, tenue, et frappée par une machine. */
+/**
+ * La décote (05/11/2026, décision de Clément) remplace la fermeture de 24 h.
+ * Tant que les frappes restent suspectes (`autoclicSuspect`), un compteur `x`
+ * monte d'une unité toutes les `montee` secondes, et chaque frappe manuelle ne
+ * rend plus que 1/x : moitié après 10 s, un septième après une minute, un
+ * soixantième après dix minutes. Dès que le rythme redevient humain, `x`
+ * redescend vers 1, une unité toutes les `retour` secondes. Rien n'est
+ * enregistré dans le compte : un faux positif ne coûte que quelques secondes
+ * de rendement, et un autoclicker laissé la nuit ne rapporte plus rien.
+ * Les compagnons (frappes automatiques du jeu) ne sont pas touchés.
+ */
+export const DECOTE = { montee: 10, retour: 2, pasMax: 1000 };
+
+/** Le compteur `x` (≥ 1) après `dt` ms passées suspect, ou non. */
+export function majDecote(x, suspect, dt) {
+  if (!(dt > 0)) return x;
+  if (suspect) return x + Math.min(dt, DECOTE.pasMax) / 1000 / DECOTE.montee;
+  return Math.max(1, x - dt / 1000 / DECOTE.retour);
+}
+
+/** Ce qui déclenche la décote : la cadence maximale, tenue, et frappée par une machine. */
 export const autoclicSuspect = (frappes, maintenant) =>
   cadenceSoutenue(frappes, maintenant) && frappesMecaniques(frappes, maintenant);
 

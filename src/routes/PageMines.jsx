@@ -8,7 +8,8 @@ import { finBlocage } from "../jeu/mine.js";
 const heure = (t) => new Date(t).toLocaleString("fr-FR", { weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 /**
- * La mine fermée par Tafix (contrôle des autoclickers, 1.1.0) : la page ne
+ * La mine fermée par Tafix (contrôle des autoclickers, 1.1.0 ; plus prononcée
+ * depuis la décote du 05/11/2026, gardée pour une fermeture encore en cours) : la page ne
  * porte plus le module, rien ne tourne ni ne s'accumule jusqu'à la
  * réouverture, que la page guette pour rouvrir d'elle-même.
  */
@@ -42,7 +43,7 @@ function MineFermee({ jusqua, onRouvrir }) {
 export default function PageMines() {
   const {
     crediterCommande, crediterRemise, remisePayee, majTafix, tafix, versionMine, test,
-    etat, signalerAutoclic, repriseMine,
+    etat, repriseMine,
   } = useJeu();
   // Relu à la réouverture : `finBlocage` dépend de l'heure, pas de l'état.
   const [, relire] = useState(0);
@@ -68,7 +69,7 @@ export default function PageMines() {
         godPioche={test.actif && test.godPioche}
         spritesBase={`${import.meta.env.BASE_URL}kazim/`}
         // Le mode test des outils MJ frappe à volonté.
-        onAutoclic={test.actif ? null : signalerAutoclic}
+        controleAutoclic={!test.actif}
         reprise={repriseMine}
       />
       )}

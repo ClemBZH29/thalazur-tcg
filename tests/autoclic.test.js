@@ -1,6 +1,6 @@
 /** Le contrôle des autoclickers des Mines (1.1.0, révisé en 1.1.1). */
 import { describe, expect, test } from "vitest";
-import { AUTOCLIC, appuisMecaniques, autoclicSuspect, cadenceSoutenue, frappesMecaniques, garderRecentes, horlogeGrossiere, noterRelachement } from "../src/mines/regles.js";
+import { AUTOCLIC, appuisMecaniques, autoclicSuspect, cadenceSoutenue, frappesMecaniques, garderRecentes, horlogeGrossiere, majDecote, DECOTE, noterRelachement } from "../src/mines/regles.js";
 import { bloquerMine, blocageValable, finBlocage } from "../src/jeu/mine.js";
 import { fusionner3 } from "../src/lib/nuage/fusion.js";
 import { etatVide } from "../src/lib/storage.js";
@@ -153,5 +153,25 @@ describe("la fermeture de la mine", () => {
     const ici = bloquerMine(base, 1000);
     const fusion = fusionner3(base, ici, base, etatVide());
     expect(fusion.mine.blocage.jusqua).toBe(1000 + AUTOCLIC.blocage);
+  });
+});
+
+describe("la décote (05/11/2026)", () => {
+  /** `x` après `s` secondes suspectes, frappé dix fois par seconde. */
+  const apres = (s, suspect = true, x = 1) => { for (let i = 0; i < s * 10; i++) x = majDecote(x, suspect, 100); return x; };
+  test("chaque frappe rend 1/x : moitié après 10 s, un septième après une minute", () => {
+    expect(1 / apres(10)).toBeCloseTo(1 / 2, 5);
+    expect(1 / apres(60)).toBeCloseTo(1 / 7, 5);
+    expect(1 / apres(600)).toBeCloseTo(1 / 61, 5);
+  });
+  test("un rythme redevenu humain revient à plein rendement, cinq fois plus vite", () => {
+    const x = apres(60);
+    expect(apres(10, false, x)).toBeCloseTo(2, 5);
+    expect(apres(12, false, x)).toBe(1);
+    expect(majDecote(1, false, 5000)).toBe(1);
+  });
+  test("une longue pause compte pour le retour, pas pour la montée", () => {
+    expect(majDecote(1, true, 3600000)).toBeCloseTo(1 + DECOTE.pasMax / 1000 / DECOTE.montee, 5);
+    expect(majDecote(7, false, 3600000)).toBe(1);
   });
 });
