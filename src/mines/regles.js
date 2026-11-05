@@ -498,6 +498,19 @@ export const FRAPPES_RAFALE = 15;
  *     moyenne. Mesuré dans un navigateur, un autoclicker à 50 ms tombe vers
  *     0,09 (la page ajoute son propre bruit), d'où un seuil large, qui sert
  *     surtout au clavier, où il n'y a pas de position.
+ *
+ * **Révisé le 05/11/2026.** Au clavier, ou à la souris qu'on ne bouge pas,
+ * le point ne départage rien : la barre d'espace n'a pas de position, et un
+ * curseur immobile frappe toujours le même pixel. Le navigateur ne dit pas
+ * non plus d'où vient une frappe (un autoclicker passe par le système, ses
+ * événements sont aussi « vrais » que ceux d'une main). Ce qui reste, c'est
+ * l'**appui** : le temps entre l'enfoncement et le relâchement. Une main tient
+ * la touche ou le bouton quelques dizaines de millisecondes, jamais deux fois
+ * pareil ; une machine relâche aussitôt, ou après un délai fixe. Quand les
+ * appuis sont connus et qu'ils varient comme ceux d'une main
+ * (`appuisMecaniques` faux), la frappe n'est pas suspecte, quels que soient
+ * le rythme et le point. Appuis inconnus (relâchement hors du filon, focus
+ * perdu) : on s'en tient au point et au rythme, comme avant.
  * Les fermetures prononcées sous la première règle sont levées (`regle`,
  * voir src/jeu/mine.js).
  */
@@ -505,6 +518,10 @@ export const FRAPPES_RAFALE = 15;
 // exactement dix par seconde laisse tomber neuf frappes dans certaines tranches.
 export const AUTOCLIC = {
   secondes: 10, parSeconde: FRAPPES_MAX - 1, regularite: 0.2, rayon: 4,
+  // Appuis de machine : moins de `appuiCourt` ms en moyenne, ou un écart type
+  // sous `appuiFixe` ms (une minuterie de machine tremble de 3 à 5 ms). Une
+  // main : 40 à 120 ms, écart type de 10 ms et plus.
+  appuiCourt: 8, appuiFixe: 6, appuisConnus: 0.8,
   blocage: 24 * 3600000, regle: 2,
 };
 
@@ -534,7 +551,20 @@ export function cadenceSoutenue(frappes, maintenant) {
   return tranches.every((n) => n >= parSeconde);
 }
 
-/** Des frappes de machine : intervalles réguliers, toutes au même point. */
+/**
+ * Les appuis (`d`, ms entre enfoncement et relâchement) sont-ils ceux d'une
+ * machine ? `null` s'ils sont trop peu connus pour en juger. La dernière
+ * frappe, pas encore relâchée, ne compte pas.
+ */
+export function appuisMecaniques(l) {
+  const connus = l.filter((f) => typeof f === "object" && Number.isFinite(f.d)).map((f) => f.d);
+  if (connus.length < 2 || connus.length < AUTOCLIC.appuisConnus * (l.length - 1)) return null;
+  const moy = connus.reduce((s, x) => s + x, 0) / connus.length;
+  const et = Math.sqrt(connus.reduce((s, x) => s + (x - moy) ** 2, 0) / connus.length);
+  return moy < AUTOCLIC.appuiCourt || et < AUTOCLIC.appuiFixe;
+}
+
+/** Des frappes de machine : intervalles réguliers, au même point, appuis fixes ou nuls. */
 export function frappesMecaniques(frappes, maintenant) {
   const l = recentes(frappes, maintenant);
   if (l.length < 3) return false;
@@ -543,9 +573,11 @@ export function frappesMecaniques(frappes, maintenant) {
   const et = Math.sqrt(ecarts.reduce((s, x) => s + (x - moy) ** 2, 0) / ecarts.length);
   if (!(moy > 0) || et / moy >= AUTOCLIC.regularite) return false;
   const places = l.filter((f) => typeof f === "object" && Number.isFinite(f.x) && Number.isFinite(f.y));
-  if (!places.length) return true;
-  const [x0, y0] = [places[0].x, places[0].y];
-  return places.every((f) => Math.hypot(f.x - x0, f.y - y0) <= AUTOCLIC.rayon);
+  if (places.length) {
+    const [x0, y0] = [places[0].x, places[0].y];
+    if (!places.every((f) => Math.hypot(f.x - x0, f.y - y0) <= AUTOCLIC.rayon)) return false;
+  }
+  return appuisMecaniques(l) !== false;
 }
 
 /** Ce qui ferme la mine : la cadence maximale, tenue, et frappée par une machine. */

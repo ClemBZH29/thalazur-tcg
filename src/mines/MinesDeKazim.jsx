@@ -320,10 +320,21 @@ function MinesDeKazim({
      seconde. Une frappe sans jeton ne fait rien — ni dégâts, ni effet. */
   const seau = useRef({ jetons: FRAPPES_RAFALE, t: 0 });
   /* Les frappes tentées des dernières secondes, refusées comprises, pour le
-     contrôle des autoclickers (`autoclicSuspect`) : l'instant et la position
-     du doigt ou du pointeur (rien au clavier). Signalé une fois. */
+     contrôle des autoclickers (`autoclicSuspect`) : l'instant, la position
+     du doigt ou du pointeur (rien au clavier) et la durée de l'appui, notée
+     au relâchement (`relacher`). Signalé une fois. */
   const tentees = useRef([]);
   const signale = useRef(false);
+  /** Le relâchement d'une frappe : la durée de son appui, pour `appuisMecaniques`. */
+  const relacher = useCallback((ev) => {
+    const k = ev?.pointerId ?? "clavier";
+    const l = tentees.current;
+    for (let i = l.length - 1; i >= 0 && i >= l.length - 8; i--) {
+      if (l[i].k !== k) continue;
+      if (l[i].d === undefined && Number.isFinite(l[i].a) && Number.isFinite(ev?.timeStamp)) l[i].d = Math.max(0, ev.timeStamp - l[i].a);
+      return;
+    }
+  }, []);
   const frapper = useCallback((ev) => {
     if (compteurs.current.chute) return;
     const sq = seau.current;
@@ -331,7 +342,9 @@ function MinesDeKazim({
     if (onAutoclic && !signale.current) {
       const l = tentees.current;
       const pos = ev && typeof ev.clientX === "number" ? { x: ev.clientX, y: ev.clientY } : {};
-      l.push({ t: maintenant, ...pos });
+      // `a` : l'horodatage de l'événement, pris à sa création et non quand la
+      // page le traite, pour que l'appui mesuré ne dépende pas de sa charge.
+      l.push({ t: maintenant, ...pos, k: ev?.pointerId ?? "clavier", a: ev?.timeStamp });
       if (l.length > 400) l.splice(0, l.length - 400);
       if (autoclicSuspect(l, maintenant)) { signale.current = true; onAutoclic(); return; }
     }
@@ -1267,12 +1280,13 @@ function MinesDeKazim({
                  + (s.filonRang === 2 ? ", exceptionnel : douze fois plus d'étoile"
                   : s.filonRang === 1 ? ", généreux : quatre fois plus d'étoile" : "")}
                onPointerDown={frapper}
-               onPointerUp={() => veinRef.current && veinRef.current.classList.remove("kz-hit")}
+               onPointerUp={(e) => { relacher(e); veinRef.current && veinRef.current.classList.remove("kz-hit"); }}
                onPointerCancel={() => veinRef.current && veinRef.current.classList.remove("kz-hit")}
                onKeyDown={(e) => {
                  // La répétition du clavier ne frappe pas : une touche tenue, c'est un coup.
-                 if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) frapper(null); }
-               }}>
+                 if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) frapper(e); }
+               }}
+               onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") relacher(e); }}>
             <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
               <defs>
                 <radialGradient id="kz-lueur" cx="50%" cy="52%">

@@ -1,6 +1,6 @@
 /** Le contrôle des autoclickers des Mines (1.1.0, révisé en 1.1.1). */
 import { describe, expect, test } from "vitest";
-import { AUTOCLIC, autoclicSuspect, cadenceSoutenue, frappesMecaniques } from "../src/mines/regles.js";
+import { AUTOCLIC, appuisMecaniques, autoclicSuspect, cadenceSoutenue, frappesMecaniques } from "../src/mines/regles.js";
 import { bloquerMine, blocageValable, finBlocage } from "../src/jeu/mine.js";
 import { fusionner3 } from "../src/lib/nuage/fusion.js";
 import { etatVide } from "../src/lib/storage.js";
@@ -55,6 +55,40 @@ describe("machine ou main humaine (1.1.1)", () => {
     while (t < 100000) { l.push({ t }); t += 50 + r() * 70; }
     expect(cadenceSoutenue(l, 100000)).toBe(true);
     expect(autoclicSuspect(l, 100000)).toBe(false);
+  });
+});
+
+describe("l'appui : clavier et souris immobile (05/11/2026)", () => {
+  /** Un rythme parfaitement régulier, chaque frappe tenue `appui(i)` ms (la dernière pas encore relâchée). */
+  const tenues = (appui, pos = {}) => {
+    const l = serie(12, 10.2).map((t, i) => ({ t, ...pos, d: appui(i) }));
+    delete l[l.length - 1].d;
+    return l;
+  };
+  test("barre d'espace à la main, même en rythme : pas repéré", () => {
+    const r = alea(11);
+    const l = tenues(() => 45 + r() * 50);
+    expect(cadenceSoutenue(l, 100000)).toBe(true);
+    expect(autoclicSuspect(l, 100000)).toBe(false);
+  });
+  test("souris immobile, même pixel, en rythme, appuis humains : pas repéré", () => {
+    const r = alea(5);
+    expect(autoclicSuspect(tenues(() => 60 + r() * 40, { x: 200, y: 300 }), 100000)).toBe(false);
+  });
+  test("une machine relâche aussitôt, ou toujours après le même délai : repérée", () => {
+    expect(autoclicSuspect(tenues(() => 0), 100000)).toBe(true);
+    expect(autoclicSuspect(tenues((i) => 30 + (i % 3) * 0.5), 100000)).toBe(true);
+    expect(autoclicSuspect(tenues(() => 1, { x: 200, y: 300 }), 100000)).toBe(true);
+  });
+  test("deux doigts restent hors de cause, même avec des appuis de machine", () => {
+    const l = tenues(() => 0).map((f, i) => ({ ...f, x: i % 2 ? 120 : 260, y: 320 }));
+    expect(autoclicSuspect(l, 100000)).toBe(false);
+  });
+  test("appuis trop peu connus : on n'en juge pas", () => {
+    const r = alea(9);
+    const l = serie(12, 10.2).map((t, i) => (i % 3 ? { t } : { t, d: 40 + r() * 60 }));
+    expect(appuisMecaniques(l)).toBeNull();
+    expect(autoclicSuspect(l, 100000)).toBe(true);
   });
 });
 

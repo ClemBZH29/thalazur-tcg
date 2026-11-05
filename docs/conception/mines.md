@@ -699,6 +699,31 @@ frappes/s au même point, mine fermée. Les fermetures prononcées sous la
 première règle sont levées d'office : la fermeture porte désormais sa règle
 (`blocage.regle`), et `blocageValable` ignore celles qui n'en ont pas.
 
+**Révision du 05/11/2026 (1.1.1).** Au clavier, ou à la souris qu'on ne
+bouge pas, le point ne départage rien : la barre d'espace n'a pas de position,
+un curseur immobile frappe toujours le même pixel, et seul le rythme restait
+pour juger. Le navigateur ne dit pas d'où vient une frappe : un autoclicker
+passe par le système et ses événements sont aussi « vrais » que ceux d'une
+main. On mesure donc l'**appui**, le temps entre l'enfoncement et le
+relâchement (horodatage des événements, insensible à la charge de la page) :
+
+- une main tient 40 à 120 ms, jamais deux fois pareil ;
+- une machine relâche aussitôt, ou après un délai fixe : appui moyen sous
+  8 ms, ou écart type sous 6 ms (`appuisMecaniques`).
+
+Appuis humains : pas de fermeture, quels que soient le rythme et le point.
+Appuis inconnus (moins de 80 % des frappes relâchées sur le filon) : on s'en
+tient au point et au rythme.
+
+Essai dans un navigateur, 12,5 s à 11 frappes/s au clavier : appuis de 40 à
+100 ms, rythme régulier (CV 0,10), pas de fermeture ; une macro qui relâche
+aussitôt, ou après 30 ms fixes, mine fermée. Limite : une macro qui tire ses
+appuis au hasard passe ; elle demande un réglage qu'un autoclicker courant
+n'a pas.
+
+Aucune fermeture n'a été prononcée sous la règle 2
+avant cette révision (1.1.1 pas encore publiée) : `regle` reste à 2.
+
 ## Outils MJ
 
 En développement (`npm run dev`), **Réglages MJ → Mode test → Mines de Kazim**
