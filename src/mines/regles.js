@@ -506,11 +506,10 @@ export const FRAPPES_RAFALE = 15;
  * événements sont aussi « vrais » que ceux d'une main). Ce qui reste, c'est
  * l'**appui** : le temps entre l'enfoncement et le relâchement. Une main tient
  * la touche ou le bouton quelques dizaines de millisecondes, jamais deux fois
- * pareil ; une machine relâche aussitôt, ou après un délai fixe. Quand les
- * appuis sont connus et qu'ils varient comme ceux d'une main
- * (`appuisMecaniques` faux), la frappe n'est pas suspecte, quels que soient
- * le rythme et le point. Appuis inconnus (relâchement hors du filon, focus
- * perdu) : on s'en tient au point et au rythme, comme avant.
+ * pareil ; une machine relâche aussitôt, ou après un délai fixe. Il faut
+ * donc des appuis connus et de machine (`appuisMecaniques` vrai) pour fermer
+ * la mine. Appuis inconnus (focus perdu, horloge arrondie) : pas de fermeture.
+ * Revue du 05/11/2026 : voir docs/conception/mines.md.
  * Les fermetures prononcées sous la première règle sont levées (`regle`,
  * voir src/jeu/mine.js).
  */
@@ -522,6 +521,10 @@ export const AUTOCLIC = {
   // sous `appuiFixe` ms (une minuterie de machine tremble de 3 à 5 ms). Une
   // main : 40 à 120 ms, écart type de 10 ms et plus.
   appuiCourt: 8, appuiFixe: 6, appuisConnus: 0.8,
+  // Firefox protégé contre le pistage (et Tor) arrondit l'horloge des
+  // événements à 16,67 ms ou 100 ms : des appuis humains y tombent tous sur
+  // la même valeur. Sur cette grille, on ne juge pas les appuis.
+  grille: 1000 / 60, grilleTolerance: 0.6,
   blocage: 24 * 3600000, regle: 2,
 };
 
@@ -559,9 +562,50 @@ export function cadenceSoutenue(frappes, maintenant) {
 export function appuisMecaniques(l) {
   const connus = l.filter((f) => typeof f === "object" && Number.isFinite(f.d)).map((f) => f.d);
   if (connus.length < 2 || connus.length < AUTOCLIC.appuisConnus * (l.length - 1)) return null;
+  if (horlogeGrossiere(connus)) return null;
   const moy = connus.reduce((s, x) => s + x, 0) / connus.length;
   const et = Math.sqrt(connus.reduce((s, x) => s + (x - moy) ** 2, 0) / connus.length);
   return moy < AUTOCLIC.appuiCourt || et < AUTOCLIC.appuiFixe;
+}
+
+/** Des durées toutes posées sur la grille d'une horloge arrondie (16,67 ms, 100 ms). */
+export function horlogeGrossiere(durees) {
+  const { grille, grilleTolerance } = AUTOCLIC;
+  if (!durees.some((d) => d > grilleTolerance)) return false;
+  return durees.every((d) => {
+    const r = d % grille;
+    return r <= grilleTolerance || grille - r <= grilleTolerance;
+  });
+}
+
+/**
+ * Le journal des frappes tentées, tenu par la page. `garderRecentes` le
+ * borne dans le temps (et non en nombre : à 50 frappes/s, 400 entrées ne
+ * couvraient plus les dix secondes, et un autoclicker très rapide passait).
+ */
+export const JOURNAL = { duree: (AUTOCLIC.secondes + 1) * 1000, max: 4000 };
+export function garderRecentes(l, maintenant) {
+  let i = 0;
+  while (i < l.length && maintenant - l[i].t > JOURNAL.duree) i++;
+  if (l.length - i > JOURNAL.max) i = l.length - JOURNAL.max;
+  if (i) l.splice(0, i);
+  return l;
+}
+
+/**
+ * Le relâchement `k` (identifiant du pointeur, ou code de la touche) à
+ * l'instant `ts` : il clôt l'appui de la dernière frappe de même `k` encore
+ * ouverte. Deux touches qui se chevauchent (Espace et Entrée) ou deux doigts
+ * gardent chacun leur appui.
+ */
+export function noterRelachement(l, k, ts) {
+  if (!Number.isFinite(ts)) return;
+  for (let i = l.length - 1; i >= 0 && i >= l.length - 16; i--) {
+    const f = l[i];
+    if (f.k !== k || f.d !== undefined) continue;
+    if (Number.isFinite(f.a)) f.d = Math.max(0, ts - f.a);
+    return;
+  }
 }
 
 /** Des frappes de machine : intervalles réguliers, au même point, appuis fixes ou nuls. */
@@ -577,7 +621,9 @@ export function frappesMecaniques(frappes, maintenant) {
     const [x0, y0] = [places[0].x, places[0].y];
     if (!places.every((f) => Math.hypot(f.x - x0, f.y - y0) <= AUTOCLIC.rayon)) return false;
   }
-  return appuisMecaniques(l) !== false;
+  // Il faut des appuis connus, et de machine : sans eux, rien ne départage
+  // une main régulière à la souris immobile ou au clavier.
+  return appuisMecaniques(l) === true;
 }
 
 /** Ce qui ferme la mine : la cadence maximale, tenue, et frappée par une machine. */

@@ -36,7 +36,7 @@ import {
 import {
   FILONS_PAR_STRATE, PIOCHES, equipA, degatsClic, critChance, critMult,
   multCompagnon, dpsUn, dps, partRiche, mEclats, talentMax, talentEffectif, record,
-  eclatsDuRecord, autoclicSuspect, FRAPPES_MAX, FRAPPES_RAFALE, HORLOGE_TOLERANCE, CACHE_MAX,
+  eclatsDuRecord, autoclicSuspect, garderRecentes, noterRelachement, FRAPPES_MAX, FRAPPES_RAFALE, HORLOGE_TOLERANCE, CACHE_MAX,
   teinteFortune, xpRequis, brisesIci, eclatsDispo, ECLAT_BONUS, coutUn,
   coutN, nbAbordable, genererEclats, strate,
   naitreFilon, infliger, simulerAbsence, rendementAbsence, absenceMax,
@@ -327,16 +327,15 @@ function MinesDeKazim({
   const signale = useRef(false);
   /** Le relâchement d'une frappe : la durée de son appui, pour `appuisMecaniques`. */
   const relacher = useCallback((ev) => {
-    const k = ev?.pointerId ?? "clavier";
-    const l = tentees.current;
-    for (let i = l.length - 1; i >= 0 && i >= l.length - 8; i--) {
-      if (l[i].k !== k) continue;
-      if (l[i].d === undefined && Number.isFinite(l[i].a) && Number.isFinite(ev?.timeStamp)) l[i].d = Math.max(0, ev.timeStamp - l[i].a);
-      return;
-    }
+    noterRelachement(tentees.current, ev?.pointerId ?? ev?.code ?? "clavier", ev?.timeStamp);
   }, []);
   const frapper = useCallback((ev) => {
     if (compteurs.current.chute) return;
+    // Un événement fabriqué par un script de la page (console) ne frappe pas.
+    if (ev && (ev.nativeEvent ?? ev).isTrusted === false) return;
+    // La souris garde le filon jusqu'au relâchement, même sortie du filon :
+    // l'appui est mesuré jusqu'au bout.
+    if (ev?.pointerType === "mouse") { try { ev.currentTarget?.setPointerCapture?.(ev.pointerId); } catch { /* pointeur déjà relâché */ } }
     const sq = seau.current;
     const maintenant = performance.now();
     if (onAutoclic && !signale.current) {
@@ -344,8 +343,8 @@ function MinesDeKazim({
       const pos = ev && typeof ev.clientX === "number" ? { x: ev.clientX, y: ev.clientY } : {};
       // `a` : l'horodatage de l'événement, pris à sa création et non quand la
       // page le traite, pour que l'appui mesuré ne dépende pas de sa charge.
-      l.push({ t: maintenant, ...pos, k: ev?.pointerId ?? "clavier", a: ev?.timeStamp });
-      if (l.length > 400) l.splice(0, l.length - 400);
+      l.push({ t: maintenant, ...pos, k: ev?.pointerId ?? ev?.code ?? "clavier", a: ev?.timeStamp });
+      garderRecentes(l, maintenant);
       if (autoclicSuspect(l, maintenant)) { signale.current = true; onAutoclic(); return; }
     }
     sq.jetons = Math.min(FRAPPES_RAFALE, sq.jetons + ((maintenant - sq.t) * FRAPPES_MAX) / 1000);

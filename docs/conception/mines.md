@@ -721,6 +721,28 @@ aussitôt, ou après 30 ms fixes, mine fermée. Limite : une macro qui tire ses
 appuis au hasard passe ; elle demande un réglage qu'un autoclicker courant
 n'a pas.
 
+**Revue du 05/11/2026** (revue de code indépendante et recherche, voir
+audit-autoclic.md dans le projet). Corrigé :
+
+- **appuis inconnus = pas de fermeture**. Avant, faute d'appuis connus, on
+  jugeait au point et au rythme, qui ne départagent rien à la souris immobile
+  ou au clavier : une main rythmée tient un écart de 2 à 6 %, bien sous 0,2 ;
+- **chaque relâchement va à sa frappe** : clé par touche (`code`) ou par
+  pointeur, et les frappes déjà closes sont sautées (Espace et Entrée qui se
+  chevauchent faussaient les appuis) ;
+- **la souris est capturée** jusqu'au relâchement, même sortie du filon ;
+- **le journal tient onze secondes** et non 400 frappes : au-delà de 40
+  frappes/s, un autoclicker sortait de la mesure ;
+- **horloge arrondie** (Firefox protégé contre le pistage, Tor : 16,67 ou
+  100 ms) : appuis non jugés (`horlogeGrossiere`), sans quoi des appuis
+  humains arrondis à la même valeur semblaient fixes ;
+- **les événements fabriqués par un script** de la page (`isTrusted` faux)
+  ne frappent plus.
+
+Risque restant : le tap du pavé tactile (appui quasi nul, curseur immobile).
+Il faudrait le tenir dix secondes à dix frappes/s, en rythme : peu probable,
+pas exclu.
+
 Aucune fermeture n'a été prononcée sous la règle 2
 avant cette révision (1.1.1 pas encore publiée) : `regle` reste à 2.
 
