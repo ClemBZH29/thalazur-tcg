@@ -1,4 +1,4 @@
-/** Le contrôle des autoclickers des Mines (1.1.0, révisé en 1.1.1). */
+/** Le contrôle des autoclickers des Mines (1.1.0, révisé par le correctif des 04-05/11/2026). */
 import { describe, expect, test } from "vitest";
 import { AUTOCLIC, appuisMecaniques, autoclicSuspect, cadenceSoutenue, frappesMecaniques, garderRecentes, horlogeGrossiere, majDecote, DECOTE, noterRelachement } from "../src/mines/regles.js";
 import { bloquerMine, blocageValable, finBlocage } from "../src/jeu/mine.js";
@@ -27,7 +27,7 @@ describe("la cadence soutenue", () => {
 /** Un générateur pseudo-aléatoire fixe, pour des mains humaines reproductibles. */
 const alea = (g) => () => { g = (g * 16807) % 2147483647; return g / 2147483647; };
 
-describe("machine ou main humaine (1.1.1)", () => {
+describe("machine ou main humaine (correctif du 04/11/2026)", () => {
   /** Un autoclicker : même point, intervalles fixes. */
   const machine = (cps, s, fin = 100000) => serie(cps, s, fin).map((t) => ({ t, x: 200, y: 300 }));
   test("un autoclicker au même point, à intervalles fixes, appuis nuls : repéré", () => {

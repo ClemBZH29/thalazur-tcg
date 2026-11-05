@@ -484,7 +484,7 @@ export const FRAPPES_RAFALE = 15;
  * des dix dernières secondes compte la cadence maximale de frappes tentées,
  * refusées par le seau comprises), et Tafix ferme la mine vingt-quatre heures.
  *
- * **Révisé le 04/11/2026 (1.1.1).** La cadence seule ne suffit pas : au
+ * **Révisé le 04/11/2026 (correctif de la 1.1.0).** La cadence seule ne suffit pas : au
  * téléphone, on frappe à deux doigts, et deux pouces qui alternent tiennent
  * dix frappes par seconde sans effort. Des joueurs ont été bannis ainsi. Une
  * machine, elle, frappe **au même point** et **à intervalles réguliers** ;

@@ -681,7 +681,7 @@ vingt-quatre heures.
 
 Limite : sans compte, vider les données du site efface la fermeture.
 
-**Révision du 04/11/2026 (1.1.1).** Des joueurs ont été bannis en jouant à
+**Révision du 04/11/2026 (correctif de la 1.1.0).** Des joueurs ont été bannis en jouant à
 deux doigts au téléphone : deux pouces qui alternent tiennent sans effort la
 cadence maximale. La cadence seule ne suffit donc plus ; il faut aussi que les
 frappes soient celles d'une machine (`frappesMecaniques`) :
@@ -699,7 +699,7 @@ frappes/s au même point, mine fermée. Les fermetures prononcées sous la
 première règle sont levées d'office : la fermeture porte désormais sa règle
 (`blocage.regle`), et `blocageValable` ignore celles qui n'en ont pas.
 
-**Révision du 05/11/2026 (1.1.1).** Au clavier, ou à la souris qu'on ne
+**Révision du 05/11/2026 (correctif de la 1.1.0).** Au clavier, ou à la souris qu'on ne
 bouge pas, le point ne départage rien : la barre d'espace n'a pas de position,
 un curseur immobile frappe toujours le même pixel, et seul le rythme restait
 pour juger. Le navigateur ne dit pas d'où vient une frappe : un autoclicker
@@ -744,7 +744,7 @@ Il faudrait le tenir dix secondes à dix frappes/s, en rythme : peu probable,
 pas exclu.
 
 Aucune fermeture n'a été prononcée sous la règle 2
-avant cette révision (1.1.1 pas encore publiée) : `regle` reste à 2.
+avant cette révision (correctif pas encore publié) : `regle` reste à 2.
 
 **La décote (05/11/2026), à la place de la fermeture.** Décision de Clément
 après l'audit : plus de fermeture de 24 h. Tant que les frappes restent
