@@ -287,3 +287,38 @@ describe("la musique de la saison", async () => {
     expect(DJ.EVENEMENTS.length).toBeGreaterThan(1000);
   });
 });
+
+describe("les cartes promo au Donjon", async () => {
+  const { cartesDonjon, origineCarte, roleCarte, prixRachat, RACHAT_MIRKO } = await import("../src/donjon/regles.js");
+  const { effetsSource, effetsArtefact } = await import("../src/donjon/pouvoirs.js");
+  const { BOOSTERS } = await import("../src/extensions/index.js");
+  const { themeDonjon } = await import("../src/saison/regles.js");
+  const POOLS = cartesDonjon(BOOSTERS);
+  const promo = (nom) => POOLS.promo.toutes.find((c) => c.nom.startsWith(nom));
+  test("les quatre cartes du Solstice sont dans l'extension Saison, hors des listes communes", () => {
+    expect(POOLS.promo.toutes).toHaveLength(4);
+    for (const liste of ["toutes", "allies", "monstres", "rivaux", "lieux", "artefacts"]) {
+      expect(POOLS[liste].some((c) => c.ext === "saison"), liste).toBe(false);
+    }
+    expect(POOLS.promo.allies.map((c) => c.nom).sort()).toEqual(["Kobold du Solstice", "Mendares du Solstice"]);
+  });
+  test("le kobold part intendant avec Main secourable et Galvaniser, Mendares soigneur avec Double frappe et Soin", () => {
+    const k = promo("Kobold"), m = promo("Mendares");
+    expect(roleCarte(k)).toBe("intendant");
+    expect([origineCarte(k, "geste"), origineCarte(k, "tech")]).toEqual(["secours", "galva"]);
+    expect(roleCarte(m)).toBe("soigneur");
+    expect([origineCarte(m, "geste"), origineCarte(m, "tech")]).toEqual(["double", "soin"]);
+  });
+  test("le Coin du feu donne Apprentissage et Contrebande, et appelle la musique du Solstice", () => {
+    const c = promo("Coin du feu");
+    expect(effetsSource(c, 1).map((e) => e.mec)).toEqual(["xp", "butin"]);
+    expect(themeDonjon({ source: c, musiqueSaison: false })).toBe("solstice");
+  });
+  test("Mirko rachète la Caisse au prix d'une légendaire", () => {
+    const caisse = promo("Caisse"), autre = { ...caisse, nom: "Autre chose", ext: "saison" };
+    expect(effetsArtefact(caisse).map((e) => e.mec)).toEqual(["resistance"]);
+    const p = { etage: 1, mode: "jour", gain: 1, taux: 1, benediction: 0, equipe: [], reliques: [] };
+    expect(prixRachat(p, caisse)).toBeGreaterThan(prixRachat(p, autre));
+    expect(RACHAT_MIRKO).toBe(2);
+  });
+});

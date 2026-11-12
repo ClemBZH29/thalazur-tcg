@@ -104,10 +104,38 @@ Une carte promo gagnée alors que l'extension n'a pas encore de roster n'est
 pas perdue : elle attend dans la partie (`attente`) et entre dans la
 collection dès que la carte existe (`verserAttente`).
 
-**À faire** avant le 01/12 : créer `src/extensions/saison/` (statut à
-ajouter, « promo » : visible dans la bibliothèque, absent de la boutique,
-hors succès de collection) avec les quatre cartes, et adapter la
-bibliothèque à une extension qu'on ne peut pas ouvrir.
+Le roster vient du classeur `TCG - PROMO SAISON - Solstice 2026.xlsx`
+(feuille « Cartes promo », une ligne par carte, le type en colonne) :
+`npm run roster -- "TCG - PROMO SAISON - Solstice 2026.xlsx" saison`.
+
+| N° | Carte | Obtention | Au Donjon |
+|---|---|---|---|
+| SAI-001 | Kobold du Solstice (PNJ, commune) | porte du 06/12 | intendant, part avec Main secourable et Galvaniser |
+| SAI-002 | Coin du feu (Lieu, rare) | porte du 13/12 | source « Esprit du Solstice » : Apprentissage et Contrebande ; joue la musique du Solstice toute l'année |
+| SAI-003 | Caisse de vin du Tratoë (Artéfact, peu commun) | porte du 20/12 | Endurci ; Mirko la rachète au prix d'une légendaire |
+| SAI-004 | Mendares du Solstice (PNJ, légendaire) | 20 défis sur 25 | soigneur, part avec Double frappe et Soin |
+
+**Statut « promo »** : l'extension a son onglet dans la bibliothèque (local,
+il ne change pas l'extension courante que suivent la boutique et le
+Comptoir), n'apparaît pas dans la boutique et reste hors des succès de
+collection.
+
+**Au Donjon, seulement chez qui les possède** (`cartesDonjon` rend les cartes
+promo à part, `promo`) : compagnons, source de pouvoir, et reliques de ses
+propres descentes. Elles ne sont jamais adversaire, rival, recrue, lieu d'un
+étage ni relique chez un autre joueur. Conséquence acceptée : au donjon du
+jour, les reliques d'un joueur qui possède la Caisse peuvent différer de
+celles des autres (la carte des étages, elle, reste la même pour tous). Elles
+partent aussi en expédition, sans jamais en être une trouvaille.
+
+**Compétences d'origine par carte** : `roles-cartes.json` porte désormais,
+en plus des rôles imposés, un geste et une technique d'origine par carte
+(`competences`), lus par `origineCarte` (regles.js) et par la fiche
+(`origine`, fiches.js).
+
+**Mirko** (`RACHATS_SPECIAUX`, regles.js) : une relique qu'il paie au prix
+d'un autre palier est toujours parmi ses deux offres. La Caisse, peu commune,
+se vend comme une légendaire (44 PO au lieu de 18 au premier étage).
 
 ## L'ensemble cosmétique
 

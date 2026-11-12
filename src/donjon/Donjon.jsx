@@ -489,8 +489,15 @@ export default function Donjon({ jeu }) {
     const possede = (c) => (etat.collections?.[c.ext]?.[c.id]?.normale || 0) > 0;
     const tri = (a, b) => ORDRE_PALIERS.indexOf(a.tier) - ORDRE_PALIERS.indexOf(b.tier) || a.nom.localeCompare(b.nom);
     const triLieu = (a, b) => ORDRE_PALIERS.indexOf(a.tier) - ORDRE_PALIERS.indexOf(b.tier) || a.nom.localeCompare(b.nom);
-    return { allies: POOLS.allies.filter(possede).sort(tri), lieux: POOLS.lieux.filter(possede).sort(triLieu) };
+    // Les cartes promo possédées s'ajoutent aux siennes (jamais aux listes communes).
+    return {
+      allies: [...POOLS.allies, ...POOLS.promo.allies].filter(possede).sort(tri),
+      lieux: [...POOLS.lieux, ...POOLS.promo.lieux].filter(possede).sort(triLieu),
+      // Les reliques des descentes de ce joueur : celles de tous, plus ses artéfacts promo.
+      artefacts: [...POOLS.artefacts, ...POOLS.promo.artefacts.filter(possede)],
+    };
   }, [etat.collections]);
+  const pools = useMemo(() => ({ ...POOLS, artefacts: collection.artefacts }), [collection]);
 
   /* ── Déroulé ─────────────────────────────────────────────────────── */
   const apprenti = apprentissage(descentesJouees(etat.stats), DONJON.apprentissage);
@@ -553,7 +560,7 @@ export default function Donjon({ jeu }) {
     // L'apprentissage adoucit les adversaires partout, mais ne rogne le butin qu'au
     // donjon du jour : l'infini se paie à l'entrée.
     const ap = mode === "infini" ? { ...apprenti, gain: 1 } : apprenti;
-    const p = creerPartie({ equipe, source, graine, jour, pools: POOLS, niveaux, fiches, apprenti: ap, mode, gainMode: M.gain, xpMode: M.xp });
+    const p = creerPartie({ equipe, source, graine, jour, pools, niveaux, fiches, apprenti: ap, mode, gainMode: M.gain, xpMode: M.xp });
     // L'identité de la descente : la graine ne suffit pas (celle du jour est la
     // même pour toutes les descentes du jour, en mode test). C'est elle qui
     // empêche un autre onglet de la sauver par-dessus une autre, ou de se la
@@ -585,7 +592,7 @@ export default function Donjon({ jeu }) {
       return lancerCombat("mimique");
     }
     if (n.genre === "tresor" || n.genre === "repos") {
-      const R = n.genre === "tresor" ? tresor(p, r, POOLS.artefacts) : repos(p);
+      const R = n.genre === "tresor" ? tresor(p, r, pools.artefacts) : repos(p);
       if (n.genre === "repos") Son.jouer("donjon.rencontre.repos");
       if (!R.relique) {
         sonPieces(R.po);
@@ -986,7 +993,7 @@ export default function Donjon({ jeu }) {
       Son.jouer(CC.genre === "boss" ? "donjon.combat.gardien.vaincu" : "donjon.combat.victoire");
       delaiMusique.current = CC.genre === "boss" ? 2 : .6;
       const avant = aTerre();
-      const r = victoire(p, CC, rngCombat.current, POOLS.artefacts);
+      const r = victoire(p, CC, rngCombat.current, pools.artefacts);
       animerChutes(avant); // la relève d'après victoire
       animerPouvoirs(r.pouvoirs);
       if (CC.relique) animRef.current.animerRelique?.(CC.relique, { moment: r.relique?.vendue ? "vendue" : "prise", equipe: vivants(p.equipe) });

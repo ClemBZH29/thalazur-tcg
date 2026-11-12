@@ -641,7 +641,7 @@ export function fusionner3(base, ici, la, vide) {
   if (sa.doublons.sachets) doublons.sachets["*"] = (doublons.sachets["*"] || 0) + sa.doublons.sachets;
   for (const { ext, num } of sa.doublons.cartes) {
     const coll = sortie.collections?.[ext];
-    const id = coll && Object.keys(coll).find((k) => String(coll[k]?.carte?.num) === String(num));
+    const id = coll && Object.keys(coll).find((k) => Number(coll[k]?.carte?.num) === Number(num));
     if (id && (coll[id].normale || 0) > 1) {
       sortie.collections = { ...sortie.collections, [ext]: { ...coll, [id]: { ...coll[id], normale: coll[id].normale - 1 } } };
     }

@@ -22,7 +22,8 @@ function cartesPromo(ext) {
   const m = {};
   if (lignes) {
     const pool = construirePool(lignes, deduireGrades(lignes));
-    for (const c of Object.values(pool).flat()) m[c.num] = c;
+    // Le roster écrit « 001 » ; le barème dit 1.
+    for (const c of Object.values(pool).flat()) m[Number(c.num)] = c;
   }
   return (promoParExt[ext] = m);
 }

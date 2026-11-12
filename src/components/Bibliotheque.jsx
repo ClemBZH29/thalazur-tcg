@@ -7,6 +7,7 @@ import { nomComplet } from "../config/speciales.js";
 import { niveauDe, xpDe } from "../donjon/experience.js";
 import { etoilee, ficheDe } from "../donjon/fiches.js";
 import { HOSTILES, ROLES, roleCarte } from "../donjon/regles.js";
+import { construirePool, deduireGrades } from "../lib/roster.js";
 import { Etoile } from "./VoletCombat.jsx";
 
 /** Une case manquante : le dos, grisé, sans interaction ni nom. */
@@ -94,8 +95,15 @@ const pli = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLo
 export default function Bibliotheque({
   etat, boosterId, jeuComplet, cfgImage, fichiers, onLoupe, onOuvrir, onSet,
 }) {
-  /** L'onglet PJ est local : il ne change pas l'extension courante de l'app. */
-  const [ongletPJ, setOngletPJ] = useState(false);
+  /**
+   * L'onglet affiché : null (l'extension courante de l'app), "pj", ou
+   * l'identifiant d'une extension promo (Saison). Les deux derniers sont
+   * locaux : ils ne changent pas l'extension courante, que la boutique et le
+   * Comptoir suivent, et où une extension promo n'a rien à faire.
+   */
+  const [onglet, setOnglet] = useState(null);
+  const ongletPJ = onglet === "pj";
+  const promo = onglet && onglet !== "pj" ? BOOSTER_PAR_ID[onglet] : null;
   const [filtre, setFiltre] = useState("toutes");
   // Le rôle au Donjon, pour composer une équipe depuis la collection (1.1.0).
   const [role, setRole] = useState("tous");
@@ -148,8 +156,19 @@ export default function Bibliotheque({
     return m;
   }, [etat.collections]);
 
-  const collection = ongletPJ ? collectionPJ : (etat.collections[boosterId] || {});
-  const cartes = ongletPJ ? cartesPJ : cartesSet;
+  /** Les cartes d'une extension promo, depuis son roster (aucune ne sort d'un booster). */
+  const cartesPromo = useMemo(() => {
+    const l = promo?.roster?.lignes;
+    if (!l) return [];
+    const pool = construirePool(l, deduireGrades(l));
+    return TIERS.flatMap((t) => pool[t.id] || []);
+  }, [promo]);
+  /** L'extension des cartes affichées : celle de l'onglet promo, sinon la courante. */
+  const extAffichee = promo ? promo.id : boosterId;
+  const cfgAffiche = promo ? { ...cfgImage, extension: promo.id } : cfgImage;
+
+  const collection = ongletPJ ? collectionPJ : (etat.collections[extAffichee] || {});
+  const cartes = ongletPJ ? cartesPJ : promo ? cartesPromo : cartesSet;
 
   /** Exemplaires détenus dans une version donnée. */
   const nb = (c, version) => (collection[c.id]?.[version] || 0);
@@ -191,9 +210,9 @@ export default function Bibliotheque({
   /** Le rôle de chaque carte du set ; les PJ n'en ont pas (ils ne descendent pas). */
   const roles = useMemo(() => {
     const m = {};
-    if (!ongletPJ) for (const c of cartes) m[c.id] = roleAuDonjon(c, boosterId);
+    if (!ongletPJ) for (const c of cartes) m[c.id] = roleAuDonjon(c, extAffichee);
     return m;
-  }, [cartes, boosterId, ongletPJ]);
+  }, [cartes, extAffichee, ongletPJ]);
   const roleActif = ongletPJ ? "tous" : role;
 
   const q = pli(recherche).trim();
@@ -322,21 +341,22 @@ export default function Bibliotheque({
         {/* Au téléphone, extensions et PJ défilent sur une seule ligne ; sur
             grand écran ce conteneur s'efface (`display: contents`). */}
         <div className="sets-defil">
-        {BOOSTERS.map((b) => {
-          const ouvert = b.statut === "ouvert";
+        {BOOSTERS.filter((b) => b.statut !== "promo" || b.roster).map((b) => {
+          const estPromo = b.statut === "promo";
+          const ouvert = b.statut === "ouvert" || estPromo;
           const coll = etat.collections[b.id] || {};
           // Des cartes distinctes, comme partout ailleurs : une rainbow n'est
           // pas une carte de plus, et les PJ ont leur propre onglet.
           const acquises = Object.entries(coll).reduce(
             (n, [id, e]) => n + (!id.startsWith("pj-") && e.normale ? 1 : 0), 0
           );
-          const actif = !ongletPJ && b.id === boosterId;
+          const actif = estPromo ? onglet === b.id : !onglet && b.id === boosterId;
           return (
             <button
               key={b.id}
               className={`set${actif ? " on" : ""}${ouvert ? "" : " verrou"}`}
               aria-pressed={ouvert ? actif : undefined}
-              onClick={ouvert ? () => { setOngletPJ(false); onSet(b.id); } : undefined}
+              onClick={ouvert ? () => { if (estPromo) setOnglet(b.id); else { setOnglet(null); onSet(b.id); } } : undefined}
               disabled={!ouvert}
             >
               <span className="set-nom">{b.titre}</span>
@@ -350,7 +370,7 @@ export default function Bibliotheque({
         <button
           className={`set set-pj${ongletPJ ? " on" : ""}`}
           aria-pressed={ongletPJ}
-          onClick={() => setOngletPJ(true)}
+          onClick={() => setOnglet("pj")}
         >
           <span className="set-nom">Cartes PJ</span>
           <span className="set-sous">{nPJ} sur {cartesPJ.length} · toutes extensions</span>
@@ -381,7 +401,7 @@ export default function Bibliotheque({
       <div className="avancement">
         <div className="avc-tete">
           <p className="avc-chiffre"
-             aria-label={`${stats.obtenues} cartes sur ${stats.total}, ${ongletPJ ? "cartes PJ" : booster ? booster.titre : boosterId}`}>
+             aria-label={`${stats.obtenues} cartes sur ${stats.total}, ${ongletPJ ? "cartes PJ" : promo ? promo.titre : booster ? booster.titre : boosterId}`}>
             <b>{stats.obtenues}</b><span>/ {stats.total}</span>
           </p>
         </div>
@@ -488,12 +508,12 @@ export default function Bibliotheque({
           if (n === 0) return <Manquante key={cle} />;
           const carte = { ...c, rainbow: version === "rainbow" };
           // Les cartes PJ n'ont pas d'extension à elles : ni niveau, ni volets.
-          const ext = ongletPJ ? null : boosterId;
+          const ext = ongletPJ ? null : extAffichee;
           const niv = ext && version === "normale" ? niveauDe(xpDe(etat, { ext, id: c.id })) : 0;
           return (
             <div className="case-carte" key={cle}>
               <Carte
-                c={carte} taille="petit" cfgImage={cfgImage} fichiers={fichiers}
+                c={carte} taille="petit" cfgImage={cfgAffiche} fichiers={fichiers}
                 onToucher={() => onLoupe(ext ? { ...carte, ext, volets: true } : carte)}
                 etiquette={`Agrandir ${c.nom}, ${TIER_INFO[c.tier].nom}${carte.rainbow ? ", rainbow" : ""}, ${n} exemplaire${n > 1 ? "s" : ""}`}
               />
@@ -531,11 +551,11 @@ export default function Bibliotheque({
         <div className="vide">
           <p>
             {stats.obtenues === 0
-              ? "Aucune carte obtenue pour l'instant."
+              ? (promo ? "Aucune carte promo pour l'instant : elles se gagnent pendant les saisons." : "Aucune carte obtenue pour l'instant.")
               : "Aucune carte ne correspond à ce filtre."}
           </p>
           {stats.obtenues === 0
-            ? <button className="btn" onClick={onOuvrir}>Ouvrir un booster</button>
+            ? promo ? null : <button className="btn" onClick={onOuvrir}>Ouvrir un booster</button>
             : <button className="btn quiet" onClick={() => { setFiltre("toutes"); setRole("tous"); setEtatCarte("tout"); setRecherche(""); }}>
                 Tout afficher
               </button>}

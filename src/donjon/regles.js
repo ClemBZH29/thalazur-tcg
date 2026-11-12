@@ -16,7 +16,7 @@
 import { DONJON } from "../config/tiers.js";
 import { construirePool, deduireGrades } from "../lib/roster.js";
 import { bonusNiveau } from "./experience.js";
-import { cumuler, effetsArtefact, effetsSource } from "./pouvoirs.js";
+import { cleArtefact, cumuler, effetsArtefact, effetsSource } from "./pouvoirs.js";
 import ROLES_CARTES from "./roles-cartes.json" with { type: "json" };
 
 /* ── Tirage reproductible ────────────────────────────────────────────── */
@@ -91,15 +91,27 @@ export const FACTIONS_AMIES = new Set(["Troupe", "Caravane", "Aventurier"]);
  * chercher le portrait.
  */
 export function cartesDonjon(extensions) {
-  const toutes = [];
+  const toutes = [], promos = [];
   for (const ext of extensions) {
-    if (ext.statut !== "ouvert" || !ext.roster) continue;
+    if (!["ouvert", "promo"].includes(ext.statut) || !ext.roster) continue;
     const pool = construirePool(ext.roster.lignes, deduireGrades(ext.roster.lignes));
+    const dest = ext.statut === "promo" ? promos : toutes;
     for (const t of ["commun", "peucommun", "rare", "legendaire"]) {
-      for (const c of pool[t] || []) toutes.push({ ...c, ext: ext.id });
+      for (const c of pool[t] || []) dest.push({ ...c, ext: ext.id });
     }
   }
+  // Les cartes promo (extension Saison) ne servent qu'à qui les possède :
+  // compagnons, source de pouvoir, relique de ses propres descentes. Elles
+  // restent hors des listes communes, d'où viennent adversaires, rivaux,
+  // recrues, lieux des étages et reliques de tout le monde.
+  const promo = {
+    toutes: promos,
+    allies: promos.filter((c) => c.type === "pnj" && !HOSTILES.has(c.rep1)),
+    lieux: promos.filter((c) => c.type === "lieu"),
+    artefacts: promos.filter((c) => c.type === "artefact"),
+  };
   return {
+    promo,
     toutes,
     allies: toutes.filter((c) => c.type === "pnj" && !HOSTILES.has(c.rep1)),
     monstres: toutes.filter((c) => c.type === "pnj" && HOSTILES.has(c.rep1)),
@@ -261,6 +273,17 @@ export const roleCarte = (c) => {
   const r = c && IMPOSES[`${c.ext}:${c.id}`];
   return r && ROLES[r] ? r : roleDe(c?.rep1);
 };
+/**
+ * Le geste et la technique d'origine d'une carte : ceux que
+ * `roles-cartes.json` lui donne (`competences`, les cartes promo du Solstice),
+ * sinon l'attaque et la technique de son rôle.
+ */
+const ORIGINES = ROLES_CARTES.competences || {};
+export const origineCarte = (c, place) => {
+  const id = c && ORIGINES[`${c.ext}:${c.id}`]?.[place];
+  if (id && COMPETENCES[id]?.place === place) return id;
+  return place === "geste" ? "attaque" : ROLES[roleCarte(c)].tech;
+};
 
 /** Une carte, sans ce dont le donjon n'a pas besoin : c'est ce qui part dans la sauvegarde. */
 const legere = (c) => ({ id: c.id, num: c.num, nom: c.nom, type: c.type, tier: c.tier, rep1: c.rep1, race: c.race, rep3: c.rep3, citation: c.citation, ext: c.ext });
@@ -288,8 +311,11 @@ export function allie(partie, c, niveau = 1, fiche = null) {
   if (et.ini) ini += ETOILE.ini;
   const u = { uid: partie.uid++, c: legere(c), camp: "a", role, pvMax: pv, pv, atq, niveau, xp: 0,
     ini, ko: false, cd: 0, ...ETATS };
-  if (COMPETENCES[f.geste]?.place === "geste" && f.geste !== "attaque") u.geste = f.geste;
-  if (COMPETENCES[f.tech]?.place === "tech" && f.tech !== ROLES[role].tech) u.tech = f.tech;
+  // Ce que la fiche a choisi, sinon l'origine de la carte (celle du rôle, sauf exception).
+  const geste = COMPETENCES[f.geste]?.place === "geste" ? f.geste : origineCarte(c, "geste");
+  const tech = COMPETENCES[f.tech]?.place === "tech" ? f.tech : origineCarte(c, "tech");
+  if (geste !== "attaque") u.geste = geste;
+  if (tech !== ROLES[role].tech) u.tech = tech;
   const etoiles = Object.fromEntries(Object.entries(et).filter(([, v]) => v));
   if (Object.keys(etoiles).length) u.etoiles = etoiles;
   return u;
@@ -591,7 +617,14 @@ const blesser = (u, d) => { u.pv = Math.max(0, u.pv - d); if (u.pv === 0) u.ko =
  * RELIQUES_MAX, pas à s'enrichir : le prix reste modeste (02/11/2026).
  */
 export const RACHAT_MIRKO = 2;
-export const prixRachat = (p, a) => montantGain(p, (PRIX_RELIQUE[a.tier] || 6) * RACHAT_MIRKO * echelle(p));
+/**
+ * Les reliques que Mirko paie au prix d'un autre palier, et qu'il remarque
+ * toujours : la Caisse de vin du Tratoë (promo du Solstice), qu'il rachète
+ * comme une légendaire (12/11/2026). Clé : `cleArtefact`.
+ */
+export const RACHATS_SPECIAUX = { "saison:caisse-de-vin-du-tratoe": "legendaire" };
+const rachatSpecial = (a) => RACHATS_SPECIAUX[cleArtefact(a)];
+export const prixRachat = (p, a) => montantGain(p, (PRIX_RELIQUE[rachatSpecial(a) || a.tier] || 6) * RACHAT_MIRKO * echelle(p));
 
 /**
  * `portrait` : l'image (sous public/) qui remplace la carte du lieu à l'écran
@@ -665,7 +698,8 @@ export const RENCONTRES = [
   { id: "mirko-reliques", titre: "Mirko fait affaire", portrait: "comptoir/mirko.webp", poids: 0.25, dispo: (p) => p.reliques.length > 0,
     texte: (lieu) => `Mirko a posé son ballot au milieu de ${lieu}. « Aujourd'hui je ne vends rien, j'achète. Une de vos reliques dort : laissez-la-moi circuler. »`,
     choix: (p, { r }) => {
-      const offres = [...p.reliques].map((a) => [a, r()]).sort((x, y) => x[1] - y[1]).slice(0, 2).map(([a]) => a);
+      // Une relique qu'il paie mieux (RACHATS_SPECIAUX) est toujours parmi ses deux offres.
+      const offres = [...p.reliques].map((a) => [a, rachatSpecial(a) ? -1 : r()]).sort((x, y) => x[1] - y[1]).slice(0, 2).map(([a]) => a);
       return [
         // `carte` et `prix` : l'écran montre la relique en carte, son prix dessous.
         ...offres.map((a) => ({ lib: `Lui céder ${a.nom} (+${prixRachat(p, a)} PO)`, carte: a, prix: prixRachat(p, a), f: () => {

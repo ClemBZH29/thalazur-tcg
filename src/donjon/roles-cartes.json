@@ -1,4 +1,18 @@
 {
   "_aide": "Rôle de Donjon imposé à une carte, à la place de celui que donne son archétype (rep1 du roster). Clé : « extension:identifiant » de la carte ; valeur : garde, frappeur, tireur, soigneur, mage, meneur, debrouillard, artificier ou intendant. Exemple : \"troupe-valeran:045-nom-de-la-carte\": \"meneur\".",
-  "roles": {}
+  "roles": {
+    "saison:001-kobold-du-solstice": "intendant",
+    "saison:004-mendares-du-solstice": "soigneur"
+  },
+  "_aide_competences": "Geste et technique d'origine imposés à une carte, à la place de ceux de son rôle (attaque et technique du rôle). Clé : « extension:identifiant » ; valeur : { geste, tech }, des clés de COMPETENCES (src/donjon/regles.js). Le joueur peut toujours les changer à la fiche ; l'origine est gratuite à reprendre.",
+  "competences": {
+    "saison:001-kobold-du-solstice": {
+      "geste": "secours",
+      "tech": "galva"
+    },
+    "saison:004-mendares-du-solstice": {
+      "geste": "double",
+      "tech": "soin"
+    }
+  }
 }
