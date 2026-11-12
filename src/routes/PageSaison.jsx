@@ -6,7 +6,10 @@ import { formatDuree } from "../lib/economie.js";
 import { DOS_PAR_ID } from "../config/dos.js";
 import { COSMETIQUES } from "../config/saisons.js";
 import { replique } from "../saison/voix.js";
+import { urlDos } from "../jeu/dos.js";
 import "../styles/saison.css";
+
+const BASE = import.meta.env.BASE_URL;
 
 /*
  * La page de la saison : le calendrier des portes, le défi du jour, les
@@ -34,36 +37,74 @@ function libelle(r, cartes) {
   }
   return morceaux.join(" + ");
 }
-const icone = (r) => (r.cosmetique ? "succes" : r.carte != null ? "cartes" : r.sachets ? "boutique" : "piece");
 /** Une porte sort de l'ordinaire : boosters, carte promo, ensemble. */
 const marquante = (r) => !!(r.sachets || r.carte != null || r.cosmetique);
 const date = (jour) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
 
+/** La disposition en `grid-template-areas` : « 25 25 3 » devient « "p25 p25 p3" ». */
+const zones = (lignes) => lignes.map((l) => `"${l.trim().split(/\s+/).map((k) => `p${k}`).join(" ")}"`).join(" ");
+
+/** Une image qui s'efface si elle manque (dos pas encore livré). */
+function Image({ src, className }) {
+  const [ko, setKo] = useState(false);
+  return ko ? null : <img src={src} alt="" className={className} draggable="false" onError={() => setKo(true)} />;
+}
+
+/** Ce qu'il y a derrière la porte : la récompense, en image plutôt qu'en phrase. */
+function Niche({ r, cartes }) {
+  const dos = r.cosmetique && DOS_PAR_ID[COSMETIQUES[r.cosmetique]?.dos];
+  return (
+    <span className="ssn-tresor">
+      {r.cosmetique ? (
+        <span className="ssn-objet dos">
+          {dos ? <Image src={`${BASE}${dos.fichier}`} /> : <Icone nom="succes" taille={34} />}
+        </span>
+      ) : r.carte != null ? (
+        <span className="ssn-objet carte"><img src={urlDos()} alt="" draggable="false" /></span>
+      ) : r.sachets ? (
+        <span className="ssn-objet sachets">
+          {Array.from({ length: Math.min(3, r.sachets) }, (_, i) => <Icone key={i} nom="boutique" taille={30} />)}
+        </span>
+      ) : (
+        <span className="ssn-objet po"><Icone nom="piece" taille={26} /></span>
+      )}
+      <span className="ssn-quoi-niche">{libelle(r, cartes)}</span>
+    </span>
+  );
+}
+
+/**
+ * Une case du calendrier : la niche, avec la récompense, derrière un battant
+ * qui pivote sur sa charnière gauche. Fermée, la porte ne montre que son
+ * numéro : on ne sait pas ce qu'elle cache.
+ */
 function Porte({ p, cartes, neuve, onOuvrir }) {
   const etat = p.ouverte ? "ouverte" : p.ouvrable ? "ouvrable" : p.avenir ? "avenir" : "manquee";
-  const texte = libelle(p.recompense, cartes);
-  const contenu = (
+  const classe = `ssn-case ${etat}${marquante(p.recompense) ? " marquante" : ""}${p.aujourdhui ? " jour" : ""}${neuve ? " neuve" : ""}`;
+  const face = (
     <>
       <span className="ssn-num">{p.k}</span>
       <span className="ssn-date">{date(p.jour)}</span>
-      {p.ouverte ? (
-        <span className="ssn-gain"><Icone nom={icone(p.recompense)} taille={18} /><span>{texte}</span></span>
-      ) : (
-        <span className="ssn-battant" aria-hidden="true"><Icone nom="porte" taille={22} /></span>
-      )}
+      <span className="ssn-poignee" aria-hidden="true" />
     </>
   );
-  const classe = `ssn-porte ${etat}${marquante(p.recompense) ? " marquante" : ""}${p.aujourdhui ? " jour" : ""}${neuve ? " neuve" : ""}`;
-  if (p.ouvrable) {
-    return (
-      <button type="button" className={classe} onClick={() => onOuvrir(p.k)}
-        aria-label={`Ouvrir la porte du ${date(p.jour)}${p.aujourdhui ? "" : " (porte manquée)"}`}>
-        {contenu}
+  const quoi = p.ouverte ? `ouverte : ${libelle(p.recompense, cartes)}` : p.avenir ? "à venir" : p.ouvrable ? "à ouvrir" : "manquée, à rouvrir un autre jour";
+  return (
+    <div className={classe} style={{ gridArea: `p${p.k}` }}>
+      <span className="ssn-niche" aria-hidden={!p.ouverte}>
+        {p.ouverte && <Niche r={p.recompense} cartes={cartes} />}
+      </span>
+      {/* Toujours le même bouton, ouvrable ou non : un élément remplacé à
+          l'ouverture ne pivoterait pas, il apparaîtrait déjà ouvert. */}
+      <button type="button" className="ssn-battant" disabled={!p.ouvrable}
+        onClick={p.ouvrable ? () => onOuvrir(p.k) : undefined}
+        aria-label={p.ouvrable
+          ? `Ouvrir la porte du ${date(p.jour)}${p.aujourdhui ? "" : " (porte manquée)"}`
+          : `Porte du ${date(p.jour)}, ${quoi}`}>
+        {face}
       </button>
-    );
-  }
-  const quoi = p.ouverte ? `ouverte : ${texte}` : p.avenir ? "à venir" : "manquée, à rouvrir un autre jour";
-  return <div className={classe} aria-label={`Porte du ${date(p.jour)}, ${quoi}`}>{contenu}</div>;
+    </div>
+  );
 }
 
 function Defi({ d, avantMinuit, onReclamer }) {
@@ -120,7 +161,7 @@ export default function PageSaison() {
   const [neuve, setNeuve] = useState(null);
   useEffect(() => {
     if (neuve == null) return undefined;
-    const t = setTimeout(() => setNeuve(null), 900);
+    const t = setTimeout(() => setNeuve(null), 1600);
     return () => clearTimeout(t);
   }, [neuve]);
 
@@ -135,7 +176,7 @@ export default function PageSaison() {
   }
   const { portes, defi, jour, reussis, paliers, rattrapages, defisFinis, cartes, avantMinuit } = saison;
   const manquees = portes.filter((p) => !p.ouverte && !p.avenir && !p.aujourdhui).length;
-  const humeur = defisFinis ? "grace" : jour >= s.nuit ? "nuit" : defi?.reclame ? "defiFait" : defi?.atteint ? "defiPret" : "accueil";
+  const humeur = defisFinis ? "grace" : jour === s.fin ? "nuit" : defi?.reclame ? "defiFait" : defi?.atteint ? "defiPret" : "accueil";
   const ouvrir = (k) => { saison.ouvrir(k); if (!mouvementReduit) setNeuve(k); };
 
   return (
@@ -150,16 +191,14 @@ export default function PageSaison() {
 
       <div className="ssn-corps">
         <section className="ssn-calendrier" aria-label="Calendrier">
-          <div className="ssn-grille">
+          <div className="ssn-grille" style={{ "--ssn-zones": zones(s.disposition.large), "--ssn-zones-etroit": zones(s.disposition.etroit) }}>
             {portes.map((p) => (
               <Porte key={p.k} p={p} cartes={cartes} neuve={neuve === p.k} onOuvrir={ouvrir} />
             ))}
           </div>
           {manquees > 0 && (
             <p className="ssn-note" aria-live="polite">
-              {rattrapages === Infinity
-                ? "Cette nuit, toutes les portes manquées s'ouvrent."
-                : rattrapages > 0
+              {rattrapages > 0
                   ? `${manquees} porte${manquees > 1 ? "s" : ""} manquée${manquees > 1 ? "s" : ""} : une se rouvre aujourd'hui.`
                   : `${manquees} porte${manquees > 1 ? "s" : ""} manquée${manquees > 1 ? "s" : ""} : une autre se rouvrira demain.`}
             </p>

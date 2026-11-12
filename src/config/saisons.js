@@ -11,8 +11,8 @@
  *   se perd à minuit s'il n'est pas rempli ;
  * - **des paliers de défis**, pour qui va au bout.
  *
- * Une porte manquée se rattrape (une par jour en plus de celle du jour, et
- * toutes à partir de la `nuit`) ; un défi manqué, non. La porte récompense
+ * Une porte manquée se rattrape, une par jour en plus de celle du jour,
+ * jusqu'à la fin de la grâce ; un défi manqué, non. La porte récompense
  * d'être venu, le défi d'être venu ce jour-là.
  *
  * Ajouter une saison, c'est ajouter une entrée à `SAISONS` : le code ne
@@ -53,9 +53,7 @@ export const SAISONS = [
     fin: "2026-12-25",
     // Les portes restent ouvrables jusqu'à ce jour inclus ; l'onglet s'efface après.
     grace: "2026-12-31",
-    // À partir de ce jour, toutes les portes manquées s'ouvrent.
-    nuit: "2026-12-24",
-    // Portes manquées rouvertes chaque jour, en plus de celle du jour.
+    // Portes manquées rouvertes chaque jour, en plus de celle du jour, grâce comprise.
     rattrapage: 1,
     // Ce que rapporte un défi rempli.
     defi: { po: 50 },
@@ -88,6 +86,35 @@ export const SAISONS = [
       d("dissous", 15), d("commandes", 3), d("descentes", 2), d("ventes", 5), d("nouvelles", 2),
       d("gardiens", 3), d("expeditions", 1), d("commandes", 5), d("boosters", 3), d("descentes", 1),
     ],
+    // La disposition du calendrier, comme un calendrier de l'Avent : les
+    // numéros dans le désordre, chaque case à la taille de ce qu'elle cache.
+    // Une ligne par rangée, une porte par colonne ; une porte qui couvre
+    // plusieurs cases forme un rectangle. `large` : 8 colonnes, bureau ;
+    // `etroit` : 4 colonnes, téléphone.
+    disposition: {
+      large: [
+        " 3  6  6 25 25 25 11 15",
+        " 9  6  6 25 25 25 11  1",
+        " 4 21 14 25 25 25 13 13",
+        " 4  2 24 24 17  8 13 13",
+        "19 22 24 24 18 20 20  7",
+        "10 16 12  5 18 20 20 23",
+      ],
+      etroit: [
+        "25 25 25  3",
+        "25 25 25  9",
+        "25 25 25  1",
+        " 6  6  4  2",
+        " 6  6  4  5",
+        " 7  8 13 13",
+        "10 11 13 13",
+        "12 11 14 15",
+        "20 20 16 18",
+        "20 20 17 18",
+        "24 24 19 21",
+        "24 24 22 23",
+      ],
+    },
     // Paliers de défis réussis, versés au défi qui les atteint.
     paliers: [
       { n: 10, recompense: { sachets: 1 } },

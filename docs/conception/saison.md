@@ -35,9 +35,11 @@ jour ; les paliers, eux, demandent de jouer.
 ### Le rattrapage
 
 Avec une dizaine de joueurs, un calendrier troué fait décrocher pour le
-reste du mois. Une **porte manquée** se rouvre (une par jour, en plus de celle
-du jour) ; à partir de la **veillée du 24/12**, toutes les portes manquées
-s'ouvrent ; elles restent ouvrables jusqu'au **31/12**. Un **défi manqué**,
+reste du mois. Une **porte manquée** se rouvre, **une par jour** en plus de
+celle du jour, jusqu'au **31/12** : du 26 au 31, six portes manquées au plus
+(12/11/2026, Clément). Pas de veillée qui rouvrirait tout : passer le 31/12
+suffirait alors à tout prendre, et la porte ne paierait plus la présence. Un
+**défi manqué**,
 lui, ne se rattrape pas : c'est ce qui garde sa valeur à la présence
 quotidienne, et c'est pourquoi la récompense la plus rare (la quatrième carte
 promo) est au palier de 20 défis sur 25 (cinq jours de marge).
@@ -70,13 +72,29 @@ quatre profils de présence :
 |---|---:|---:|---:|---:|
 | Assidu | 22,1 | 0,88 | 21 % | 4 |
 | Régulier (5 jours sur 7, 4 défis sur 5) | 17,9 | 0,72 | 17 % | 3 |
-| Week-ends seulement | 14,0 | 0,56 | 13 % | 3 |
+| Week-ends seulement (tous les jours à partir du 24) | 13,3 | 0,53 | 13 % | 2 |
 | Arrivé le 15/12 | 16,3 | 0,65 | 15 % | 3 |
 
 Le revenu ordinaire est le gain passif et les missions (4,2 boosters par
 jour). L'audit échoue au-delà de 35 % pour l'assidu : l'événement est un
-bonus, pas un second gain passif. Tout le monde qui passe au moins une fois
-entre le 25 et le 31/12 reçoit l'ensemble cosmétique.
+bonus, pas un second gain passif. Qui passe au moins une fois entre le 25 et
+le 31/12 peut encore prendre la dernière porte, donc l'ensemble cosmétique.
+
+## Le calendrier de l'Avent
+
+La page n'est pas un calendrier mensuel : les **numéros sont dans le
+désordre** et **chaque case a la taille de ce qu'elle cache** (une case
+simple pour 40 PO, une case haute pour un booster, un carré pour une carte
+promo ou la veillée, un grand carré au centre pour le Solstice). La
+disposition est dans la configuration de la saison (`disposition`, une grille
+de 8 colonnes au bureau et une de 4 au téléphone), vérifiée par les tests :
+chaque porte y forme un rectangle plein.
+
+Fermée, une porte ne montre que son **numéro** : la récompense est
+**derrière**, dans une niche. À l'ouverture, le battant pivote sur sa
+charnière gauche et la niche s'allume sur ce qu'elle contient (pièces,
+booster, dos de la carte promo, dos de l'ensemble). Mouvement réduit : la
+porte s'ouvre sans pivoter.
 
 ## L'extension Saison et les cartes promo
 

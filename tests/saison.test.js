@@ -30,7 +30,7 @@ describe("le barème", () => {
       const jours = ecartJours(s.debut, s.fin) + 1;
       expect(s.portes).toHaveLength(jours);
       expect(s.defis).toHaveLength(jours);
-      expect(s.debut <= s.nuit && s.nuit <= s.fin && s.fin <= s.grace).toBe(true);
+      expect(s.debut <= s.fin && s.fin <= s.grace).toBe(true);
     }
   });
   test("chaque défi est un type de mission connu", () => {
@@ -50,6 +50,26 @@ describe("le barème", () => {
     const cartes = [...S.portes, ...S.paliers.map((p) => p.recompense)].filter((r) => r.carte != null);
     expect(cartes.map((r) => r.carte).sort()).toEqual([1, 2, 3, 4]);
     expect(S.portes.at(-1).cosmetique).toBe("solstice-noir");
+  });
+});
+
+describe("la disposition", () => {
+  test("chaque porte occupe un rectangle plein, une seule fois, sans trou", () => {
+    for (const s of SAISONS) {
+      for (const [nom, lignes] of Object.entries(s.disposition)) {
+        const grille = lignes.map((l) => l.trim().split(/\s+/).map(Number));
+        const largeur = grille[0].length;
+        expect(grille.every((r) => r.length === largeur), nom).toBe(true);
+        for (let k = 1; k <= s.portes.length; k++) {
+          const cases = grille.flatMap((r, y) => r.map((v, x) => (v === k ? [x, y] : null)).filter(Boolean));
+          expect(cases.length, `${nom} : porte ${k}`).toBeGreaterThan(0);
+          const xs = cases.map((c) => c[0]), ys = cases.map((c) => c[1]);
+          const w = Math.max(...xs) - Math.min(...xs) + 1, h = Math.max(...ys) - Math.min(...ys) + 1;
+          expect(w * h, `${nom} : porte ${k} n'est pas un rectangle`).toBe(cases.length);
+        }
+        expect(grille.flat().every((v) => v >= 1 && v <= s.portes.length), nom).toBe(true);
+      }
+    }
   });
 });
 
@@ -89,12 +109,16 @@ describe("les portes", () => {
     e = ouvrirPorte(e, S, 2, { jour: jourDe(6), cartes: CARTES });
     expect(lireSaison(e, S).portes).toEqual([1, 2, 5]);
   });
-  test("la nuit venue, toutes les portes manquées s'ouvrent", () => {
+  test("jusqu'au 31/12, toujours une seule porte manquée par jour", () => {
     let e = joueur();
-    for (let k = 1; k <= 24; k++) e = ouvrirPorte(e, S, k, { jour: S.nuit, cartes: CARTES });
-    expect(lireSaison(e, S).portes).toHaveLength(24);
-    e = ouvrirPorte(e, S, 25, { jour: S.nuit, cartes: CARTES });
-    expect(lireSaison(e, S).portes).toHaveLength(24); // la 25e attend le 25/12
+    for (let k = 1; k <= 25; k++) e = ouvrirPorte(e, S, k, { jour: jourDe(25), cartes: CARTES });
+    expect(lireSaison(e, S).portes).toEqual([1, 25]);
+    for (let j = 26; j <= 31; j++) for (let k = 1; k <= 25; k++) e = ouvrirPorte(e, S, k, { jour: jourDe(j), cartes: CARTES });
+    // Six jours de grâce, six portes de plus.
+    expect(lireSaison(e, S).portes).toHaveLength(8);
+  });
+  test("une porte à venir ne se prend pas en rattrapage", () => {
+    expect(porteOuvrable(S, lireSaison(joueur(), S), 25, jourDe(24))).toBe(false);
   });
   test("pendant la grâce, tout ce qui reste s'ouvre ; après, plus rien", () => {
     const e = joueur();

@@ -93,9 +93,12 @@ export function jugerDefi(s, D, mesures) {
 
 /* ── Ce que voit le joueur ───────────────────────────────────────────────── */
 
-/** Portes manquées que le joueur peut encore rouvrir aujourd'hui (Infinity la nuit venue). */
+/**
+ * Portes manquées que le joueur peut encore rouvrir aujourd'hui : une par
+ * jour, jusqu'à la fin de la grâce (12/11/2026, Clément) : pas de veillée
+ * qui rouvre tout, sans quoi passer le 31/12 suffirait.
+ */
 export function rattrapagesRestants(s, S, jour) {
-  if (jour >= s.nuit) return Infinity;
   const pris = S.rattrape?.jour === jour ? S.rattrape.n || 0 : 0;
   return Math.max(0, s.rattrapage - pris);
 }
@@ -196,14 +199,14 @@ export function verserAttente(etat, s, { cartes = {} } = {}) {
 const compter = (etat, cle) => ({ ...etat, stats: { ...(etat.stats || {}), [cle]: ((etat.stats || {})[cle] || 0) + 1 } });
 
 /**
- * Ouvre la porte `k`. Une porte d'un jour passé prend un rattrapage, sauf la
- * nuit venue. Revérifiée sur la partie du moment : deux clics rapides ne
+ * Ouvre la porte `k`. Une porte d'un jour passé prend le rattrapage du jour.
+ * Revérifiée sur la partie du moment : deux clics rapides ne
  * paient qu'une fois.
  */
 export function ouvrirPorte(etat, s, k, { jour = jourLocal(), cartes = {} } = {}) {
   const S = lireSaison(etat, s);
   if (!porteOuvrable(s, S, k, jour)) return etat;
-  const manquee = k !== numero(s, jour) && jour < s.nuit;
+  const manquee = k !== numero(s, jour);
   const pris = S.rattrape?.jour === jour ? S.rattrape.n || 0 : 0;
   const suite = {
     ...S,
