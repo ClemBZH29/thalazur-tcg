@@ -36,7 +36,7 @@ export const DOS = [
     id: "solstice-noir",
     nom: "Dos du Solstice Noir",
     fichier: "dos/solstice-noir.webp",
-    fond: "#05070d",
+    fond: "#050a08",
     exclusif: true,
     puce: "Solstice Noir 2026",
     obtention: "Dernière porte du calendrier du Solstice Noir, la nuit du 25 décembre 2026.",
