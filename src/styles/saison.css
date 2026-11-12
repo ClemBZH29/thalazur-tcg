@@ -1,0 +1,121 @@
+/* ------------------------------------------------------------------
+   Saison : le calendrier des portes, le défi du jour, les paliers.
+   Page de travail (docs/conception/saison.md) : la scène de l'hôte
+   viendra avec ses visuels. Sol froid, une seule lumière chaude (la
+   lampe) pour ce qui attend un geste ; l'accent rainbow pour les portes
+   qui sortent de l'ordinaire.
+   ------------------------------------------------------------------ */
+
+.ssn-page { --ssn-porte: 92px; }
+
+.ssn-tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 24px; margin-bottom: 20px; }
+.ssn-tete h1 {
+  margin: 0; font-family: var(--font-display); font-variation-settings: var(--wonk);
+  font-size: var(--page-titre); font-weight: 600; line-height: 1.1; outline: none;
+}
+.ssn-hote { margin: 0; display: flex; align-items: baseline; gap: 10px; color: var(--ink2); }
+.ssn-nom { font-family: var(--font-display); font-weight: 600; color: var(--ink); }
+.ssn-bulle {
+  padding: 6px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--edge);
+  font-style: italic;
+}
+
+.ssn-corps { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+
+/* ── Le calendrier ─────────────────────────────────────────────────── */
+
+.ssn-grille {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;
+  perspective: 900px;
+}
+.ssn-porte {
+  position: relative; min-height: var(--ssn-porte); box-sizing: border-box; padding: 10px;
+  display: grid; grid-template-rows: auto 1fr; gap: 4px;
+  border-radius: 10px 10px 4px 4px; border: 1px solid var(--edge); background: var(--panel);
+  color: var(--ink2); font: inherit; text-align: left;
+}
+.ssn-num {
+  font-family: var(--font-display); font-weight: 700; font-size: 22px; line-height: 1;
+  color: var(--ink); font-variant-numeric: tabular-nums;
+}
+.ssn-date { position: absolute; top: 12px; right: 10px; font-size: 12px; color: var(--ink4); font-variant-numeric: tabular-nums; }
+.ssn-battant { align-self: end; justify-self: end; color: var(--ink4); }
+.ssn-gain { align-self: end; display: flex; gap: 6px; align-items: center; font-size: 13px; line-height: 1.25; color: var(--ink); }
+.ssn-gain svg { flex: none; color: var(--lamp); }
+
+.ssn-porte.marquante { border-color: color-mix(in srgb, var(--m-rainbow) 55%, var(--edge)); }
+.ssn-porte.avenir { opacity: .55; }
+.ssn-porte.manquee { background: transparent; border-style: dashed; }
+.ssn-porte.ouverte { background: var(--ground2); }
+.ssn-porte.ouvrable {
+  cursor: pointer; border-color: var(--lamp); background: var(--panel2);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--lamp) 40%, transparent), 0 0 22px -6px var(--lamp);
+}
+.ssn-porte.ouvrable .ssn-battant { color: var(--lamp); }
+.ssn-porte.ouvrable:hover { transform: translateY(-2px); }
+.ssn-porte.ouvrable:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ssn-porte.jour .ssn-num { color: var(--lamp); }
+
+/* La porte qu'on vient d'ouvrir : le battant pivote, le gain apparaît. */
+.ssn-porte.neuve { animation: ssn-ouvre 700ms cubic-bezier(.2, .8, .2, 1); transform-origin: left center; }
+.ssn-porte.neuve .ssn-gain { animation: ssn-gain 600ms 250ms both ease-out; }
+@keyframes ssn-ouvre {
+  0% { transform: rotateY(0); }
+  40% { transform: rotateY(-38deg); }
+  100% { transform: rotateY(0); }
+}
+@keyframes ssn-gain { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.ssn-page.calme .ssn-porte, .ssn-page.calme .ssn-gain { animation: none !important; transition: none !important; }
+
+.ssn-note { margin: 12px 0 0; font-size: 14px; color: var(--ink3); }
+
+/* ── Le défi et les paliers ────────────────────────────────────────── */
+
+.ssn-cote { display: grid; gap: 16px; }
+.ssn-defi, .ssn-paliers, .ssn-fin {
+  margin: 0; padding: 16px 18px; border-radius: 10px; background: var(--panel); border: 1px solid var(--edge);
+}
+.ssn-defi.pret { border-color: var(--lamp); box-shadow: 0 0 22px -8px var(--lamp); }
+.ssn-defi h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: 18px; font-weight: 600; }
+.ssn-quoi { margin: 0 0 12px; color: var(--ink); }
+.ssn-prog { display: flex; align-items: center; gap: 10px; }
+.ssn-jauge { flex: 1; height: 6px; border-radius: 3px; background: var(--ground2); overflow: hidden; }
+.ssn-jauge span { display: block; height: 100%; background: var(--lamp); transform-origin: left; transition: transform 500ms ease-out; }
+.ssn-compte { font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.ssn-defi-pied { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.ssn-po { display: inline-flex; gap: 6px; align-items: center; color: var(--lamp); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ssn-fait { display: inline-flex; gap: 6px; align-items: center; color: var(--ink2); }
+.ssn-btn {
+  min-height: 44px; padding: 0 18px; display: inline-flex; align-items: center; border-radius: 8px;
+  border: 1px solid var(--edge-ui); background: transparent; color: var(--ink); font: inherit; font-weight: 600;
+  cursor: pointer; text-decoration: none;
+}
+.ssn-btn.principal { background: var(--lamp); border-color: var(--lamp); color: #241704; }
+.ssn-echeance { margin: 8px 0 0; display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--ink4); }
+
+.ssn-reussis { margin: 0 0 10px; color: var(--ink2); }
+.ssn-reussis strong { font-family: var(--font-display); font-size: 22px; color: var(--m-rainbow); font-variant-numeric: tabular-nums; }
+.ssn-paliers ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.ssn-paliers li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink3); }
+.ssn-paliers li.atteint { color: var(--ink); }
+.ssn-paliers li svg { color: var(--lamp); }
+.ssn-seuil {
+  flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--edge-ui); font-variant-numeric: tabular-nums; font-weight: 700;
+}
+.ssn-paliers li.atteint .ssn-seuil { border-color: var(--lamp); color: var(--lamp); }
+.ssn-fin { color: var(--ink2); }
+
+@media (max-width: 900px) {
+  .ssn-corps { grid-template-columns: 1fr; }
+  .ssn-cote { order: -1; }
+}
+@media (max-width: 520px) {
+  .ssn-page { --ssn-porte: 74px; }
+  .ssn-grille { gap: 6px; }
+  .ssn-porte { padding: 7px; }
+  .ssn-num { font-size: 18px; }
+  .ssn-date { display: none; }
+  .ssn-gain span { display: none; }
+  .ssn-hote { flex-direction: column; gap: 6px; }
+}

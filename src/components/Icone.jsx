@@ -303,6 +303,20 @@ const TRACES = {
       <path d="M7.8 11.3l1.6 1.6 2.8-3.2" />
     </>
   ),
+  // Un croissant derrière une étoile à huit branches : la saison, et sa nuit.
+  saison: (
+    <>
+      <path d="M13.8 3.2A7 7 0 1 0 16.8 13a5.6 5.6 0 0 1-3-9.8z" />
+      <path d="M14 8.3v3.4M12.3 10h3.4" />
+    </>
+  ),
+  // Une porte cintrée : une case du calendrier de la saison.
+  porte: (
+    <>
+      <path d="M5 17.5V8a5 5 0 0 1 10 0v9.5z" />
+      <path d="M3.5 17.5h13M12 11.5v1" />
+    </>
+  ),
   // Deux flèches en boucle : remplacer une mission.
   remplacer: (
     <>
