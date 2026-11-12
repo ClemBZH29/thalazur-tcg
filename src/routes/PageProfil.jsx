@@ -464,7 +464,8 @@ function ToutEffacer() {
 function Preferences() {
   const jeu = useJeu();
   const consentement = useConsentement();
-  const { animations, sobreSysteme, reventeAuto, reglageSon, majReglages } = jeu;
+  const { animations, sobreSysteme, reventeAuto, reglageSon, musiqueSaison, majReglages } = jeu;
+  const saisonEnCours = jeu.saison?.saison;
 
   return (
     <section className="panneau" aria-labelledby="pref-titre">
@@ -513,9 +514,20 @@ function Preferences() {
             <label id={`son-${cle}`}>{libelle}</label>
             <Curseur etiquette={libelle} valeur={reglageSon[cle]} onChange={(v) => majReglages({ son: { ...reglageSon, [cle]: v } })} />
             <output aria-hidden="true">{reglageSon[cle]} %</output>
-            <button type="button" className="btn quiet sm" onClick={temoin} disabled={reglageSon.coupe}>Écouter</button>
+            <button type="button" className="btn quiet sm" onClick={() => temoin()} disabled={reglageSon.coupe}>Écouter</button>
           </div>
         ))}
+        {/* Pendant une saison, son thème peut remplacer celui du Donjon. */}
+        {saisonEnCours?.musique && (
+          <div className="reglage-son-saison">
+            <label className="bascule">
+              <input type="checkbox" checked={musiqueSaison}
+                onChange={(e) => majReglages({ musiqueSaison: e.target.checked })} />
+              <span>Musique {saisonEnCours.nom.replace(/^Le /, "du ")} au Donjon</span>
+            </label>
+            <button type="button" className="btn quiet sm" onClick={() => temoinMusique(saisonEnCours.musique)} disabled={reglageSon.coupe}>Écouter</button>
+          </div>
+        )}
       </div>
 
       {mesureDisponible && (

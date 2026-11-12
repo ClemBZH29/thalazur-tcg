@@ -45,6 +45,9 @@ export const SAISONS = [
     id: "solstice-noir-2026",
     nom: "Le Solstice Noir",
     hote: "Mendares",
+    // Le thème musical de la saison (src/son/musique-solstice.js) : joué dans
+    // l'onglet, et au Donjon si le joueur le garde (profil, `reglages.musiqueSaison`).
+    musique: "solstice",
     // L'extension où vont les cartes promo (code SAI), par numéro.
     promo: "saison",
     // Jours locaux, comme les missions : minuit à l'heure du joueur.
@@ -122,5 +125,13 @@ export const SAISONS = [
     ],
   },
 ];
+
+/**
+ * Les lieux dont la source de pouvoir appelle un thème au Donjon, toute
+ * l'année : « extension:nom en slug » (le numéro n'est pas encore fixé).
+ */
+export const MUSIQUE_SOURCES = {
+  "saison:coin-du-feu": "solstice",
+};
 
 export const SAISON_PAR_ID = Object.fromEntries(SAISONS.map((s) => [s.id, s]));

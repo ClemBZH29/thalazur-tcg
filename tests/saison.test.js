@@ -250,3 +250,40 @@ describe("deux appareils", () => {
     expect(f.collections[S.promo]["1-promo-a"].normale).toBe(1);
   });
 });
+
+describe("la musique de la saison", async () => {
+  const { themeDonjon } = await import("../src/saison/regles.js");
+  const SOL = await import("../src/son/musique-solstice.js");
+  const DJ = await import("../src/son/musique.js");
+  test("le Coin du feu appelle le Solstice toute l'année, même sans saison et sans l'option", () => {
+    expect(themeDonjon({ source: { ext: "saison", nom: "Coin du feu" }, musiqueSaison: false })).toBe("solstice");
+  });
+  test("pendant la saison, son thème si le joueur l'a gardé", () => {
+    expect(themeDonjon({ saison: S })).toBe("solstice");
+    expect(themeDonjon({ saison: S, musiqueSaison: false })).toBe("donjon");
+    expect(themeDonjon({ source: { ext: "troupe-valeran", nom: "Azar" } })).toBe("donjon");
+  });
+  test("la partition tient dans sa boucle et n'appelle que des instruments déclarés", () => {
+    for (const P of [SOL.PARTITION, DJ.PARTITION]) {
+      for (const [b, , inst] of P.evenements) {
+        expect(b).toBeGreaterThanOrEqual(0);
+        expect(b).toBeLessThan(P.temps);
+        expect(P.instruments[inst] || P.alterne?.[inst], inst).toBeTruthy();
+      }
+      for (const alt of Object.values(P.alterne || {})) for (const i of alt) expect(P.instruments[i], i).toBeTruthy();
+    }
+  });
+  test("chaque échantillon des deux thèmes existe dans public/son/orchestre", async () => {
+    const { existsSync } = await import("node:fs");
+    for (const P of [SOL.PARTITION, DJ.PARTITION]) {
+      for (const I of Object.values(P.instruments)) for (const [, nom] of I.ech) {
+        expect(existsSync(new URL(`../public/son/orchestre/${nom}.wav`, import.meta.url)), nom).toBe(true);
+      }
+    }
+  });
+  test("le thème du Donjon n'a pas bougé : mêmes évènements qu'avant la partition", () => {
+    expect(DJ.PARTITION.evenements).toBe(DJ.EVENEMENTS);
+    expect(DJ.PARTITION.bpm).toBe(96);
+    expect(DJ.EVENEMENTS.length).toBeGreaterThan(1000);
+  });
+});

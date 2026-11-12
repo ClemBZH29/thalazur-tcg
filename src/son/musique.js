@@ -113,6 +113,22 @@ function arranger() {
 }
 export const EVENEMENTS = arranger();
 
+/**
+ * La partition jouée par le séquenceur. Le thème du Donjon est celle par
+ * défaut ; une autre (le Solstice, musique-solstice.js) suit la même forme :
+ * tempo, longueur de la boucle en temps, évènements des trois arrangements
+ * (carte, combat, gardien), instruments, et les instruments qui alternent
+ * d'un passage à l'autre.
+ */
+export const PARTITION = {
+  id: 'donjon', bpm: BPM, temps: TEMPS, evenements: EVENEMENTS, instruments: INSTRUMENTS,
+  alterne: { melodieCarte: ['piano', 'flute'] }, reverb: { duree: 4.4, envoi: .42 },
+  temoin: (note, t, spb) => {
+    MELODIE.slice(0, 4).forEach(([b, m, d]) => note('piano', m, t + b * spb, d * spb, .8, 'carte'));
+    ACCORDS.Dm.voix.forEach(v => note('violonsTenu', v, t, 4 * spb, .6, 'carte'));
+  }
+};
+
 // ---------- Réponse de caverne générée (inchangée) ----------
 function caverne(ctx, duree = 4.4) {
   const sr = ctx.sampleRate, n = Math.floor(sr * duree), pre = Math.floor(.024 * sr), ir = ctx.createBuffer(2, n, sr);
@@ -131,14 +147,15 @@ function caverne(ctx, duree = 4.4) {
 }
 
 // ---------- Fabrique ----------
-export function creerMusique(ctx, sortie, { source = SOURCE_MUSIQUE, dossier = DOSSIER } = {}) {
+export function creerMusique(ctx, sortie, { source = SOURCE_MUSIQUE, dossier = DOSSIER, partition = PARTITION } = {}) {
+  const P = partition, INSTR = P.instruments, EV = P.evenements;
   const comp = ctx.createDynamicsCompressor(); // compresseur inchangé
   comp.threshold.value = -22; comp.ratio.value = 2.5; comp.knee.value = 18; comp.attack.value = .02; comp.release.value = .4;
   const pbGeneral = ctx.createBiquadFilter(); pbGeneral.type = 'lowpass'; pbGeneral.frequency.value = 5500; pbGeneral.Q.value = .5;
   comp.connect(pbGeneral); pbGeneral.connect(sortie);
   const mix = ctx.createGain(); mix.gain.value = .9; mix.connect(comp);
-  const reverb = ctx.createConvolver(); reverb.buffer = caverne(ctx);
-  const envoi = ctx.createGain(); envoi.gain.value = .42; const retour = ctx.createGain(); retour.gain.value = .7;
+  const reverb = ctx.createConvolver(); reverb.buffer = caverne(ctx, P.reverb?.duree);
+  const envoi = ctx.createGain(); envoi.gain.value = P.reverb?.envoi ?? .42; const retour = ctx.createGain(); retour.gain.value = .7;
   mix.connect(envoi); envoi.connect(reverb); reverb.connect(retour); retour.connect(comp);
 
   const groupes = {};
@@ -150,7 +167,7 @@ export function creerMusique(ctx, sortie, { source = SOURCE_MUSIQUE, dossier = D
   function decoder(ab) { return new Promise((ok, ko) => { const p = ctx.decodeAudioData(ab, ok, ko); if (p && p.then) p.then(ok, ko); }); }
   function precharger() {
     if (chargement) return chargement;
-    const noms = [...new Set(Object.values(INSTRUMENTS).flatMap(I => I.ech.map(e => e[1])))];
+    const noms = [...new Set(Object.values(INSTR).flatMap(I => I.ech.map(e => e[1])))];
     chargement = Promise.all(noms.map(async nom => {
       try {
         const url = new URL(dossier + nom + '.wav', document.baseURI);
@@ -167,7 +184,7 @@ export function creerMusique(ctx, sortie, { source = SOURCE_MUSIQUE, dossier = D
   function sortieInstrument(inst, groupe) {
     const cle = inst + ':' + groupe;
     if (sorties.has(cle)) return sorties.get(cle);
-    const I = INSTRUMENTS[inst], p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+    const I = INSTR[inst], p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
     if (p.pan) p.pan.value = I.pan;
     let entree = p;
     if (I.lointain) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = I.lointain; lp.connect(p); entree = lp; }
@@ -175,7 +192,7 @@ export function creerMusique(ctx, sortie, { source = SOURCE_MUSIQUE, dossier = D
     return entree;
   }
   function note(inst, m, t, duree, force, groupe, variante) {
-    const I = INSTRUMENTS[inst];
+    const I = INSTR[inst];
     let ref, nom;
     if (m == null) [ref, nom] = I.ech[Math.min(I.ech.length - 1, variante || 0)];
     else [ref, nom] = I.ech.reduce((a, e) => Math.abs(e[0] - m) < Math.abs(a[0] - m) ? e : a);
@@ -191,23 +208,23 @@ export function creerMusique(ctx, sortie, { source = SOURCE_MUSIQUE, dossier = D
   }
 
   // --- Séquenceur unique : les trois arrangements partagent la même horloge ---
-  const spb = 60 / BPM;
+  const spb = 60 / P.bpm;
   let t0 = 0, i = 0, n = 0, dyn = 1, timer = null, actif = null;
   function planifier() {
     const now = ctx.currentTime, lim = now + .2;
     for (let k = 0; k < 400; k++) {
-      const e = EVENEMENTS[i], t = t0 + e[0] * spb;
+      const e = EV[i], t = t0 + e[0] * spb;
       if (t > lim) break;
       const [b, g, inst0, m, d, f, v] = e;
       const audible = groupes[g].gain.value > .001 || (actif && CIBLES[actif][g] > 0);
       if (audible && t >= now - .02) {
-        const inst = inst0 === 'melodieCarte' ? (n % 2 ? 'flute' : 'piano') : inst0;
+        const alt = P.alterne?.[inst0], inst = alt ? alt[n % alt.length] : inst0;
         const serre = inst === 'violonsStac' || inst === 'violoncellesStac';
         const tt = Math.max(now + .005, t + (Math.random() + Math.random() - 1) * (serre ? HUMAIN.serre : HUMAIN.decalage));
         const force = f * dyn * (HUMAIN.force[0] + Math.random() * HUMAIN.force[1]);
         note(inst, m, tt, d ? d * spb : null, force, g, v);
       }
-      if (++i >= EVENEMENTS.length) { i = 0; n++; t0 += TEMPS * spb; dyn = .92 + Math.random() * .14; }
+      if (++i >= EV.length) { i = 0; n++; t0 += P.temps * spb; dyn = .92 + Math.random() * .14; }
     }
   }
   // Bascule au temps suivant, fondu de deux mesures : les arrangements restent alignés
@@ -275,8 +292,7 @@ export function creerMusique(ctx, sortie, { source = SOURCE_MUSIQUE, dossier = D
   function temoin() {
     precharger().then(() => {
       const t = ctx.currentTime + .05;
-      MELODIE.slice(0, 4).forEach(([b, m, d]) => note('piano', m, t + b * spb, d * spb, .8, 'carte'));
-      ACCORDS.Dm.voix.forEach(v => note('violonsTenu', v, t, 4 * spb, .6, 'carte'));
+      P.temoin(note, t, spb);
       const g = groupes.carte.gain; if (!timer) { g.cancelScheduledValues(t); g.setValueAtTime(1, t); g.setValueAtTime(1, t + 3); g.linearRampToValueAtTime(0, t + 3.6); }
     });
   }

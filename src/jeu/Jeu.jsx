@@ -102,7 +102,7 @@ export function Jeu({ children }) {
   }, []);
 
   const {
-    reglages, son, reglageSon, animations, reventeAuto, MJ, taux, cfgImage: cfgImageBase, test, gratuit,
+    reglages, son, reglageSon, animations, reventeAuto, musiqueSaison, MJ, taux, cfgImage: cfgImageBase, test, gratuit,
     sobreSysteme, mouvementReduit, sfx, majReglages,
   } = useReglages(etat, setEtat);
   const inventaire = useInventaire(cfgImageBase.base);
@@ -368,7 +368,7 @@ export function Jeu({ children }) {
   const valeur = {
     etat, setEtat, stockageKo, versionMine, rechargerMine, compteLu, lireCompteFait, attendreCompte,
     boosterId, setBoosterId, booster,
-    reglages, son, reglageSon, reventeAuto, taux, cfgImage, test, gratuit, majReglages,
+    reglages, son, reglageSon, reventeAuto, musiqueSaison, taux, cfgImage, test, gratuit, majReglages,
     animations, sobreSysteme, mouvementReduit,
     rows, source, grades, pool, speciales, jeuComplet, carteParId, paliersVides,
     ouverts, pity, garantirLegendaire,

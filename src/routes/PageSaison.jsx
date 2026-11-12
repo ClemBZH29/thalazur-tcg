@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import * as Son from "../son/index.js";
 import { useJeu } from "../jeu/Jeu.jsx";
 import { Lien } from "../lib/routeur.jsx";
 import Icone from "../components/Icone.jsx";
@@ -166,6 +167,24 @@ export default function PageSaison() {
   }, [neuve]);
 
   const s = saison.saison;
+  // Le thème de la saison accompagne la page. Le contexte audio demande un
+  // geste : on l'essaie à l'arrivée (le clic de navigation en est un), puis au
+  // premier clic ou touche sur la page.
+  const theme = s?.musique || null;
+  useEffect(() => {
+    if (!theme) return undefined;
+    const geste = () => Son.activer();
+    Son.musique("carte", { theme });
+    Son.activer();
+    document.addEventListener("pointerdown", geste, true);
+    document.addEventListener("keydown", geste, true);
+    return () => {
+      document.removeEventListener("pointerdown", geste, true);
+      document.removeEventListener("keydown", geste, true);
+      Son.musique(null);
+    };
+  }, [theme]);
+
   if (!s) {
     return (
       <main className="view ssn-page vide" id="contenu">

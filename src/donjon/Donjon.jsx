@@ -19,6 +19,7 @@ import { NIVEAU_MAX, PALIER_IRISEE, avancement, xpDe } from "./experience.js";
 import "../styles/donjon.css";
 import "../styles/donjon-animations.css";
 import * as Son from "../son/index.js";
+import { themeDonjon } from "../saison/regles.js";
 import { creerAnimationsDonjon } from "./animations.js";
 import { idPartie } from "../jeu/donjon.js";
 
@@ -773,11 +774,14 @@ export default function Donjon({ jeu }) {
   // La musique suit l'écran : la carte (rencontres et résultats compris), le
   // combat, le gardien ; rien à la préparation ni au bilan.
   const genreCombat = C?.genre;
+  // Le thème : celui de la source (le Coin du feu), sinon celui de la saison
+  // si le joueur l'a gardé, sinon le thème du Donjon (src/saison/regles.js).
+  const theme = themeDonjon({ saison: jeu.saison?.saison, source: partieRef.current?.source?.c, musiqueSaison: jeu.musiqueSaison });
   useEffect(() => {
-    if (ecran === "combat") Son.musique(genreCombat === "boss" ? "gardien" : "combat", { delai: genreCombat === "boss" ? 1.1 : .3 });
-    else if (["carte", "rencontre", "resultat", "sortie"].includes(ecran)) { Son.musique("carte", { delai: delaiMusique.current }); delaiMusique.current = .6; }
+    if (ecran === "combat") Son.musique(genreCombat === "boss" ? "gardien" : "combat", { delai: genreCombat === "boss" ? 1.1 : .3, theme });
+    else if (["carte", "rencontre", "resultat", "sortie"].includes(ecran)) { Son.musique("carte", { delai: delaiMusique.current, theme }); delaiMusique.current = .6; }
     else Son.musique(null);
-  }, [ecran, genreCombat]);
+  }, [ecran, genreCombat, theme]);
   // La nappe du lieu de la salle où l'on est (neutre avant la première).
   const salle = partie?.noeud ? partie.plan.noeuds[partie.noeud]?.lieu : null;
   const dedans = !!partie && ecran !== "preparation" && ecran !== "fin";

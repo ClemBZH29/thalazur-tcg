@@ -18,7 +18,8 @@
  * Le défi suit un compteur de la partie (ceux des missions de Bodégué) : la
  * progression est l'écart depuis `depart`, rien de ce qui précède ne compte.
  */
-import { COSMETIQUES, SAISONS, SAISON_PAR_ID } from "../config/saisons.js";
+import { COSMETIQUES, MUSIQUE_SOURCES, SAISONS, SAISON_PAR_ID } from "../config/saisons.js";
+import { slug } from "../lib/roster.js";
 import { RYTHME } from "../config/missions.js";
 import { gagnerDos } from "../config/dos.js";
 import { crediterGain } from "../lib/economie.js";
@@ -51,6 +52,20 @@ export const enDefis = (s, jour) => s.debut <= jour && jour <= s.fin;
 /** Millisecondes jusqu'à minuit local, pour le compte à rebours du défi. */
 export function avantMinuit(d = new Date()) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d;
+}
+
+/* ── La musique ──────────────────────────────────────────────────────── */
+
+/**
+ * Le thème du Donjon : celui de la source de pouvoir si elle en appelle un
+ * (le Coin du feu, toute l'année), sinon celui de la saison en cours si le
+ * joueur l'a gardé (`musiqueSaison`, réglage du profil), sinon le thème du Donjon.
+ */
+export function themeDonjon({ saison = null, source = null, musiqueSaison = true } = {}) {
+  const parSource = source ? MUSIQUE_SOURCES[`${source.ext}:${slug(source.nom || "")}`] : null;
+  if (parSource) return parSource;
+  if (saison?.musique && musiqueSaison) return saison.musique;
+  return "donjon";
 }
 
 /* ── L'état d'une saison dans la partie ──────────────────────────────────── */
