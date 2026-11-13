@@ -170,7 +170,7 @@ export function creerMusique(ctx, sortie, { source = SOURCE_MUSIQUE, dossier = D
     const noms = [...new Set(Object.values(INSTR).flatMap(I => I.ech.map(e => e[1])))];
     chargement = Promise.all(noms.map(async nom => {
       try {
-        const url = new URL(dossier + nom + '.wav', document.baseURI);
+        const url = new URL(dossier + nom + '.mp3', document.baseURI); // MP3 depuis la 1.1.2 (scripts/sons.mjs)
         if (url.origin !== location.origin) throw new Error('hors du site');
         const rep = await fetch(url); if (!rep.ok) throw new Error('HTTP ' + rep.status);
         tampons[nom] = await decoder(await rep.arrayBuffer());

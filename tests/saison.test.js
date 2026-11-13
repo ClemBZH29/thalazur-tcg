@@ -277,7 +277,7 @@ describe("la musique de la saison", async () => {
     const { existsSync } = await import("node:fs");
     for (const P of [SOL.PARTITION, DJ.PARTITION]) {
       for (const I of Object.values(P.instruments)) for (const [, nom] of I.ech) {
-        expect(existsSync(new URL(`../public/son/orchestre/${nom}.wav`, import.meta.url)), nom).toBe(true);
+        expect(existsSync(new URL(`../public/son/orchestre/${nom}.mp3`, import.meta.url)), nom).toBe(true);
       }
     }
   });

@@ -1,5 +1,9 @@
 Échantillons de public/son/orchestre/
 
+Depuis la 1.1.2 (13/11/2026), ce dossier contient la copie MP3 (44 100 Hz, 96 kb/s) des
+échantillons ; les WAV décrits ci-dessous sont dans sources/son/orchestre/ et la copie
+est produite par scripts/sons.mjs (npm run sons). Même source, même licence.
+
 Source : VSCO 2 Community Edition, Versilian Studios Chamber Orchestra 2
 (enregistrement Sam Gossner et Simon Dalzell ; découpe Elan Hickler / Soundemote)
 Dépôt : https://github.com/sgossner/VSCO-2-CE

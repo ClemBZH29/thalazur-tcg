@@ -16,6 +16,7 @@
     "verifier": "npm run lint && npm test && npm run build",
     "apercu": "npm run lint && npm test && vite build --mode apercu && npx firebase-tools hosting:channel:deploy recette --only site --expires 7d",
     "roster": "node scripts/xlsx-to-json.mjs",
+    "sons": "node scripts/sons.mjs",
     "portraits": "node scripts/portraits.mjs",
     "portraits:publier": "node scripts/portraits.mjs && npx firebase-tools deploy --only hosting:portraits"
   },
