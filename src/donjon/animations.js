@@ -219,7 +219,7 @@ export function creerAnimationsDonjon({ arene, el, vitesse = () => 1, reduit = (
     const b = pt(u), R = b.h * (o.rayon ?? .75), ps = [];
     for (let i = 0; i < n; i++) {
       const t0 = i / n * Math.PI * 2, t1 = t0 + 1.4;
-      const v = poser('fx-volute', b.x, b.y, { width: b.w * .8 + 'px', height: b.w * .8 + 'px' });
+      const v = poser('fx-volute' + (o.cls ? ' ' + o.cls : ''), b.x, b.y, { width: b.w * .8 + 'px', height: b.w * .8 + 'px' });
       ps.push(jouer(v, [{ transform: T(Math.cos(t0) * R, Math.sin(t0) * R, 'scale(.5)'), opacity: 0 },
         { transform: T(Math.cos(t0 + .7) * R * .6, Math.sin(t0 + .7) * R * .6, 'scale(1)'), opacity: .75, offset: .45 },
         { transform: T(Math.cos(t1) * R * .22, Math.sin(t1) * R * .22, 'scale(1.3)'), opacity: 0 }], ms, { delai: i * 20, easing: 'ease-in-out' }));
@@ -400,6 +400,39 @@ export function creerAnimationsDonjon({ arene, el, vitesse = () => 1, reduit = (
       await attendre(220);
     },
 
+    // Une fiole de verre lancée en cloche au-dessus du rang : elle se brise et le brouillard roule sur les siens.
+    fumigene: async u => {
+      const r = rang(u.camp), rr = centre(r), a0 = pt(u), tel = arene().classList.contains('telephone');
+      const vers = { x: rr.gauche + rr.w / 2, y: rr.y - rr.h * .42 };
+      anneau(u, 'garde', { ms: 360, de: .7, a: 1.1 });
+      const f = poser('fx-fiole', a0.x, a0.y - a0.h * .3), dx = vers.x - a0.x, dy = vers.y - (a0.y - a0.h * .3), kf = [];
+      for (let i = 0; i <= 12; i++) { const t = i / 12; kf.push({ transform: T(dx * t, dy * t - Math.sin(Math.PI * t) * a0.h * .55, `rotate(${t * 400}deg)`) }); }
+      await jouer(f, kf, 460, { easing: 'linear' });
+      particules(vers.x, vers.y, 12, 'fx-verre', { dist: [10, 34], ms: 420, gravite: 26 });
+      particules(vers.x, vers.y, 8, 'fx-bouffee', { dist: [16, 50], ms: 700, gravite: 30 });
+      secouer(2, 180);
+      // Le banc de brouillard s'étale sur tout le rang, puis le calque d'état prend le relais.
+      const n = poser('fx-banc', rr.gauche + rr.w / 2, rr.y + rr.h * .1, { width: rr.w + (tel ? 40 : 90) + 'px', height: rr.h * 1.05 + 'px' });
+      jouer(n, [{ transform: T(-rr.w * .35, 0, 'scaleX(.4)'), opacity: 0 }, { transform: T(-rr.w * .05, 0, 'scaleX(.95)'), opacity: .95, offset: .55 }, { transform: T(0, 0), opacity: 0 }], 1100, { easing: 'cubic-bezier(.2,.8,.3,1)' });
+      vivants(u.camp).forEach((x, i) => flottant(x, 'Fumée', 'info petit', { delai: 260 + i * 50 }));
+      await attendre(640);
+    },
+
+    // Les ronces jaillissent du sol et grimpent sur chaque carte du rang ; le calque d'état les garde.
+    epines: async u => {
+      const team = vivants(u.camp);
+      anneau(u, 'garde', { ms: 360, de: .7, a: 1.1 });
+      team.forEach((x, i) => {
+        const b = pt(x); if (!b) return;
+        const n = poser('fx-ronces', b.x, b.y + b.h * .14, { width: b.w + 10 + 'px', height: b.h * .78 + 'px' });
+        jouer(n, [{ clipPath: 'inset(100% 0 0 0)', opacity: 1 }, { clipPath: 'inset(0 0 0 0)', opacity: 1, offset: .55 }, { clipPath: 'inset(0 0 0 0)', opacity: 1, offset: .85 }, { clipPath: 'inset(0 0 0 0)', opacity: 0 }], 820, { delai: i * 90, easing: 'cubic-bezier(.2,.8,.3,1)' });
+        particules(b.x, b.y + b.h * .48, 6, 'fx-feuille', { angle: -90, ecart: 110, dist: [10, 28], ms: 560, delai: i * 90, xEcart: b.w * .7 });
+        flottant(x, 'Épines', 'info petit', { delai: 200 + i * 90 });
+      });
+      secouer(2, 160);
+      await attendre(560 + Math.max(0, team.length - 1) * 90);
+    },
+
     ravit: async u => {
       const a0 = pt(u), team = vivants(u.camp);
       team.forEach((x, i) => {
@@ -565,6 +598,37 @@ export function creerAnimationsDonjon({ arene, el, vitesse = () => 1, reduit = (
       attendre(190).then(() => eclater(u, 'acier'));
       flottant(u, 'Perd son tour', 'info', { delai: 150 });
       await p;
+    },
+    // Rempart : l'acier amortit le coup, étincelles au bord de la carte, le cadre du rang tinte.
+    amorti: async u => {
+      const b = pt(u); if (!b) return;
+      particules(b.x, b.y - b.h * .45, 8, 'fx-etincelle-acier', { angle: u.camp === 'a' ? -90 : 90, ecart: 150, dist: [8, 26], ms: 380 });
+      const cadre = rang(u.camp)?.querySelector('.dj-rempart');
+      bouger(cadre, [{ filter: 'brightness(1)' }, { filter: 'brightness(1.9) drop-shadow(0 0 8px #ffd27a)', offset: .25 }, { filter: 'brightness(1)' }], 380);
+      await attendre(200);
+    },
+    // Boule fumigène : la carte glisse de côté et laisse une silhouette fantôme à sa place.
+    glisse: async u => {
+      const c = carteDe(u), b = pt(u); if (!c || !b) return;
+      const g = poser('fx-fantome', b.x, b.y, { width: b.w + 'px', height: b.h + 'px' });
+      const k = c.cloneNode(true);
+      k.removeAttribute('id'); k.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); k.querySelectorAll('.dj-sur,.dj-etats,.dj-flottant').forEach(x => x.remove());
+      k.style.cssText += ';position:absolute;left:0;top:0;width:100%;height:100%;margin:0;transform:none;animation:none';
+      g.appendChild(k);
+      jouer(g, [{ transform: T(0, 0), opacity: .7 }, { transform: T(0, 0, 'scale(1.04)'), opacity: 0 }], 520);
+      particules(b.x, b.y + b.h * .2, 5, 'fx-bouffee', { dist: [8, 26], ms: 600 });
+      const s = u.camp === 'a' ? 1 : -1;
+      await bouger(c, [{ transform: 'none', opacity: 1 }, { transform: `translateX(${s * b.w * .4}px) rotate(${s * 4}deg)`, opacity: .55, offset: .3 },
+        { transform: `translateX(${s * b.w * .4}px) rotate(${s * 4}deg)`, opacity: .55, offset: .55 }, { transform: 'none', opacity: 1 }], 560, { easing: 'cubic-bezier(.2,.8,.3,1)' });
+    },
+    // Mur d'épines : les ronces se crispent et trois dards repartent vers qui a frappé.
+    ronces: async (u, o) => {
+      const a = o.attaquant; if (!u || !a) return;
+      const b = pt(u); if (!b) return;
+      bouger(el(u.uid)?.querySelector('.e-ronces'), [{ filter: 'none', transform: 'none' }, { filter: 'brightness(1.8)', transform: 'scaleX(.94) translateY(-2px)', offset: .3 }, { filter: 'none', transform: 'none' }], 400);
+      await attendre(120);
+      await Promise.all([0, 1, 2].map(i => projectile({ x: b.x + (i - 1) * b.w * .2, y: b.y + b.h * .25 }, a, 'fx-epine mur', { ms: 260, arc: (i - 1) * 16, delai: i * 40 })));
+      eclater(a, 'vif');
     },
     renvoi: async (u, o) => {
       const a = o.attaquant, b = pt(u);

@@ -220,10 +220,44 @@ pour trois peu communes et une carte du rôle ; le débrouillard ramassait
 | Mage | 14 % | 21 % | Vague de brume : ×1 (au lieu de ×0,75), recharge 1 |
 | Débrouillard | 17 % | 21 % | Coup bas ×1,4 ; les artisans et les intendants en sortent |
 | Soigneur | 30 % | 29 % | Soin : ATQ + 2 (au lieu de + 3) |
-| Artificier | — | 21 % | Nouveau : Rempart, armure +3 à toute l'équipe, deux tours |
+| Artificier | — | 21 % | Nouveau : Rempart, armure +3 à toute l'équipe, deux tours (retravaillé en 1.1.1, ci-dessous) |
 | Intendant | — | 29 % | Nouveau : Ravitaillement, rend ATQ PV à toute l'équipe ; repos +25 % |
 
 Les PNJ rivaux ont les mêmes rôles et s'en servent contre l'équipe.
+
+### L'artificier, retravaillé (1.1.1)
+
+Treize artificiers sur quatorze sont des communes (Zemek, peu commun, est le
+seul au-dessus), et aucune carte rare ou légendaire du roster de La Troupe ne
+peut l'être. Ensuite, initiative 3 : il jouait après presque tous les
+adversaires, et son rempart couvrait la fin du premier tour et le deuxième,
+dans des combats de 2,8 tours. Il était dans la moyenne au jeu normal, mais
+dernier à l'infini (1,8 gardien en communes niveau 60, contre 2,2).
+
+- **Passif « Ouvrage solide »** : les remparts qu'il pose tiennent trois tours
+  au lieu de deux (`tenueRempart`). Le Rempart posé par une autre carte garde
+  ses deux tours.
+- **Deux remparts nouveaux, réservés à l'artificier** (`REMPARTS`) :
+  - *Boule fumigène* : 50 % d'esquive pour toute l'équipe, recharge 2 ;
+    étoilée, 60 % et recharge 1. L'esquive ne s'use pas en profondeur :
+    c'est le rempart de l'infini ;
+  - *Mur d'épines* : armure +2, et qui frappe se prend 100 % des dégâts qu'il
+    fait, recharge 3 ; étoilé, armure +3, 150 %, recharge 2. Sans l'armure,
+    le renvoi seul ne tenait pas (7 à 12 %) : les combats sont trop courts
+    pour qu'il rembourse le tour perdu.
+
+| Trois peu communes + un artificier peu commun | Descentes complètes | Infini (rares niv. 60, gardiens) |
+|---|---:|---:|
+| Avant (Rempart, sans passif) | 16 % | 4,1 |
+| Rempart + passif | 23 % | 4,6 |
+| Boule fumigène + passif | 22 % | 5,1 |
+| Mur d'épines + passif | 22 % | 4,6 |
+
+Repères à la même mesure : soigneur 23 %, intendant 23 %, frappeur 20 %,
+référence (quatre peu communes au hasard) 18 %. Écartés : initiative 4 en
+plus du passif (30 %, au-dessus du soigneur), armure indexée sur l'ATQ (l'ATQ
+d'un artificier va de 3 à 8 : sans effet), rempart d'office à l'ouverture de
+chaque combat (37 %).
 
 ### L'apprentissage
 

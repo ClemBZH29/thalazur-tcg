@@ -139,7 +139,7 @@ export const ROLES = {
   mage: { nom: "Mage", ini: 4, passif: "", tech: "vague" },
   meneur: { nom: "Meneur", ini: 4, passif: "", tech: "galva" },
   debrouillard: { nom: "Débrouillard", ini: 5, passif: "+10 % de butin", tech: "coupbas" },
-  artificier: { nom: "Artificier", ini: 3, passif: "", tech: "rempart" },
+  artificier: { nom: "Artificier", ini: 3, passif: "Ouvrage solide : ses remparts tiennent un tour de plus", tech: "rempart" },
   intendant: { nom: "Intendant", ini: 3, passif: "Repos +25 %", tech: "ravit" },
 };
 
@@ -215,6 +215,12 @@ export const COMPETENCES = {
     aide: "Dégâts ×0,8 ; la cible perd son prochain tour (un gardien y résiste)", etoile: "Dégâts ×1,15, recharge 2" },
   voile: { place: "tech", nom: "Voile de brume", cd: 3, cible: "a", roles: ["mage", "garde"],
     aide: "Un allié ne peut plus être touché jusqu'à son prochain tour", etoile: "Le voile soigne aussi 30 % des PV, recharge 2" },
+  /* Les remparts de l'artificier (1.1.1), réservés à son rôle : l'armure
+     (Rempart, ci-dessus), l'esquive et le renvoi. Chiffres : REMPARTS. */
+  fumigene: { place: "tech", nom: "Boule fumigène", cd: 2, cible: null, roles: ["artificier"], reservee: true,
+    aide: "Toute l'équipe a 50 % de chances d'esquiver chaque coup pendant deux tours", etoile: "60 % d'esquive, recharge 1" },
+  epines: { place: "tech", nom: "Mur d'épines", cd: 3, cible: null, roles: ["artificier"], reservee: true,
+    aide: "Armure +2 à toute l'équipe pendant deux tours, et qui la frappe se prend autant de dégâts qu'il en fait", etoile: "Armure +3, renvoie 150 % des dégâts, recharge 2" },
   drain: { place: "tech", nom: "Lame vampire", cd: 2, cible: "e", roles: ["frappeur", "mage"],
     aide: "Dégâts ×1,3, et rend la moitié des dégâts en PV", etoile: "Dégâts ×1,9, recharge 1" },
 };
@@ -236,6 +242,23 @@ export const gesteDe = (u) => (COMPETENCES[u.geste]?.place === "geste" ? u.geste
 export const techDe = (u) => (COMPETENCES[u.tech]?.place === "tech" ? u.tech : ROLES[u.role]?.tech || null);
 const etoileSur = (u, id) => (id === gesteDe(u) && !!u.etoiles?.geste) || (id === techDe(u) && !!u.etoiles?.tech);
 /** La recharge réelle d'une technique pour cette unité, étoile comprise. */
+/**
+ * Les remparts de l'artificier (Rempart, Boule fumigène, Mur d'épines) :
+ * ce qu'ils valent, et combien de tours ils tiennent. Décomptés à chaque
+ * nouveau tour : 2, c'est la fin du tour en cours et le suivant. Le passif
+ * de l'artificier (« Ouvrage solide ») ajoute un tour à ceux qu'il pose ;
+ * posé par une autre carte, le Rempart garde ses deux tours.
+ *
+ * Mesuré (1.1.1, trois peu communes + un artificier peu commun, 2 000
+ * descentes) : 16 % de descentes complètes avant ; avec le passif, 23-24 %
+ * au Rempart, 22 % à la Boule fumigène, 23 % au Mur d'épines. L'esquive ne
+ * s'use pas en profondeur, l'armure si : la fumée est le rempart de l'infini.
+ */
+export const REMPARTS = {
+  fumigene: { esquive: 0.5, esquiveEtoile: 0.6 },
+  epines: { armure: 2, armureEtoile: 3, renvoi: 1, renvoiEtoile: 1.5 },
+};
+export const tenueRempart = (u) => (u.role === "artificier" ? 3 : 2);
 export const rechargeDe = (u, id) => Math.max(0, (COMPETENCES[id]?.cd || 0) - (etoileSur(u, id) ? 1 : 0));
 
 export const TRAITS = {
@@ -289,7 +312,7 @@ export const origineCarte = (c, place) => {
 const legere = (c) => ({ id: c.id, num: c.num, nom: c.nom, type: c.type, tier: c.tier, rep1: c.rep1, race: c.race, rep3: c.rep3, citation: c.citation, ext: c.ext });
 
 /** Les états qu'un combat pose sur une unité, remis à zéro au suivant. */
-const ETATS = { provoque: 0, galva: 0, galvaVal: 0, rempart: 0, rempartVal: 0, armureProvoc: 0, parade: 0, riposte: 0,
+const ETATS = { provoque: 0, galva: 0, galvaVal: 0, rempart: 0, rempartVal: 0, fumee: 0, fumeeVal: 0, epines: 0, epinesVal: 0, epinesArm: 0, armureProvoc: 0, parade: 0, riposte: 0,
   voile: 0, marque: 0, marqueVal: 0, saigne: 0, saigneD: 0, etourdi: 0, vengeance: 0, elan: 0 };
 
 /**
@@ -895,7 +918,7 @@ export function prochain(partie, C) {
       if (vifs.length) C.ordre = [...vifs, ...C.ordre];
     }
     C.idx = -1;
-    for (const u of unites(partie, C)) { if (u.galva > 0) u.galva--; if (u.rempart > 0) u.rempart--; if (u.marque > 0) u.marque--; }
+    for (const u of unites(partie, C)) { if (u.galva > 0) u.galva--; if (u.rempart > 0) u.rempart--; if (u.fumee > 0) u.fumee--; if (u.epines > 0) u.epines--; if (u.marque > 0) u.marque--; }
   }
   return null;
 }
@@ -930,6 +953,8 @@ function frapper(partie, att, cible, mult, r, perce = false, C = null) {
     signaler(partie, C, cible.camp, "esquive", { uid: cible.uid, cible: att.uid });
     return { reel: 0, crit: false, voile: true, esquive: true, renvoi: 0 };
   }
+  // Boule fumigène : le coup se perd dans la fumée. Le dé ne roule que sous la fumée.
+  if (cible.fumee > 0 && r() < (cible.fumeeVal || 0)) return { reel: 0, crit: false, voile: true, esquive: true, fumee: true, renvoi: 0 };
   let d = atqDe(partie, att) * mult * brume(C) * (0.85 + r() * 0.3);
   let crit = false;
   if (att.role === "fourbe" && r() < 0.25) { d *= 2; crit = true; }
@@ -945,7 +970,7 @@ function frapper(partie, att, cible, mult, r, perce = false, C = null) {
   if (mc.gardien && att.boss) { d *= 1 - mc.gardien; signaler(partie, C, cible.camp, "gardien", { uid: cible.uid, cible: att.uid }); }
   if (C?.round === 1 && mc.rempartDebut) signaler(partie, C, cible.camp, "rempartDebut", { uid: cible.uid });
   const armure = perce ? 0 : (cible.role === "garde" ? 1 : 0) + (cible.provoque ? cible.armureProvoc || 2 : 0)
-    + (cible.rempart > 0 ? cible.rempartVal || 3 : 0) + (cible.parade || 0)
+    + (cible.rempart > 0 ? cible.rempartVal || 3 : 0) + (cible.epines > 0 ? cible.epinesArm || 0 : 0) + (cible.parade || 0)
     + (mc.armure || 0) + (C?.round === 1 ? mc.rempartDebut || 0 : 0);
   const reel = Math.max(1, Math.round(d) - armure);
   cible.pv = Math.max(0, cible.pv - reel);
@@ -960,6 +985,9 @@ function frapper(partie, att, cible, mult, r, perce = false, C = null) {
   // Garde haute, et épines (pouvoir) : qui frappe prend un retour.
   let renvoi = 0;
   if (cible.riposte && !cible.ko && !att.ko) renvoi += Math.max(1, Math.round(atqDe(partie, cible) * cible.riposte));
+  // Mur d'épines : qui frappe s'y écorche, à la mesure du coup porté.
+  const ronces = cible.epines > 0 && !att.ko ? Math.max(1, Math.round(reel * (cible.epinesVal || 0))) : 0;
+  renvoi += ronces;
   if (mc.epines && !att.ko) {
     const ep = Math.max(1, Math.round(reel * mc.epines));
     renvoi += ep;
@@ -984,7 +1012,7 @@ function frapper(partie, att, cible, mult, r, perce = false, C = null) {
     signaler(partie, C, att.camp, "marque", { uid: att.uid, cible: cible.uid });
   }
   // `amorti` : ce que l'armure a arrêté (le son de la maille, voir src/son/).
-  return { reel, crit, renvoi, draine, amorti: Math.min(armure, Math.max(0, Math.round(d) - 1)) };
+  return { reel, crit, renvoi, ronces, draine, amorti: Math.min(armure, Math.max(0, Math.round(d) - 1)) };
 }
 
 /** Les compétences qui frappent une cible : multiplicateur, et l'armure qu'elles ignorent. */
@@ -1012,11 +1040,12 @@ export function resoudre(partie, C, u, geste, cible, r) {
   const enFace = vivants(u.camp === "a" ? C.ennemis : partie.equipe);
   let renvoiTotal = 0;
   const coup = (x, mult, perce = false, cls = "") => {
-    const { reel, crit, renvoi, voile, draine, amorti } = frapper(partie, u, x, mult, r, perce, C);
+    const { reel, crit, renvoi, ronces, voile, fumee, draine, amorti } = frapper(partie, u, x, mult, r, perce, C);
     renvoiTotal += renvoi || 0;
-    effets.push({ uid: x.uid, txt: voile ? "Esquive" : `−${reel}`, cls: crit ? "crit" : cls, anim: voile ? undefined : "touche",
+    // `fumee` : l'esquive vient d'une boule fumigène ; `ronces` : le renvoi d'un mur d'épines (leurs animations, Donjon.jsx).
+    effets.push({ uid: x.uid, txt: voile ? "Esquive" : `−${reel}`, cls: crit ? "crit" : cls, anim: voile ? (fumee ? "fumee" : undefined) : "touche",
       ...(voile ? {} : { degats: reel, amorti: amorti || 0, par: u.camp }) });
-    if (renvoi) effets.push({ uid: u.uid, txt: `−${renvoi}`, anim: "touche" });
+    if (renvoi) effets.push({ uid: u.uid, txt: `−${renvoi}`, anim: "touche", ...(ronces ? { ronces: x.uid } : {}) });
     if (draine) effets.push({ uid: u.uid, txt: `+${draine}`, cls: "soin" });
     return { reel, crit, renvoi, voile };
   };
@@ -1083,8 +1112,19 @@ export function resoudre(partie, C, u, geste, cible, r) {
     note = `${nom(u)} balaie toute l'équipe.`;
   } else if (geste === "rempart") {
     const v = etoile ? 5 : 3;
-    for (const a of siens) { a.rempart = 2; a.rempartVal = v; effets.push({ uid: a.uid, txt: "Rempart", cls: "info" }); }
+    for (const a of siens) { a.rempart = tenueRempart(u); a.rempartVal = v; effets.push({ uid: a.uid, txt: "Rempart", cls: "info" }); }
     note = `${nom(u)} dresse un rempart devant ${u.camp === "a" ? "l'équipe" : "les siens"}.`;
+  } else if (geste === "fumigene") {
+    const R = REMPARTS.fumigene, v = etoile ? R.esquiveEtoile : R.esquive;
+    for (const a of siens) { a.fumee = tenueRempart(u); a.fumeeVal = v; effets.push({ uid: a.uid, txt: "Fumée", cls: "info" }); }
+    note = `${nom(u)} lance une boule fumigène : ${u.camp === "a" ? "l'équipe disparaît" : "les siens disparaissent"} dans la fumée.`;
+  } else if (geste === "epines") {
+    const R = REMPARTS.epines;
+    for (const a of siens) {
+      a.epines = tenueRempart(u); a.epinesVal = etoile ? R.renvoiEtoile : R.renvoi; a.epinesArm = etoile ? R.armureEtoile : R.armure;
+      effets.push({ uid: a.uid, txt: "Épines", cls: "info" });
+    }
+    note = `${nom(u)} fait pousser un mur d'épines devant ${u.camp === "a" ? "l'équipe" : "les siens"}.`;
   } else if (geste === "ravit") {
     const s = atqDe(partie, u) * p;
     for (const a of siens) soigner(a, s);
@@ -1177,6 +1217,8 @@ export function choixAuto(partie, C, u, strategie) {
     case "galva": return { geste: T, cible: null };
     case "ravit": return allies.reduce((s, a) => s + (a.pvMax - a.pv), 0) >= allies.length * 3 ? { geste: T, cible: null } : frappe;
     case "rempart": return allies.some((a) => !a.rempart) ? { geste: T, cible: null } : frappe;
+    case "fumigene": return allies.some((a) => !a.fumee) ? { geste: T, cible: null } : frappe;
+    case "epines": return allies.some((a) => !a.epines) ? { geste: T, cible: null } : frappe;
     case "vague": case "tempete": return ennemis.length >= 2 ? { geste: T, cible: null } : frappe;
     case "lourde": case "vise": case "coupbas": case "drain": return { geste: T, cible };
     case "marque": { const x = cible?.marque ? ennemis.find((e) => !e.marque) : cible; return x ? { geste: T, cible: x } : frappe; }
@@ -1298,6 +1340,8 @@ export function fiche(partie, u) {
   if (u.provoque) lignes.push({ t: "Provocation", d: `Attire tous les coups, armure +${u.armureProvoc || 2}.` });
   if (u.galva > 0) lignes.push({ t: "Galvanisé", d: `+${u.galvaVal || 3} ATQ.` });
   if (u.rempart > 0) lignes.push({ t: "Rempart", d: `Armure +${u.rempartVal || 3}.` });
+  if (u.fumee > 0) lignes.push({ t: "Fumée", d: `${Math.round((u.fumeeVal || 0) * 100)} % de chances d'esquiver un coup.` });
+  if (u.epines > 0) lignes.push({ t: "Épines", d: `Armure +${u.epinesArm || 0}, renvoie ${Math.round((u.epinesVal || 0) * 100)} % des dégâts reçus.` });
   if (u.parade > 0) lignes.push({ t: "Bouclier levé", d: `Armure +${u.parade}.` });
   if (u.riposte > 0) lignes.push({ t: "Garde haute", d: "Rend une partie des coups reçus." });
   if (u.voile) lignes.push({ t: "Voilé", d: "Ne peut pas être touché." });

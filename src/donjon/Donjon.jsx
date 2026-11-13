@@ -100,6 +100,8 @@ function CarteDJ({ c, u = null, partie = null, rainbow = false, cfgImage, fichie
   if (u?.provoque) statuts.push("Provoque");
   if (u?.galva > 0) statuts.push("+3 ATQ");
   if (u?.rempart > 0) statuts.push("Rempart");
+  if (u?.fumee > 0) statuts.push("Fumée");
+  if (u?.epines > 0) statuts.push("Épines");
   if (u?.parade > 0) statuts.push(`Armure +${u.parade}`);
   if (u?.riposte > 0) statuts.push("Garde haute");
   if (u?.voile) statuts.push("Voilé");
@@ -114,7 +116,7 @@ function CarteDJ({ c, u = null, partie = null, rainbow = false, cfgImage, fichie
       {u && (
         <span className="dj-etats" aria-hidden="true">
           <i className="e-saigne"><b /><b /><b /></i><i className="e-marque" /><i className="e-piege" /><i className="e-voile" />
-          <i className="e-garde" /><i className="e-pavois" /><i className="e-provoque" /><i className="e-galva" />
+          <i className="e-garde" /><i className="e-pavois" /><i className="e-provoque" /><i className="e-galva" /><i className="e-ronces" />
         </span>
       )}
       {u && (
@@ -132,7 +134,7 @@ function CarteDJ({ c, u = null, partie = null, rainbow = false, cfgImage, fichie
             <b className="atq">{atqDe(partie, u)}</b>
             <b className={`pv${pct < 35 ? " bas" : ""}`}>{u.ko ? "×" : u.pv}</b>
           </span>
-          {(u.provoque > 0 || u.galva > 0 || u.rempart > 0 || u.parade > 0 || u.riposte > 0 || u.voile > 0 || u.marque > 0 || u.saigne > 0 || u.etourdi > 0) && <span className="dj-etat-point" />}
+          {(u.provoque > 0 || u.galva > 0 || u.rempart > 0 || u.fumee > 0 || u.epines > 0 || u.parade > 0 || u.riposte > 0 || u.voile > 0 || u.marque > 0 || u.saigne > 0 || u.etourdi > 0) && <span className="dj-etat-point" />}
         </div>
       )}
     </div>
@@ -269,7 +271,7 @@ function ChoixSortie({ po, infini, dernier, etageSuivant, onDescendre, onRemonte
 /** Les états d'une unité, en classes pour leurs calques (donjon-animations.css). */
 const etatsDe = (u) => [
   u.saigne > 0 && "etat-saigne", u.marque > 0 && "etat-marque", u.etourdi > 0 && "etat-piege", u.voile && "etat-voile",
-  u.riposte > 0 && "etat-garde", u.parade > 0 && "etat-bouclier", u.provoque && "etat-provoque", u.galva > 0 && "etat-galva",
+  u.riposte > 0 && "etat-garde", u.parade > 0 && "etat-bouclier", u.provoque && "etat-provoque", u.galva > 0 && "etat-galva", u.epines > 0 && "etat-epines",
 ].filter(Boolean).map((x) => ` ${x}`).join("");
 
 /** Les cartes hors collection (mimiques) portent leur image dans le site : on la sert telle quelle. */
@@ -890,6 +892,11 @@ export default function Donjon({ jeu }) {
     for (const f of effets) {
       const e = el(f.uid); if (!e) continue;
       if (f.anim) reagir(e, f.anim);
+      // Les remparts de l'artificier réagissent au coup : l'acier qui amortit, la fumée qui fait glisser, les ronces qui renvoient.
+      const qui = (uid) => parUid(partieRef.current, combatRef.current, uid);
+      if (f.anim === "fumee") animRef.current?.animerEvenement("glisse", qui(f.uid));
+      if (f.ronces != null) animRef.current?.animerEvenement("ronces", qui(f.ronces), { attaquant: qui(f.uid), txt: f.txt });
+      if (f.amorti > 0 && qui(f.uid)?.rempart > 0) animRef.current?.animerEvenement("amorti", qui(f.uid));
       // Les chiffres d'une même carte s'empilent au lieu de se recouvrir, et
       // durent moins longtemps quand le combat va vite.
       const deja = e.querySelectorAll(".dj-flottant").length;
@@ -1493,7 +1500,7 @@ export default function Donjon({ jeu }) {
               <span> — {texteEffets(effetsArtefact(C.relique))}. Battez-les pour la prendre.</span>
             </p>
           )}
-          <div className={`dj-rang ennemis${C.ennemis.some((x) => !x.ko && x.rempart > 0) ? " etat-rempart" : ""}${C.relique ? " porte-relique" : ""}`}><span className="dj-rempart" aria-hidden="true" />{C.ennemis.map(unite)}</div>
+          <div className={`dj-rang ennemis${C.ennemis.some((x) => !x.ko && x.rempart > 0) ? " etat-rempart" : ""}${C.ennemis.some((x) => !x.ko && x.fumee > 0) ? " etat-fumee" : ""}${C.relique ? " porte-relique" : ""}`}><span className="dj-rempart" aria-hidden="true" /><span className="dj-brouillard" aria-hidden="true" />{C.ennemis.map(unite)}</div>
           <div className="dj-milieu">
             <div className="dj-consigne" aria-live="polite">{consigne}
               <div className="dj-journal">{journal.slice(0, 2).map((t, i) => <div key={i}>{t}</div>)}</div>
@@ -1515,7 +1522,7 @@ export default function Donjon({ jeu }) {
               })}
             </div>
           </div>
-          <div className={`dj-rang equipe${partie.equipe.some((x) => !x.ko && x.rempart > 0) ? " etat-rempart" : ""}`}><span className="dj-rempart" aria-hidden="true" />{partie.equipe.map(unite)}</div>
+          <div className={`dj-rang equipe${partie.equipe.some((x) => !x.ko && x.rempart > 0) ? " etat-rempart" : ""}${partie.equipe.some((x) => !x.ko && x.fumee > 0) ? " etat-fumee" : ""}`}><span className="dj-rempart" aria-hidden="true" /><span className="dj-brouillard" aria-hidden="true" />{partie.equipe.map(unite)}</div>
           </div>
           {/* Le pilotage sur une ligne : auto et sa stratégie, vitesse, lexique, fuite. */}
           <div className="dj-pilote">
@@ -1733,7 +1740,9 @@ function Lexique({ focus, onFermer }) {
         <dl>
           {entree("provoc", "Provoque", "Seule cible possible pour le camp d'en face, armure +2, jusqu'à son prochain tour.")}
           {entree("galva", "+3 ATQ", "Galvanisé par un meneur, pour trois tours.")}
-          {entree("rempart", "Rempart", "Armure +3, posée par un artificier sur toute l'équipe, pour deux tours.")}
+          {entree("rempart", "Rempart", "Armure +3 sur toute l'équipe, pour deux tours (trois si un artificier l'a posé).")}
+          {entree("fumee", "Fumée", "Boule fumigène d'un artificier : chaque coup a une chance de se perdre dans la fumée.")}
+          {entree("epines", "Épines", "Mur d'épines d'un artificier : un peu d'armure, et qui frappe se prend en retour les dégâts qu'il fait.")}
           {entree("saigne", "Saigne", "Perd une part de l'ATQ de qui l'a entaillé à chacun de ses tours.")}
           {entree("marque", "Marqué", "Prend plus de dégâts, pour deux tours.")}
           {entree("piege", "Piégé", "Perd son prochain tour. Un gardien y résiste.")}

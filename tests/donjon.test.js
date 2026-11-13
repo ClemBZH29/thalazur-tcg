@@ -142,12 +142,63 @@ describe("rôles et états", () => {
     const artisan = POOLS.allies.find((c) => roleDe(c.rep1) === "artificier");
     const u = allie(p, artisan); p.equipe[0] = u;
     resoudre(p, C, u, "rempart", null, tirage(2));
-    expect(p.equipe.every((a) => a.rempart === 2)).toBe(true);
+    expect(p.equipe.every((a) => a.rempart === 3)).toBe(true); // Ouvrage solide : un tour de plus
     const cible = p.equipe[1], avant = cible.pv;
     const m = C.ennemis[0];
     m.atq = 3;
     resoudre(p, C, m, "attaque", cible, tirage(3));
     expect(avant - cible.pv).toBe(1); // 3 ± 15 % − 3 d'armure : le coup minimal
+  });
+  test("posé par une autre carte, le rempart ne tient que deux tours", () => {
+    const p = partieDe();
+    const C = demarrerCombat(p, "combat", tirage(1), POOLS);
+    const u = allie(p, POOLS.allies.find((c) => roleDe(c.rep1) === "intendant")); p.equipe[0] = u;
+    resoudre(p, C, u, "rempart", null, tirage(2));
+    expect(p.equipe.every((a) => a.rempart === 2)).toBe(true);
+  });
+  test("la boule fumigène fait esquiver l'équipe, la moitié des coups environ", () => {
+    const p = partieDe();
+    const C = demarrerCombat(p, "combat", tirage(1), POOLS);
+    const u = allie(p, POOLS.allies.find((c) => roleDe(c.rep1) === "artificier")); p.equipe[0] = u;
+    resoudre(p, C, u, "fumigene", null, tirage(2));
+    expect(p.equipe.every((a) => a.fumee === 3 && a.fumeeVal === 0.5)).toBe(true);
+    const cible = p.equipe[1], m = C.ennemis[0];
+    let rates = 0;
+    for (let i = 0; i < 400; i++) {
+      cible.pv = cible.pvMax;
+      const res = resoudre(p, C, m, "attaque", cible, tirage(100 + i));
+      if (cible.pv === cible.pvMax && res.effets.some((e) => e.txt === "Esquive")) rates++;
+    }
+    expect(rates).toBeGreaterThan(150);
+    expect(rates).toBeLessThan(250);
+  });
+  test("le mur d'épines arme l'équipe et rend le coup à qui frappe", () => {
+    const p = partieDe();
+    const C = demarrerCombat(p, "combat", tirage(1), POOLS);
+    const u = allie(p, POOLS.allies.find((c) => roleDe(c.rep1) === "artificier")); p.equipe[0] = u;
+    resoudre(p, C, u, "epines", null, tirage(2));
+    expect(p.equipe.every((a) => a.epines === 3 && a.epinesArm === 2)).toBe(true);
+    const cible = p.equipe[1], m = C.ennemis[0];
+    m.atq = 6; m.pv = m.pvMax = 100;
+    const avant = cible.pv;
+    resoudre(p, C, m, "attaque", cible, tirage(3));
+    const pris = avant - cible.pv;
+    expect(pris).toBeGreaterThan(0);
+    expect(pris).toBeLessThanOrEqual(5); // 6 ± 15 % − 2 d'armure
+    expect(100 - m.pv).toBe(pris); // renvoi : 100 % des dégâts reçus
+  });
+  test("les remparts s'effacent au fil des tours", () => {
+    const p = partieDe();
+    const C = demarrerCombat(p, "combat", tirage(1), POOLS);
+    const u = allie(p, POOLS.allies.find((c) => roleDe(c.rep1) === "artificier")); p.equipe[0] = u;
+    resoudre(p, C, u, "fumigene", null, tirage(2));
+    resoudre(p, C, u, "epines", null, tirage(2));
+    const debut = C.round;
+    for (let t = 0; t < 200 && C.round < debut + 3 && !issue(p, C); t++) {
+      const x = prochain(p, C); if (!x) break;
+      resoudre(p, C, x, "attaque", (x.camp === "a" ? C.ennemis : p.equipe).find((y) => !y.ko), tirage(t));
+    }
+    if (C.round >= debut + 3) expect(p.equipe.every((a) => !a.fumee && !a.epines)).toBe(true);
   });
   test("le ravitaillement soigne toute l'équipe, sans dépasser le maximum", () => {
     const p = partieDe();
