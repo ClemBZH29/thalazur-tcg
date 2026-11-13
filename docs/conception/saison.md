@@ -1,0 +1,176 @@
+# La Saison : événements éphémères
+
+Raisonnement de conception : ce que fait cette partie du site, et pourquoi elle le fait ainsi. Pour travailler sur le projet, voir le [README](../../README.md).
+
+## Pourquoi un onglet Saison
+
+Les missions de Bodégué sont le rendez-vous de tous les jours ; elles ne
+changent jamais. La Saison donne au site des **moments** : un événement daté,
+avec son hôte, ses récompenses exclusives et une fin. Le premier est le
+**Solstice Noir** (Noël dans Thalazur), du 01/12 au 25/12/2026, tenu par
+**Mendares**.
+
+L'onglet n'existe que pendant les dates d'une saison (`saisonDuJour`) : hors
+événement, il disparaît de la navigation, et l'adresse `#/saison` dit
+simplement qu'aucune saison n'est en cours.
+
+## Ce que voit le joueur
+
+- **Un calendrier de portes**, une par jour. La porte du jour s'ouvre d'un
+  geste, sans condition : c'est la récompense de présence.
+- **Un défi par jour**, qui suit un compteur de la partie comme une mission
+  (ouvrir des boosters, descendre au Donjon, livrer Tafix…). Rempli, il se
+  réclame ; pas rempli à minuit, il est perdu ; rempli et oublié, il est payé
+  au passage.
+- **Des paliers de défis réussis** : la récompense de l'assiduité.
+
+### Porte et défi ne font pas le même métier
+
+Le danger d'un calendrier à défis quotidiens, à côté de trois missions par
+jour, est de donner deux listes de corvées. La porte et le défi sont donc
+séparés : la **porte** paie la visite, le **défi** paie le fait d'avoir joué
+ce jour-là. On peut ouvrir toutes ses portes en passant cinq secondes par
+jour ; les paliers, eux, demandent de jouer.
+
+### Le rattrapage
+
+Avec une dizaine de joueurs, un calendrier troué fait décrocher pour le
+reste du mois. Une **porte manquée** se rouvre, **une par jour** en plus de
+celle du jour, jusqu'au **31/12** : du 26 au 31, six portes manquées au plus
+(12/11/2026, Clément). Pas de veillée qui rouvrirait tout : passer le 31/12
+suffirait alors à tout prendre, et la porte ne paierait plus la présence. Un
+**défi manqué**,
+lui, ne se rattrape pas : c'est ce qui garde sa valeur à la présence
+quotidienne, et c'est pourquoi la récompense la plus rare (la quatrième carte
+promo) est au palier de 20 défis sur 25 (cinq jours de marge).
+
+## Le barème du Solstice Noir (`src/config/saisons.js`)
+
+| Portes | Récompense |
+|---|---|
+| Jours ordinaires (17) | 40 PO |
+| 04, 11 et 18/12 (vendredis) | 1 booster au choix |
+| 06, 13 et 20/12 (dimanches) | une carte promo (SAI-001 à 003) |
+| 24/12, la veillée | 2 boosters au choix |
+| 25/12, le Solstice | l'ensemble « Solstice Noir » : dos, bordure de classement, typographie |
+
+| Défis | Récompense |
+|---|---|
+| Chaque défi réussi | 50 PO |
+| 10 défis réussis | 1 booster au choix |
+| 20 défis réussis | la quatrième carte promo (SAI-004) |
+
+Les défis reprennent les types et les cibles des missions du jour, dans un
+ordre fixé qui fait tourner les modes. Un défi impossible pour le joueur
+(Reliquaire pas ouvert, pas assez de PNJ…) devient le défi de secours,
+« Ouvrir 1 booster ».
+
+`scripts/audit-saison.mjs` (dans `npm run audit`) rejoue le calendrier pour
+quatre profils de présence :
+
+| Profil | Équivalent boosters | Par jour | Part du revenu ordinaire | Cartes promo |
+|---|---:|---:|---:|---:|
+| Assidu | 22,1 | 0,88 | 21 % | 4 |
+| Régulier (5 jours sur 7, 4 défis sur 5) | 17,9 | 0,72 | 17 % | 3 |
+| Week-ends seulement (tous les jours à partir du 24) | 13,3 | 0,53 | 13 % | 2 |
+| Arrivé le 15/12 | 16,3 | 0,65 | 15 % | 3 |
+
+Le revenu ordinaire est le gain passif et les missions (4,2 boosters par
+jour). L'audit échoue au-delà de 35 % pour l'assidu : l'événement est un
+bonus, pas un second gain passif. Qui passe au moins une fois entre le 25 et
+le 31/12 peut encore prendre la dernière porte, donc l'ensemble cosmétique.
+
+## Le calendrier de l'Avent
+
+La page n'est pas un calendrier mensuel : les **numéros sont dans le
+désordre** et **chaque case a la taille de ce qu'elle cache** (une case
+simple pour 40 PO, une case haute pour un booster, un carré pour une carte
+promo ou la veillée, un grand carré au centre pour le Solstice). La
+disposition est dans la configuration de la saison (`disposition`, une grille
+de 8 colonnes au bureau et une de 4 au téléphone), vérifiée par les tests :
+chaque porte y forme un rectangle plein.
+
+Fermée, une porte ne montre que son **numéro** : la récompense est
+**derrière**, dans une niche. À l'ouverture, le battant pivote sur sa
+charnière gauche et la niche s'allume sur ce qu'elle contient (pièces,
+booster, dos de la carte promo, dos de l'ensemble). Mouvement réduit : la
+porte s'ouvre sans pivoter.
+
+## L'extension Saison et les cartes promo
+
+Les cartes promo vivent dans une extension à part, **Saison**, code **SAI**,
+qui les regroupe toutes, saison après saison. Elle ne se vend pas en booster.
+Une carte promo gagnée alors que l'extension n'a pas encore de roster n'est
+pas perdue : elle attend dans la partie (`attente`) et entre dans la
+collection dès que la carte existe (`verserAttente`).
+
+Le roster vient du classeur `TCG - PROMO SAISON - Solstice 2026.xlsx`
+(feuille « Cartes promo », une ligne par carte, le type en colonne) :
+`npm run roster -- "TCG - PROMO SAISON - Solstice 2026.xlsx" saison`.
+
+| N° | Carte | Obtention | Au Donjon |
+|---|---|---|---|
+| SAI-001 | Kobold du Solstice (PNJ, commune) | porte du 06/12 | intendant, part avec Main secourable et Galvaniser |
+| SAI-002 | Coin du feu (Lieu, rare) | porte du 13/12 | source « Esprit du Solstice » : Apprentissage et Contrebande ; joue la musique du Solstice toute l'année |
+| SAI-003 | Caisse de vin du Tratoë (Artéfact, peu commun) | porte du 20/12 | Endurci ; Mirko la rachète au prix d'une légendaire |
+| SAI-004 | Mendares du Solstice (PNJ, légendaire) | 20 défis sur 25 | soigneur, part avec Double frappe et Soin |
+
+**Statut « promo »** : l'extension a son onglet dans la bibliothèque (local,
+il ne change pas l'extension courante que suivent la boutique et le
+Comptoir), n'apparaît pas dans la boutique et reste hors des succès de
+collection.
+
+**Au Donjon, seulement chez qui les possède** (`cartesDonjon` rend les cartes
+promo à part, `promo`) : compagnons, source de pouvoir, et reliques de ses
+propres descentes. Elles ne sont jamais adversaire, rival, recrue, lieu d'un
+étage ni relique chez un autre joueur. Conséquence acceptée : au donjon du
+jour, les reliques d'un joueur qui possède la Caisse peuvent différer de
+celles des autres (la carte des étages, elle, reste la même pour tous). Elles
+partent aussi en expédition, sans jamais en être une trouvaille.
+
+**Compétences d'origine par carte** : `roles-cartes.json` porte désormais,
+en plus des rôles imposés, un geste et une technique d'origine par carte
+(`competences`), lus par `origineCarte` (regles.js) et par la fiche
+(`origine`, fiches.js).
+
+**Mirko** (`RACHATS_SPECIAUX`, regles.js) : une relique qu'il paie au prix
+d'un autre palier est toujours parmi ses deux offres. La Caisse, peu commune,
+se vend comme une légendaire (44 PO au lieu de 18 au premier étage).
+
+## L'ensemble cosmétique
+
+Un « dos de carte » de boutique est un ensemble : le dos, une bordure autour
+de la ligne du joueur au classement, une typographie pour son nom et son
+titre (`COSMETIQUES`). Seul le dos existe dans le code ; la partie retient
+l'ensemble gagné (`ensembles`), de quoi verser la bordure et la typographie
+le jour où le classement saura les montrer. L'image
+`public/dos/solstice-noir.webp` reste à livrer.
+
+## Les règles (`src/saison/regles.js`)
+
+**Sauvegarde.** `etat.saisons = { [id]: { portes, rattrape, defi, reussis,
+paliers, ensembles, attente } }`, valeur par défaut `{}` dans `etatVide()` ;
+aucune montée de schéma.
+
+**Le jour** est le jour local, comme les missions : le passage se vérifie au
+premier rendu, à minuit pile, chaque minute et au retour sur l'onglet
+(`src/jeu/saison.js`). Le défi part du compteur au premier passage du jour.
+
+**Deux appareils.** Portes, défis réussis, paliers et ensembles sont des
+acquis : la fusion en fait l'union (`fusionnerSaisons`). Ce qui a été obtenu
+des deux côtés depuis la dernière synchronisation a été payé deux fois et se
+reprend : PO, boosters au choix, exemplaire de carte promo en trop.
+
+**Essayer avant décembre.** En développement et sur l'aperçu, `?saison=AAAA-MM-JJ`
+dans l'adresse fixe le jour de la saison pour l'onglet (`?saison=` l'efface).
+Jamais en production.
+
+## Ce qui viendra
+
+- **La scène de Mendares** par Claude Design, comme la table de Bodégué : la
+  page actuelle est une page de travail.
+- **Des défis propres à la saison** (une salle du Solstice au Donjon, une veine
+  de givre noir aux Mines…), pour que le défi ne soit plus seulement une
+  mission de plus.
+- **Ajouter une saison**, c'est une entrée de plus dans `SAISONS` : dates,
+  portes, défis, paliers, hôte.

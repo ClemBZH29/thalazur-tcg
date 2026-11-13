@@ -12,7 +12,7 @@ import { SON_DEFAUT, creerMoteur } from "./moteur.js";
 
 export { BANQUE, SON_DEFAUT };
 
-let moteur = null, arme = false, musiqueVoulue = null;
+let moteur = null, arme = false, musiqueVoulue = null, optionsVoulues = {};
 let reglage = { ...SON_DEFAUT }, vit = 1, etg = 1;
 
 const dossier = () => `${import.meta.env.BASE_URL || "/"}son/orchestre/`;
@@ -31,7 +31,7 @@ const sur = (f) => { try { return f(); } catch (e) { console.warn("Son indisponi
 export function activer() {
   if (typeof window === "undefined") return;
   arme = true;
-  sur(() => { if (m()?.assurer() && musiqueVoulue) moteur.musique(musiqueVoulue); });
+  sur(() => { if (m()?.assurer() && musiqueVoulue) moteur.musique(musiqueVoulue, optionsVoulues); });
 }
 
 /**
@@ -46,9 +46,12 @@ export function jouer(id, options = {}) {
   return sur(() => m()?.jouer(id, force ? { ...FORCES[force], ...o } : o) || 0);
 }
 
-/** La musique : "carte", "combat", "gardien", ou null pour l'arrêter. */
+/**
+ * La musique : "carte", "combat", "gardien", ou null pour l'arrêter.
+ * `options.theme` : "donjon" (défaut) ou "solstice" (src/son/musique-solstice.js).
+ */
 export function musique(cible, options = {}) {
-  musiqueVoulue = cible || null;
+  musiqueVoulue = cible || null; optionsVoulues = options;
   if (!arme) return;
   sur(() => m()?.musique(cible || null, options));
 }
@@ -70,7 +73,7 @@ export function arreterTout() {
 }
 
 /** Les boutons « Écouter » du profil : un geste, donc le contexte peut naître. */
-export function temoinMusique() { arme = true; sur(() => m()?.temoinMusique()); }
+export function temoinMusique(theme) { arme = true; sur(() => m()?.temoinMusique(theme)); }
 export function temoinEffets() { arme = true; return sur(() => m()?.jouer("donjon.capacite.soigneur")); }
 
 /* ── Petits traducteurs, du jeu vers les options de la banque ─────────── */

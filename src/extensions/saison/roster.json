@@ -1,0 +1,50 @@
+{
+  "source": "TCG - PROMO SAISON - Solstice 2026.xlsx",
+  "note": "Produit par npm run roster. Colonnes : 0 numéro · 1 nom · 2 type (pnj|lieu|artefact) · 3 palier · 4 repère 1 · 5 race · 6 repère 3 · 7 genre · 8 citation.",
+  "lignes": [
+    [
+      "001",
+      "Kobold du Solstice",
+      "pnj",
+      "Commune",
+      "Farfadet",
+      "Kobold",
+      "Kazim",
+      "",
+      "Offrez lui des bougies et il vous couvrira de présents !"
+    ],
+    [
+      "002",
+      "Coin du feu",
+      "lieu",
+      "Rare",
+      "Maison de la Montagne",
+      "",
+      "Salon",
+      "",
+      "Installez-vous et profitez de la chaleur de l'âtre !"
+    ],
+    [
+      "003",
+      "Caisse de vin du Tratoe",
+      "artefact",
+      "Peu commune",
+      "Alcool",
+      "",
+      "Mendares",
+      "",
+      "Mendares aurait acheté ces bouteilles directement dans les caves de la Famille Oneiro…"
+    ],
+    [
+      "004",
+      "Mendares du Solstice",
+      "pnj",
+      "Légendaire",
+      "Baron",
+      "Humain",
+      "Soldestin",
+      "",
+      "Un hôté parfait pour une soirée du Solstice inoubliable."
+    ]
+  ]
+}

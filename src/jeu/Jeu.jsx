@@ -20,6 +20,7 @@ import { useSucces } from "./succes.js";
 import { useDonjon } from "./donjon.js";
 import { useExpeditions } from "./expeditions.js";
 import { useMissions } from "./missions.js";
+import { useSaison } from "./saison.js";
 import { compteSuivi } from "../lib/nuage/firebase.js";
 import { APERCU } from "../config/apercu.js";
 import { doterApercu } from "../lib/sauvegarde/apercu.js";
@@ -101,7 +102,7 @@ export function Jeu({ children }) {
   }, []);
 
   const {
-    reglages, son, reglageSon, animations, reventeAuto, MJ, taux, cfgImage: cfgImageBase, test, gratuit,
+    reglages, son, reglageSon, animations, reventeAuto, musiqueSaison, MJ, taux, cfgImage: cfgImageBase, test, gratuit,
     sobreSysteme, mouvementReduit, sfx, majReglages,
   } = useReglages(etat, setEtat);
   const inventaire = useInventaire(cfgImageBase.base);
@@ -346,6 +347,7 @@ export function Jeu({ children }) {
   const donjon = useDonjon(etat, setEtat, test);
   const expeditions = useExpeditions(etat, setEtat, compteLu);
   const missions = useMissions(etat, setEtat, compteLu);
+  const saison = useSaison(etat, setEtat, compteLu);
 
   /**
    * Le sachet offert que l'ouverture de cette extension consommerait : un
@@ -366,7 +368,7 @@ export function Jeu({ children }) {
   const valeur = {
     etat, setEtat, stockageKo, versionMine, rechargerMine, compteLu, lireCompteFait, attendreCompte,
     boosterId, setBoosterId, booster,
-    reglages, son, reglageSon, reventeAuto, taux, cfgImage, test, gratuit, majReglages,
+    reglages, son, reglageSon, reventeAuto, musiqueSaison, taux, cfgImage, test, gratuit, majReglages,
     animations, sobreSysteme, mouvementReduit,
     rows, source, grades, pool, speciales, jeuComplet, carteParId, paliersVides,
     ouverts, pity, garantirLegendaire,
@@ -375,7 +377,7 @@ export function Jeu({ children }) {
     recolter, majProgres, finirOuverture,
     vendreExemplaires, acheterExemplaire, appliquerMarche, compter,
     crediterCommande, crediterRemise, remisePayee, majTafix, tafix: etat.tafix, signalerAutoclic, repriseMine,
-    succes, missions, sachetOffert, ...donjon, ...expeditions,
+    succes, missions, saison, sachetOffert, ...donjon, ...expeditions,
     tirerVisiteColporteur,
     comptoirSauve: (etat.comptoir || {})[boosterId] || null, majComptoir,
     sfx, fichiers, setFichiers, nbImages, setNbImages,

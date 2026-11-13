@@ -17,7 +17,8 @@ import * as R from "../reliquaire/regles.js";
  * extensions ouvertes, chacun avec son `ext`.
  */
 const POOLS = cartesDonjon(BOOSTERS);
-const INDEX = Object.fromEntries(POOLS.toutes.map((c) => [cleXP(c), c]));
+// Les cartes promo possédées partent aussi en expédition ; elles ne sont jamais une trouvaille.
+const INDEX = Object.fromEntries([...POOLS.toutes, ...POOLS.promo.toutes].map((c) => [cleXP(c), c]));
 const TROUVAILLES = POOLS.toutes.filter((c) => c.tier !== "legendaire");
 /** Les cartes de chaque extension ouverte, pour le seuil d'ouverture du Reliquaire. */
 const PAR_EXTENSION = POOLS.toutes.reduce((m, c) => ({ ...m, [c.ext]: [...(m[c.ext] || []), c] }), {});
@@ -28,8 +29,8 @@ export function useExpeditions(etat, setEtat, pret = true) {
   const ex = X.etatExpeditions(etat);
 
   const collections = etat.collections;
-  const compagnons = useMemo(() => POOLS.allies.filter((c) => possede(collections, c)), [collections]);
-  const lieux = useMemo(() => POOLS.lieux.filter((c) => possede(collections, c)), [collections]);
+  const compagnons = useMemo(() => [...POOLS.allies, ...POOLS.promo.allies].filter((c) => possede(collections, c)), [collections]);
+  const lieux = useMemo(() => [...POOLS.lieux, ...POOLS.promo.lieux].filter((c) => possede(collections, c)), [collections]);
 
   const partirExpedition = useCallback((lieu, cartes, heures) => {
     const essai = X.partir(etat, { lieu, cartes, heures, pool: TROUVAILLES });

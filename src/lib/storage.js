@@ -84,6 +84,9 @@ const vide = () => ({
   missions: null,
   // Dos de carte : { gagnes: [id…], choisi } (voir src/config/dos.js).
   dos: { gagnes: [], choisi: null },
+  // Saisons (événements éphémères) : id -> { portes, rattrape, defi, reussis,
+  // paliers, ensembles, attente } (voir src/saison/regles.js).
+  saisons: {},
   // Lancement du site : { beta, avis: "a-lire" | "lu" } pour une partie de la
   // bêta remise à zéro (voir src/lib/sauvegarde/lancement.js).
   lancement: null,

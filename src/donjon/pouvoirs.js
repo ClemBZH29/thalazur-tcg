@@ -111,6 +111,8 @@ export const SOURCES = {
   // Légendaires : trois mécaniques.
   "troupe-valeran:212-temple-pantheonique": { nom: "Tous les cultes", m: ["soin", "resistance", "releve"] },
   "troupe-valeran:213-palais-de-dispater": { nom: "Faveur de Dispater", m: ["crit", "drain", "ouverture"] },
+  // Saison (cartes promo, 12/11/2026). Le Coin du feu appelle aussi la musique du Solstice (MUSIQUE_SOURCES, config/saisons.js).
+  "saison:002-coin-du-feu": { nom: "Esprit du Solstice", m: ["xp", "butin"] },
 };
 
 /**
@@ -173,6 +175,8 @@ export const EFFETS_ARTEFACT = {
   "troupe-valeran:vif-ecaille": "tempo",
   "troupe-valeran:duo-de-larme": ["soin", "releve"],
   "troupe-valeran:hakaihane": ["saignement", "crit"],
+  // Saison : Mirko la rachète au prix d'une légendaire (RACHATS_SPECIAUX, regles.js).
+  "saison:caisse-de-vin-du-tratoe": "resistance",
 };
 /** La clé d'un artéfact : son nom sans accent ni numéro, l'identifiant changeant avec la numérotation. */
 export const cleArtefact = (a) => `${a.ext}:${String(a.nom || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()

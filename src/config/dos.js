@@ -30,6 +30,17 @@ export const DOS = [
     puce: "Bêta-test",
     obtention: "Offert aux bêta-testeurs, qui ont arpenté Thalazur avant son ouverture.",
   },
+  {
+    // Dernière porte du calendrier du Solstice Noir (src/config/saisons.js).
+    // L'image reste à livrer : `scripts/audit-saison.mjs` le signale.
+    id: "solstice-noir",
+    nom: "Dos du Solstice Noir",
+    fichier: "dos/solstice-noir.webp",
+    fond: "#050a08",
+    exclusif: true,
+    puce: "Solstice Noir 2026",
+    obtention: "Dernière porte du calendrier du Solstice Noir, la nuit du 25 décembre 2026.",
+  },
 ];
 
 export const DOS_PAR_ID = Object.fromEntries(DOS.map((d) => [d.id, d]));

@@ -112,7 +112,8 @@ export default function Etagere() {
           empilées, on ne la verrait jamais. */}
       <div className="boutique-corps">
       <div className="etagere">
-        {BOOSTERS.map((b) => (
+        {/* Une extension promo (Saison) ne se vend pas en booster. */}
+        {BOOSTERS.filter((b) => b.statut !== "promo").map((b) => (
           <Booster
             key={b.id} b={b}
             ouverts={etat.boosters[b.id] || 0}

@@ -10,3 +10,11 @@ flûte (tenu vibrato), cor en fa (tenu), timbales, caisse claire (Snare2), tenor
 Conversion : outils/convertir-vsco.js — mono, 22 050 Hz, PCM 16 bits, attaque recalée,
 durée écourtée avec fondu de sortie, crête normalisée à -1 dBFS. Nom de fichier = hauteur MIDI.
 Total : 53 fichiers, 4,2 Mo.
+
+Ajout du 12/11/2026 (thème du Solstice Noir, src/son/musique-solstice.js), même source et même licence :
+glockenspiel (Percussion/Glock), clarinette (Woodwinds/Clarinet/susLong, nuance v2), grelots
+(Percussion/Sleighbells), arbre à cloches (Percussion/BellTree), triangle (VSCO 1 Percussion/varMetal).
+Même conversion (mono, 22 050 Hz, 16 bits, attaque recalée, fondu de sortie, crête à -1 dBFS).
+Hauteurs mesurées par FFT (produit harmonique) : glockenspiel et clarinette sonnent une octave
+au-dessus de la note écrite dans le nom d'origine ; le fichier porte la hauteur réelle.
+Total ajouté : 18 fichiers, 2,2 Mo.

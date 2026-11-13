@@ -1,0 +1,168 @@
+/* ------------------------------------------------------------------
+   Saison : le calendrier des portes, le défi du jour, les paliers.
+   Page de travail (docs/conception/saison.md) : la scène de l'hôte
+   viendra avec ses visuels. Sol froid, une seule lumière chaude (la
+   lampe) pour ce qui attend un geste ; l'accent rainbow pour les portes
+   qui sortent de l'ordinaire.
+   ------------------------------------------------------------------ */
+
+.ssn-tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 24px; margin-bottom: 20px; }
+.ssn-tete h1 {
+  margin: 0; font-family: var(--font-display); font-variation-settings: var(--wonk);
+  font-size: var(--page-titre); font-weight: 600; line-height: 1.1; outline: none;
+}
+.ssn-hote { margin: 0; display: flex; align-items: baseline; gap: 10px; color: var(--ink2); }
+.ssn-nom { font-family: var(--font-display); font-weight: 600; color: var(--ink); }
+.ssn-bulle {
+  padding: 6px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--edge);
+  font-style: italic;
+}
+
+.ssn-corps { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+
+/* ── Le calendrier ─────────────────────────────────────────────────
+   Un calendrier de l'Avent : les numéros dans le désordre, chaque case à
+   la taille de ce qu'elle cache (disposition dans src/config/saisons.js,
+   passée en `--ssn-zones`). Chaque case est une niche fermée par un
+   battant qui pivote sur sa charnière gauche ; la récompense est dans la
+   niche, jamais sur la porte. */
+
+.ssn-grille {
+  display: grid; gap: 8px;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-areas: var(--ssn-zones);
+  grid-auto-rows: clamp(66px, calc((100dvh - 340px) / 6), 104px);
+}
+
+.ssn-case {
+  position: relative; container-type: size; perspective: 900px;
+  border-radius: 6px;
+}
+
+/* La niche : un creux sombre, réchauffé par ce qu'il contient une fois ouvert. */
+.ssn-niche {
+  position: absolute; inset: 0; border-radius: 6px; overflow: hidden;
+  background: radial-gradient(90% 90% at 50% 60%, #0a1013, #05090b);
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, .8), inset 0 0 0 1px #070c0e;
+  display: grid; place-items: center;
+}
+.ssn-case.ouverte .ssn-niche {
+  background: radial-gradient(80% 80% at 50% 55%, color-mix(in srgb, var(--lamp) 16%, #0b1114), #05090b 75%);
+}
+.ssn-tresor { display: grid; justify-items: center; gap: 4cqmin; padding: 6px; text-align: center; }
+.ssn-objet { display: flex; justify-content: center; color: var(--lamp); filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .6)); }
+.ssn-objet svg { width: clamp(18px, 32cqmin, 64px); height: clamp(18px, 32cqmin, 64px); }
+.ssn-objet.sachets svg + svg { margin-left: -12cqmin; }
+.ssn-objet.carte img, .ssn-objet.dos img {
+  height: 58cqh; aspect-ratio: 5 / 7; object-fit: cover; border-radius: 4px;
+  transform: rotate(-5deg); box-shadow: 0 6px 18px rgba(0, 0, 0, .7), 0 0 24px -6px var(--lamp);
+}
+.ssn-objet.dos img { height: 64cqh; transform: rotate(4deg); }
+.ssn-quoi-niche { font-size: clamp(11px, 11cqmin, 17px); line-height: 1.2; color: var(--ink); font-weight: 600; }
+@container (max-height: 80px) { .ssn-objet.carte img { height: 48cqh; } }
+
+/* Le battant : la face de la porte, son numéro, sa poignée. */
+.ssn-battant {
+  position: absolute; inset: 0; box-sizing: border-box; margin: 0; padding: 0;
+  border-radius: 6px; border: 1px solid var(--edge-hi); font: inherit; color: var(--ink); text-align: left; cursor: default;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, .045), transparent 40%),
+    linear-gradient(var(--panel2), var(--panel));
+  box-shadow: inset 0 0 0 4px rgba(0, 0, 0, .14), inset 0 0 0 5px rgba(255, 255, 255, .03), 0 3px 8px rgba(0, 0, 0, .45);
+  transform-origin: left center; backface-visibility: hidden;
+  transition: transform 900ms cubic-bezier(.3, .05, .2, 1), opacity 260ms 640ms ease-in;
+}
+.ssn-num {
+  position: absolute; left: 10cqmin; top: 50%; transform: translateY(-50%);
+  font-family: var(--font-display); font-variation-settings: var(--wonk); font-weight: 700;
+  font-size: clamp(18px, 44cqmin, 120px); line-height: 1; font-variant-numeric: lining-nums;
+  color: var(--ink2);
+}
+.ssn-date {
+  position: absolute; top: 6px; right: 8px; font-size: 11px; color: var(--ink4); font-variant-numeric: tabular-nums;
+}
+.ssn-poignee {
+  position: absolute; right: 8cqmin; top: 50%; width: clamp(5px, 7cqmin, 12px); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #8a959a, #3b474c); box-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+}
+
+/* Les portes qui cachent mieux que des PO : un liseré de l'accent rainbow. */
+.ssn-case.marquante .ssn-battant {
+  border-color: color-mix(in srgb, var(--m-rainbow) 60%, var(--edge-hi));
+  box-shadow: inset 0 0 0 4px rgba(0, 0, 0, .14), inset 0 0 18px -6px color-mix(in srgb, var(--m-rainbow) 60%, transparent), 0 3px 8px rgba(0, 0, 0, .45);
+}
+
+.ssn-case.avenir .ssn-battant { filter: brightness(.72); }
+.ssn-case.avenir .ssn-num { color: var(--ink3); }
+.ssn-case.manquee .ssn-battant { filter: saturate(.5) brightness(.6); border-style: dashed; }
+
+/* Ce qui attend un geste : la seule lumière chaude du calendrier. */
+.ssn-case.ouvrable .ssn-battant {
+  cursor: pointer; border-color: var(--lamp);
+  box-shadow: inset 0 0 0 4px rgba(0, 0, 0, .14), 0 0 0 1px color-mix(in srgb, var(--lamp) 45%, transparent), 0 0 24px -6px var(--lamp);
+}
+.ssn-case.ouvrable .ssn-num { color: var(--lamp); }
+.ssn-case.ouvrable .ssn-battant:hover { transform: rotateY(-9deg); }
+.ssn-case.ouvrable .ssn-battant:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Ouverte : le battant a pivoté hors de la niche. */
+.ssn-case.ouverte .ssn-battant { transform: rotateY(-104deg); opacity: 0; pointer-events: none; }
+.ssn-case.neuve .ssn-tresor { animation: ssn-tresor 700ms 520ms both cubic-bezier(.2, .9, .3, 1.2); }
+.ssn-case.neuve .ssn-niche { animation: ssn-lueur 1400ms 400ms both ease-out; }
+@keyframes ssn-tresor { from { opacity: 0; transform: scale(.7) translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes ssn-lueur { 0% { box-shadow: inset 0 3px 10px rgba(0, 0, 0, .8), 0 0 0 0 var(--lamp); } 35% { box-shadow: inset 0 3px 10px rgba(0, 0, 0, .8), 0 0 30px 2px color-mix(in srgb, var(--lamp) 55%, transparent); } }
+
+.ssn-page.calme .ssn-battant { transition: none; }
+.ssn-page.calme .ssn-tresor, .ssn-page.calme .ssn-niche { animation: none !important; }
+
+.ssn-note { margin: 12px 0 0; font-size: 14px; color: var(--ink3); }
+
+/* ── Le défi et les paliers ────────────────────────────────────────── */
+
+.ssn-cote { display: grid; gap: 16px; }
+.ssn-defi, .ssn-paliers, .ssn-fin {
+  margin: 0; padding: 16px 18px; border-radius: 10px; background: var(--panel); border: 1px solid var(--edge);
+}
+.ssn-defi.pret { border-color: var(--lamp); box-shadow: 0 0 22px -8px var(--lamp); }
+.ssn-defi h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: 18px; font-weight: 600; }
+.ssn-quoi { margin: 0 0 12px; color: var(--ink); }
+.ssn-prog { display: flex; align-items: center; gap: 10px; }
+.ssn-jauge { flex: 1; height: 6px; border-radius: 3px; background: var(--ground2); overflow: hidden; }
+.ssn-jauge span { display: block; height: 100%; background: var(--lamp); transform-origin: left; transition: transform 500ms ease-out; }
+.ssn-compte { font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.ssn-defi-pied { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.ssn-po { display: inline-flex; gap: 6px; align-items: center; color: var(--lamp); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ssn-fait { display: inline-flex; gap: 6px; align-items: center; color: var(--ink2); }
+.ssn-btn {
+  min-height: 44px; padding: 0 18px; display: inline-flex; align-items: center; border-radius: 8px;
+  border: 1px solid var(--edge-ui); background: transparent; color: var(--ink); font: inherit; font-weight: 600;
+  cursor: pointer; text-decoration: none;
+}
+.ssn-btn.principal { background: var(--lamp); border-color: var(--lamp); color: #241704; }
+.ssn-echeance { margin: 8px 0 0; display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--ink4); }
+
+.ssn-reussis { margin: 0 0 10px; color: var(--ink2); }
+.ssn-reussis strong { font-family: var(--font-display); font-size: 22px; color: var(--m-rainbow); font-variant-numeric: tabular-nums; }
+.ssn-paliers ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.ssn-paliers li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink3); }
+.ssn-paliers li.atteint { color: var(--ink); }
+.ssn-paliers li svg { color: var(--lamp); }
+.ssn-seuil {
+  flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--edge-ui); font-variant-numeric: tabular-nums; font-weight: 700;
+}
+.ssn-paliers li.atteint .ssn-seuil { border-color: var(--lamp); color: var(--lamp); }
+.ssn-fin { color: var(--ink2); }
+
+@media (max-width: 900px) {
+  .ssn-corps { grid-template-columns: 1fr; }
+  .ssn-cote { order: -1; }
+}
+@media (max-width: 640px) {
+  .ssn-grille {
+    gap: 6px; grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-areas: var(--ssn-zones-etroit); grid-auto-rows: 76px;
+  }
+  .ssn-date { display: none; }
+  .ssn-hote { flex-direction: column; gap: 6px; }
+}

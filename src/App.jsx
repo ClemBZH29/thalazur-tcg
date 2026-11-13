@@ -42,6 +42,8 @@ const chargerDonjon = () => import("./routes/PageDonjon.jsx");
 const chargerExpeditions = () => import("./routes/PageExpeditions.jsx");
 const chargerReliquaire = () => import("./routes/PageReliquaire.jsx");
 const PageDonjon = lazy(chargerDonjon);
+// La page de la saison ne pèse que pendant l'événement.
+const PageSaison = lazy(() => import("./routes/PageSaison.jsx"));
 const PageExpeditions = lazy(chargerExpeditions);
 const PageReliquaire = lazy(chargerReliquaire);
 const PageComptoir = lazy(chargerComptoir);
@@ -70,6 +72,8 @@ const PAGES = [
   { vers: "/reliquaire", nom: "Reliquaire", court: "Reliques", ico: "reliquaire" },
   // Les missions de Bodégué : le rendez-vous du jour, à côté des succès.
   { vers: "/missions", nom: "Missions", court: "Missions", ico: "missions" },
+  // La saison (événement éphémère) : l'entrée n'existe que pendant ses dates.
+  { vers: "/saison", nom: "Saison", court: "Saison", ico: "saison" },
   { vers: "/succes", nom: "Succès", court: "Succès", ico: "succes" },
   ...(import.meta.env.DEV ? [{ vers: "/reglages", nom: "Réglages MJ", court: "MJ", ico: "reglages" }] : []),
 ];
@@ -110,6 +114,7 @@ function Route() {
     case "reliquaire": return <Suspense fallback={<Attente />}><PageReliquaire /></Suspense>;
     case "succes": return <PageSucces onglet={segments[1]} page={segments[2]} />;
     case "missions": return <PageMissions />;
+    case "saison": return <Suspense fallback={<Attente />}><PageSaison /></Suspense>;
     case "profil": return <PageProfil onglet={segments[1]} />;
     case "confidentialite": return <PageConfidentialite />;
     default: return <Introuvable chemin={chemin} />;
@@ -250,13 +255,14 @@ function Coque() {
   }, [chemin]);
 
   const { bourse, gratuit, collecte, stockageKo, loupe,
-    setLoupe, cfgImage, fichiers, succes, missions, etat, reliquaireOuvert, mouvementReduit } = jeu;
+    setLoupe, cfgImage, fichiers, succes, missions, saison, etat, reliquaireOuvert, mouvementReduit } = jeu;
   // Le chiffre compte au lieu de sauter, et attend les pièces des missions.
   const poAffichees = useBourseAffichee(bourse.po, mouvementReduit);
   // Le jour change à minuit ; une page restée ouverte le relit au rendu suivant.
   const conservateur = conservateurPresent(jourCourant());
   // Le Reliquaire n'entre dans la navigation qu'une fois ouvert (voir AnnonceReliquaire).
-  const pages = PAGES.filter((p) => p.vers !== "/reliquaire" || reliquaireOuvert);
+  // La saison n'entre dans la navigation que pendant ses dates.
+  const pages = PAGES.filter((p) => (p.vers !== "/reliquaire" || reliquaireOuvert) && (p.vers !== "/saison" || saison.saison));
 
   /* Le retour d'une expédition attend : jamais par-dessus une ouverture de
      booster (cérémonie et bilan, où passe le colporteur), ni par-dessus une
@@ -330,6 +336,11 @@ function Coque() {
                     {missions.aReclamer}
                   </span>
                 )}
+                {p.vers === "/saison" && saison.aReclamer > 0 && (
+                  <span className="count pastille" title="Le calendrier du Solstice vous attend">
+                    {saison.aReclamer}
+                  </span>
+                )}
                 {p.vers === "/succes" && succes.aReclamer.length > 0 && (
                   <span className="count pastille" title={`${succes.aReclamer.length} succès à réclamer`}>
                     {succes.aReclamer.length}
@@ -349,7 +360,7 @@ function Coque() {
             aria-expanded={menu} aria-controls="nav-site" aria-label={menu ? "Fermer le menu" : "Ouvrir le menu"}
             onClick={() => setMenu((m) => !m)}>
             <Icone nom={menu ? "fermer" : "menu"} taille={24} />
-            {!menu && succes.aReclamer.length + missions.aReclamer + (conservateur ? 1 : 0) > 0 && (
+            {!menu && succes.aReclamer.length + missions.aReclamer + (saison.aReclamer || 0) + (conservateur ? 1 : 0) > 0 && (
               <span className="burger-pastille" aria-hidden="true" />
             )}
           </button>

@@ -78,3 +78,31 @@ Chamber Orchestra 2, Sam Gossner, Simon Dalzell, Elan Hickler),
 l'environnement de Claude Design, non versionné) est décrite dans
 `LICENCE.txt`. Les bruitages, eux, n'utilisent aucun fichier : ils sont
 synthétisés.
+
+## Le thème du Solstice Noir (12/11/2026)
+
+`musique-solstice.js` : une valse d'hiver en 3/4 à 138 BPM, 32 mesures (sol
+mineur, si bémol majeur au milieu, retour au mineur), sur **le même
+séquenceur** que le thème du Donjon. `creerMusique` reçoit désormais une
+**partition** (`PARTITION` : tempo, longueur de boucle, évènements des trois
+arrangements, instruments, instruments qui alternent, réverbération) ; celle
+du Donjon est la partition par défaut, ses évènements n'ont pas changé.
+
+| Arrangement | Ce qu'on entend |
+|---|---|
+| carte | basse en pizz au premier temps, accord en pizz aux deux autres, nappe de cordes ; mélodie à la clarinette puis à la flûte au passage suivant, glockenspiel aux temps forts ; harpe aux départs de phrase, piano aigu en contre-chant, grelots à partir du milieu, triangle aux fins de phrase, arbre à cloches aux départs |
+| combat | staccato (basse, accords, croches qui tournent), timbales, grelots en croches, cor à l'octave grave, glockenspiel en doublure |
+| gardien | le combat, plus cordes graves tenues et timbales aux trois temps |
+
+Le moteur garde un séquenceur par thème, créé à sa première écoute (ses
+échantillons ne se chargent qu'alors) ; `musique(cible, { theme })` éteint
+l'autre thème en fondu.
+
+**Où il joue** (`themeDonjon`, src/saison/regles.js) :
+
+- dans l'onglet Saison, pendant le Solstice (arrangement carte) ;
+- au Donjon pendant la saison, sauf si le joueur garde le thème habituel
+  (profil, section Son : « Musique du Solstice Noir au Donjon »,
+  `reglages.musiqueSaison`, activé par défaut) ;
+- au Donjon toute l'année quand la source de pouvoir est le **Coin du feu**
+  (carte promo, `MUSIQUE_SOURCES` dans src/config/saisons.js).

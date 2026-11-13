@@ -27,6 +27,7 @@ import { SCHEMAS_REMISE } from "../sauvegarde/schema.js";
 /** Combien de remises à zéro une copie a traversées (lancement, Azel…). */
 const remisesTraversees = (m) => SCHEMAS_REMISE.filter((s) => Number(m?.schema) >= s).length;
 import { fusionnerDos } from "../../config/dos.js";
+import { fusionnerSaisons } from "../../saison/regles.js";
 
 /** Empreinte courte d'une chaîne (FNV-1a 32 bits) : de quoi voir qu'elle a bougé. */
 export function empreinte(texte) {
@@ -601,7 +602,7 @@ export function fusionnerComptoir(base = {}, ici = {}, la = {}) {
 
 const COMPTEURS = new Set([
   "collections", "boosters", "bourse", "mine", "tafix", "schema", "succes", "sachets", "stats", "xp", "reliquaire", "fiches",
-  "missions", "expeditions", "donjon", "comptoir", "pity", "dos",
+  "missions", "expeditions", "donjon", "comptoir", "pity", "dos", "saisons",
 ]);
 
 /**
@@ -632,6 +633,19 @@ export function fusionner3(base, ici, la, vide) {
   const { succes, doublons } = fusionnerSucces(b.succes, ici.succes, la.succes);
   sortie.succes = succes;
   doublons.po += soldeEnDouble(b.mine, ici.mine, la.mine);
+  // Saisons : portes et défis sont des acquis (union) ; ce qui a été obtenu
+  // des deux côtés depuis la base a été payé deux fois et se reprend.
+  const sa = fusionnerSaisons(b.saisons, ici.saisons, la.saisons);
+  sortie.saisons = sa.saisons;
+  doublons.po += sa.doublons.po;
+  if (sa.doublons.sachets) doublons.sachets["*"] = (doublons.sachets["*"] || 0) + sa.doublons.sachets;
+  for (const { ext, num } of sa.doublons.cartes) {
+    const coll = sortie.collections?.[ext];
+    const id = coll && Object.keys(coll).find((k) => Number(coll[k]?.carte?.num) === Number(num));
+    if (id && (coll[id].normale || 0) > 1) {
+      sortie.collections = { ...sortie.collections, [ext]: { ...coll, [id]: { ...coll[id], normale: coll[id].normale - 1 } } };
+    }
+  }
   const m = fusionnerMissions(b.missions, ici.missions, la.missions, base ? b : null);
   sortie.missions = m.missions;
   doublons.po += m.doublons.po;

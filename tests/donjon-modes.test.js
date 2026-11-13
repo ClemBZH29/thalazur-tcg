@@ -1,3 +1,4 @@
+import { BOOSTERS } from "../src/extensions/index.js";
 /** Les deux donjons (06/10/2026) : composition imposée du jour, infini payant sans retour. */
 import { describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";
@@ -82,7 +83,9 @@ describe("le donjon infini", () => {
 
 describe("les rôles imposés à la main (roles-cartes.json)", () => {
   test("chaque entrée désigne une carte du roster et un rôle connu", () => {
-    const cles = new Set(POOLS.allies.map((c) => `${c.ext}:${c.id}`));
+    // Les cartes promo (Saison) sont des compagnons de qui les possède : hors des listes communes.
+    const P = cartesDonjon(BOOSTERS);
+    const cles = new Set([...P.allies, ...P.promo.allies].map((c) => `${c.ext}:${c.id}`));
     for (const [k, r] of Object.entries(IMPOSES)) {
       expect(cles.has(k), k).toBe(true);
       expect(ROLES[r], `${k} → ${r}`).toBeTruthy();
