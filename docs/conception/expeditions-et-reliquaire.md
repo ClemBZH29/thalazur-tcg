@@ -228,6 +228,19 @@ portraits, puis Comptoir, Mines, et les planches d'effet en dernier. Rien ne
 part en données restreintes ou en 2G. La liste est tenue à la main ;
 `tests/prechargement.test.js` vérifie qu'elle suit les dossiers de `public/`.
 
+Depuis la 1.1.2, seul le cœur (cadres, dos, sachets : 7 images) est décodé et
+gardé en mémoire. Le reste est seulement téléchargé : le fichier est dans le
+cache du navigateur, rien n'est décodé. Les images d'une page sont décodées
+quand le joueur approche son lien de navigation (survol, appui, focus), et
+une seule page à la fois est tenue ainsi. Avant, les 64 images étaient
+décodées et retenues toute la séance : 89 Mo. Maintenant 20 Mo en permanence,
+et 15 Mo au plus pour la page visée.
+
+Une image qui n'existe que pour une largeur d'écran (décor des Missions,
+grotte du Fossoyeur) se déclare dans `VARIANTES` : elle n'est demandée que sur
+l'écran qui l'affiche. Une nouvelle page illustrée s'ajoute à `DOSSIERS`, à
+une vague et à `PAGES`.
+
 
 
 `public/expeditions/` (bandeau, camp vide, maîtresse de route, marqueur de piste),

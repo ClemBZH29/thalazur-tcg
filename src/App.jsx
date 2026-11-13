@@ -25,7 +25,7 @@ import "./styles/missions.css";
 import RetourExpeditions from "./components/RetourExpeditions.jsx";
 import AnnonceReliquaire from "./components/AnnonceReliquaire.jsx";
 import { demarrerMesure, mesureDisponible, pageVue, rouvrirBandeau } from "./lib/mesure.js";
-import { precharger as prechargerImages } from "./lib/prechargement.js";
+import { precharger as prechargerImages, preparerPage } from "./lib/prechargement.js";
 import { BOOSTERS } from "./extensions/index.js";
 import { useBourseAffichee } from "./lib/bourseAffichee.js";
 import LimiteErreur from "./components/LimiteErreur.jsx";
@@ -70,6 +70,8 @@ const PageMines = lazy(chargerMines);
    avec la lecture de classeurs .xlsx — ne figure même pas dans le build.
    Les réglages de joueur (animations, doublons) sont passés au profil. */
 const PageReglages = import.meta.env.DEV ? lazy(() => import("./routes/PageReglages.jsx")) : null;
+
+const BASE = import.meta.env.BASE_URL;
 
 /** Les entrées de navigation, dans l'ordre où elles se lisent. */
 const PAGES = [
@@ -200,6 +202,8 @@ function Coque() {
     return () => { obs?.disconnect(); window.removeEventListener("resize", poser); };
   }, []);
   const ici = racine(chemin);
+  // La page où l'on est a déjà ses images à l'écran : rien à préparer.
+  const approcher = (vers) => { if (vers !== ici) preparerPage(BASE, vers); };
 
   /**
    * Préchargement des deux pages lourdes, dès que le navigateur n'a plus rien
@@ -235,8 +239,9 @@ function Coque() {
       chargerSucces();
       chargerMissions();
       chargerProfil();
-      // Puis les illustrations des pages, par vagues (voir src/lib/prechargement.js).
-      prechargerImages(import.meta.env.BASE_URL, BOOSTERS.map((b) => b.sachet).filter(Boolean), { annule: () => annule });
+      // Puis les illustrations : le cœur décodé, le reste seulement téléchargé,
+      // par vagues (voir src/lib/prechargement.js).
+      prechargerImages(BASE, BOOSTERS.map((b) => b.sachet).filter(Boolean), { annule: () => annule });
     };
     const libre = typeof window.requestIdleCallback === "function";
     const id = libre
@@ -342,7 +347,12 @@ function Coque() {
 
           <nav className={`nav${menu ? " ouverte" : ""}`} id="nav-site" aria-label="Pages du site" ref={nav}>
             {pages.map((p) => (
-              <Lien key={p.vers} vers={p.vers} actif={ici === p.vers}>
+              /* Le lien approché (survol, appui, focus) : les images de sa
+                 page sont décodées avant le clic (src/lib/prechargement.js). */
+              <Lien key={p.vers} vers={p.vers} actif={ici === p.vers}
+                onPointerEnter={() => approcher(p.vers)}
+                onPointerDown={() => approcher(p.vers)}
+                onFocus={() => approcher(p.vers)}>
                 <Icone nom={p.ico} className="nav-ico" />
                 <span className="nav-nom">{p.nom}</span>
                 <span className="nav-court" aria-hidden="true">{p.court}</span>
