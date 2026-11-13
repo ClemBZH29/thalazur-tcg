@@ -11,14 +11,17 @@ import PageAccueil from "./routes/PageAccueil.jsx";
 import PageBoutique from "./routes/PageBoutique.jsx";
 import PageOuverture from "./routes/PageOuverture.jsx";
 import PageBibliotheque from "./routes/PageBibliotheque.jsx";
-import PageProfil from "./routes/PageProfil.jsx";
-import PageConfidentialite from "./routes/PageConfidentialite.jsx";
 import BoutonCompte from "./components/BoutonCompte.jsx";
 import { Compte } from "./jeu/Compte.jsx";
 import BandeauCookies from "./components/BandeauCookies.jsx";
 import ChoixPseudo from "./components/ChoixPseudo.jsx";
-import PageSucces from "./routes/PageSucces.jsx";
-import PageMissions from "./routes/PageMissions.jsx";
+/* Les feuilles du grimoire et des missions restent importées ici, à la place
+   exacte qu'elles occupaient quand leurs pages étaient dans le paquet
+   d'entrée : avant base.css, site.css et gabarit.css (voir RacineJeu.jsx).
+   Chargées avec leurs pages, elles passeraient après, et l'ordre de la
+   cascade changerait. Seul le JavaScript des pages est différé. */
+import "./styles/grimoire.css";
+import "./styles/missions.css";
 import RetourExpeditions from "./components/RetourExpeditions.jsx";
 import AnnonceReliquaire from "./components/AnnonceReliquaire.jsx";
 import { demarrerMesure, mesureDisponible, pageVue, rouvrirBandeau } from "./lib/mesure.js";
@@ -41,6 +44,18 @@ const chargerMines = () => import("./routes/PageMines.jsx");
 const chargerDonjon = () => import("./routes/PageDonjon.jsx");
 const chargerExpeditions = () => import("./routes/PageExpeditions.jsx");
 const chargerReliquaire = () => import("./routes/PageReliquaire.jsx");
+/* Quatre pages hors du premier écran (le grimoire des succès, les missions,
+   le profil, la page légale) suivent le même chemin depuis la 1.1.2 : le
+   paquet d'entrée perd 100 Ko, et elles sont préchargées au repos avec les
+   modules. */
+const chargerSucces = () => import("./routes/PageSucces.jsx");
+const chargerMissions = () => import("./routes/PageMissions.jsx");
+const chargerProfil = () => import("./routes/PageProfil.jsx");
+const PageSucces = lazy(chargerSucces);
+const PageMissions = lazy(chargerMissions);
+const PageProfil = lazy(chargerProfil);
+// La page légale ne se précharge pas : on n'y va presque jamais.
+const PageConfidentialite = lazy(() => import("./routes/PageConfidentialite.jsx"));
 const PageDonjon = lazy(chargerDonjon);
 // La page de la saison ne pèse que pendant l'événement.
 const PageSaison = lazy(() => import("./routes/PageSaison.jsx"));
@@ -112,11 +127,11 @@ function Route() {
     case "donjon": return <Suspense fallback={<Attente />}><PageDonjon /></Suspense>;
     case "expeditions": return <Suspense fallback={<Attente />}><PageExpeditions /></Suspense>;
     case "reliquaire": return <Suspense fallback={<Attente />}><PageReliquaire /></Suspense>;
-    case "succes": return <PageSucces onglet={segments[1]} page={segments[2]} />;
-    case "missions": return <PageMissions />;
+    case "succes": return <Suspense fallback={<Attente />}><PageSucces onglet={segments[1]} page={segments[2]} /></Suspense>;
+    case "missions": return <Suspense fallback={<Attente />}><PageMissions /></Suspense>;
     case "saison": return <Suspense fallback={<Attente />}><PageSaison /></Suspense>;
-    case "profil": return <PageProfil onglet={segments[1]} />;
-    case "confidentialite": return <PageConfidentialite />;
+    case "profil": return <Suspense fallback={<Attente />}><PageProfil onglet={segments[1]} /></Suspense>;
+    case "confidentialite": return <Suspense fallback={<Attente />}><PageConfidentialite /></Suspense>;
     default: return <Introuvable chemin={chemin} />;
   }
 }
@@ -217,6 +232,9 @@ function Coque() {
       chargerDonjon();
       chargerExpeditions();
       chargerReliquaire();
+      chargerSucces();
+      chargerMissions();
+      chargerProfil();
       // Puis les illustrations des pages, par vagues (voir src/lib/prechargement.js).
       prechargerImages(import.meta.env.BASE_URL, BOOSTERS.map((b) => b.sachet).filter(Boolean), { annule: () => annule });
     };
