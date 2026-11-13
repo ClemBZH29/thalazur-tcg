@@ -795,3 +795,47 @@ rainbow ». Tout chiffre qui parle de complétion — l'avancement, les barres d
 palier, la pastille de navigation — compte les **cases normales remplies**, hors
 PJ. Un seul critère, pour que deux coins du même écran ne racontent pas deux
 histoires.
+
+---
+
+## 10. Garde-fous
+
+Une règle de cette charte se perd si rien ne la vérifie : les paliers d'écran
+étaient revenus de cinq à quinze en deux mois, un module après l'autre. Depuis
+la 1.1.2, `tests/charte.test.js` compte ce que la charte encadre et retient le
+compte du jour. Il tourne avec les autres tests (`npm run verifier`, et le
+déploiement, qui ne publie rien si un test échoue).
+
+Ce sont des compteurs **à cliquet** : ils ne tournent que dans un sens.
+
+- Le compte **monte** : le test échoue et dit quoi utiliser à la place (un
+  jeton, un palier de la charte, `[data-mouvement="reduit"]`).
+- Le compte **baisse** : le test échoue aussi, et demande de baisser le plafond
+  d'autant, pour que la place gagnée ne se reremplisse pas.
+
+Il n'y a donc pas de chantier de nettoyage : le désordre cesse de grossir, et
+il se résorbe au fil des retouches.
+
+| Garde | Plafond au 13/11/2026 | Où |
+|-------|----------------------:|----|
+| Couleurs hexadécimales en dur, hors `tokens.css` | 695 | `PLAFONDS.couleursHex` |
+| `rgb()` et `rgba()` en dur, hors `tokens.css` | 588 | `PLAFONDS.couleursRgb` |
+| Tailles de police distinctes | 72 | `PLAFONDS.taillesPolice` |
+| Valeurs de `z-index` distinctes | 30 | `PLAFONDS.zIndex` |
+| `prefers-reduced-motion` dans les feuilles | 3 | `PLAFONDS.mouvementSysteme` |
+| Paliers d'écran | ceux du § 4, plus une liste fermée de seuils hérités | `SEUILS`, `SEUILS_HERITES` |
+| Fichiers qui lisent la préférence de mouvement du système | 2 | `MOUVEMENT_JS` |
+| Images gardées décodées toute la séance | 25 Mo | `MEMOIRE.coeur` |
+| Images décodées d'une page | 20 Mo | `MEMOIRE.page` |
+| Paquet d'entrée (JavaScript) | 550 Ko | `BUDGET_ENTREE_KO`, `vite.config.js` (le build échoue) |
+
+**Un plafond ne se relève pas pour faire passer un test.** On corrige, ou on
+en décide : relever un plafond, c'est changer la charte. Les requêtes de
+conteneur (`@container`) ne sont pas comptées : elles suivent une colonne, pas
+l'écran.
+
+Trois autres tests suivent le même principe pour ce qu'ils protègent :
+`tests/nuage-sdk.test.js` (une fonction Firebase utilisée mais non réexportée),
+`tests/echantillons.test.js` (la musique sous 2,5 Mo, aucun WAV publié) et
+`tests/prechargement.test.js` (une image de bureau n'est pas demandée au
+téléphone).

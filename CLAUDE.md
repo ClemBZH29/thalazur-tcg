@@ -56,6 +56,10 @@ branche — jamais par une archive.
 - **Extensions** : un dossier dans `src/extensions/`, rien d'autre à toucher.
 - Mettre à jour la page de `docs/conception/` concernée quand le
   comportement change.
+- **Garde-fous de la charte** (`tests/charte.test.js`, `BUDGET_ENTREE_KO` dans
+  `vite.config.js`) : un plafond ne se relève jamais pour faire passer un
+  test. Corriger (jeton, palier de la charte, chargement à la demande), ou
+  demander à Clément. Le baisser quand le compte baisse.
 
 ## Ne pas faire
 
