@@ -484,7 +484,7 @@ export const FRAPPES_RAFALE = 15;
  * des dix dernières secondes compte la cadence maximale de frappes tentées,
  * refusées par le seau comprises), et Tafix ferme la mine vingt-quatre heures.
  *
- * **Révisé le 04/11/2026 (1.1.1).** La cadence seule ne suffit pas : au
+ * **Révisé le 04/11/2026 (correctif de la 1.1.0).** La cadence seule ne suffit pas : au
  * téléphone, on frappe à deux doigts, et deux pouces qui alternent tiennent
  * dix frappes par seconde sans effort. Des joueurs ont été bannis ainsi. Une
  * machine, elle, frappe **au même point** et **à intervalles réguliers** ;
@@ -498,6 +498,18 @@ export const FRAPPES_RAFALE = 15;
  *     moyenne. Mesuré dans un navigateur, un autoclicker à 50 ms tombe vers
  *     0,09 (la page ajoute son propre bruit), d'où un seuil large, qui sert
  *     surtout au clavier, où il n'y a pas de position.
+ *
+ * **Révisé le 05/11/2026.** Au clavier, ou à la souris qu'on ne bouge pas,
+ * le point ne départage rien : la barre d'espace n'a pas de position, et un
+ * curseur immobile frappe toujours le même pixel. Le navigateur ne dit pas
+ * non plus d'où vient une frappe (un autoclicker passe par le système, ses
+ * événements sont aussi « vrais » que ceux d'une main). Ce qui reste, c'est
+ * l'**appui** : le temps entre l'enfoncement et le relâchement. Une main tient
+ * la touche ou le bouton quelques dizaines de millisecondes, jamais deux fois
+ * pareil ; une machine relâche aussitôt, ou après un délai fixe. Il faut
+ * donc des appuis connus et de machine (`appuisMecaniques` vrai) pour fermer
+ * la mine. Appuis inconnus (focus perdu, horloge arrondie) : pas de fermeture.
+ * Revue du 05/11/2026 : voir docs/conception/mines.md.
  * Les fermetures prononcées sous la première règle sont levées (`regle`,
  * voir src/jeu/mine.js).
  */
@@ -505,6 +517,14 @@ export const FRAPPES_RAFALE = 15;
 // exactement dix par seconde laisse tomber neuf frappes dans certaines tranches.
 export const AUTOCLIC = {
   secondes: 10, parSeconde: FRAPPES_MAX - 1, regularite: 0.2, rayon: 4,
+  // Appuis de machine : moins de `appuiCourt` ms en moyenne, ou un écart type
+  // sous `appuiFixe` ms (une minuterie de machine tremble de 3 à 5 ms). Une
+  // main : 40 à 120 ms, écart type de 10 ms et plus.
+  appuiCourt: 8, appuiFixe: 6, appuisConnus: 0.8,
+  // Firefox protégé contre le pistage (et Tor) arrondit l'horloge des
+  // événements à 16,67 ms ou 100 ms : des appuis humains y tombent tous sur
+  // la même valeur. Sur cette grille, on ne juge pas les appuis.
+  grille: 1000 / 60, grilleTolerance: 0.6,
   blocage: 24 * 3600000, regle: 2,
 };
 
@@ -534,7 +554,61 @@ export function cadenceSoutenue(frappes, maintenant) {
   return tranches.every((n) => n >= parSeconde);
 }
 
-/** Des frappes de machine : intervalles réguliers, toutes au même point. */
+/**
+ * Les appuis (`d`, ms entre enfoncement et relâchement) sont-ils ceux d'une
+ * machine ? `null` s'ils sont trop peu connus pour en juger. La dernière
+ * frappe, pas encore relâchée, ne compte pas.
+ */
+export function appuisMecaniques(l) {
+  const connus = l.filter((f) => typeof f === "object" && Number.isFinite(f.d)).map((f) => f.d);
+  if (connus.length < 2 || connus.length < AUTOCLIC.appuisConnus * (l.length - 1)) return null;
+  if (horlogeGrossiere(connus)) return null;
+  const moy = connus.reduce((s, x) => s + x, 0) / connus.length;
+  const et = Math.sqrt(connus.reduce((s, x) => s + (x - moy) ** 2, 0) / connus.length);
+  return moy < AUTOCLIC.appuiCourt || et < AUTOCLIC.appuiFixe;
+}
+
+/** Des durées toutes posées sur la grille d'une horloge arrondie (16,67 ms, 100 ms). */
+export function horlogeGrossiere(durees) {
+  const { grille, grilleTolerance } = AUTOCLIC;
+  if (!durees.some((d) => d > grilleTolerance)) return false;
+  return durees.every((d) => {
+    const r = d % grille;
+    return r <= grilleTolerance || grille - r <= grilleTolerance;
+  });
+}
+
+/**
+ * Le journal des frappes tentées, tenu par la page. `garderRecentes` le
+ * borne dans le temps (et non en nombre : à 50 frappes/s, 400 entrées ne
+ * couvraient plus les dix secondes, et un autoclicker très rapide passait).
+ */
+export const JOURNAL = { duree: (AUTOCLIC.secondes + 1) * 1000, max: 4000 };
+export function garderRecentes(l, maintenant) {
+  let i = 0;
+  while (i < l.length && maintenant - l[i].t > JOURNAL.duree) i++;
+  if (l.length - i > JOURNAL.max) i = l.length - JOURNAL.max;
+  if (i) l.splice(0, i);
+  return l;
+}
+
+/**
+ * Le relâchement `k` (identifiant du pointeur, ou code de la touche) à
+ * l'instant `ts` : il clôt l'appui de la dernière frappe de même `k` encore
+ * ouverte. Deux touches qui se chevauchent (Espace et Entrée) ou deux doigts
+ * gardent chacun leur appui.
+ */
+export function noterRelachement(l, k, ts) {
+  if (!Number.isFinite(ts)) return;
+  for (let i = l.length - 1; i >= 0 && i >= l.length - 16; i--) {
+    const f = l[i];
+    if (f.k !== k || f.d !== undefined) continue;
+    if (Number.isFinite(f.a)) f.d = Math.max(0, ts - f.a);
+    return;
+  }
+}
+
+/** Des frappes de machine : intervalles réguliers, au même point, appuis fixes ou nuls. */
 export function frappesMecaniques(frappes, maintenant) {
   const l = recentes(frappes, maintenant);
   if (l.length < 3) return false;
@@ -543,12 +617,36 @@ export function frappesMecaniques(frappes, maintenant) {
   const et = Math.sqrt(ecarts.reduce((s, x) => s + (x - moy) ** 2, 0) / ecarts.length);
   if (!(moy > 0) || et / moy >= AUTOCLIC.regularite) return false;
   const places = l.filter((f) => typeof f === "object" && Number.isFinite(f.x) && Number.isFinite(f.y));
-  if (!places.length) return true;
-  const [x0, y0] = [places[0].x, places[0].y];
-  return places.every((f) => Math.hypot(f.x - x0, f.y - y0) <= AUTOCLIC.rayon);
+  if (places.length) {
+    const [x0, y0] = [places[0].x, places[0].y];
+    if (!places.every((f) => Math.hypot(f.x - x0, f.y - y0) <= AUTOCLIC.rayon)) return false;
+  }
+  // Il faut des appuis connus, et de machine : sans eux, rien ne départage
+  // une main régulière à la souris immobile ou au clavier.
+  return appuisMecaniques(l) === true;
 }
 
-/** Ce qui ferme la mine : la cadence maximale, tenue, et frappée par une machine. */
+/**
+ * La décote (05/11/2026, décision de Clément) remplace la fermeture de 24 h.
+ * Tant que les frappes restent suspectes (`autoclicSuspect`), un compteur `x`
+ * monte d'une unité toutes les `montee` secondes, et chaque frappe manuelle ne
+ * rend plus que 1/x : moitié après 10 s, un septième après une minute, un
+ * soixantième après dix minutes. Dès que le rythme redevient humain, `x`
+ * redescend vers 1, une unité toutes les `retour` secondes. Rien n'est
+ * enregistré dans le compte : un faux positif ne coûte que quelques secondes
+ * de rendement, et un autoclicker laissé la nuit ne rapporte plus rien.
+ * Les compagnons (frappes automatiques du jeu) ne sont pas touchés.
+ */
+export const DECOTE = { montee: 10, retour: 2, pasMax: 1000 };
+
+/** Le compteur `x` (≥ 1) après `dt` ms passées suspect, ou non. */
+export function majDecote(x, suspect, dt) {
+  if (!(dt > 0)) return x;
+  if (suspect) return x + Math.min(dt, DECOTE.pasMax) / 1000 / DECOTE.montee;
+  return Math.max(1, x - dt / 1000 / DECOTE.retour);
+}
+
+/** Ce qui déclenche la décote : la cadence maximale, tenue, et frappée par une machine. */
 export const autoclicSuspect = (frappes, maintenant) =>
   cadenceSoutenue(frappes, maintenant) && frappesMecaniques(frappes, maintenant);
 
