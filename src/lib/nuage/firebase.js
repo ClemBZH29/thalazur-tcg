@@ -73,8 +73,9 @@ export function chargerFirebase() {
   if (!promesse) {
     promesse = Promise.all([
       chargerApp(),
-      import("firebase/auth"),
-      import("firebase/firestore"),
+      // Par les deux fichiers de réexport, pas par le SDK entier : voir sdk-firestore.js.
+      import("./sdk-auth.js"),
+      import("./sdk-firestore.js"),
     ]).then(([appli, auth, fs]) => {
       const a = auth.getAuth(appli);
       a.languageCode = "fr";
