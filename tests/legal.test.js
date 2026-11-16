@@ -3,11 +3,10 @@
  * conditions de vente, page statique qui en recopie les valeurs.
  */
 import { describe, expect, test } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { LEGAL } from "../src/config/legal.js";
 
-const PROJET = new URL("../docs/boutique/conditions-de-vente.html", import.meta.url);
-const PUBLIEE = new URL("../public/conditions-de-vente.html", import.meta.url);
+const PAGE = new URL("../public/conditions-de-vente.html", import.meta.url);
 
 const chiffres = (texte) => texte.replace(/\D/g, "");
 
@@ -26,6 +25,7 @@ const IDENTITE = [
   LEGAL.entreprise.siret,
   LEGAL.entreprise.rcs,
   LEGAL.entreprise.adresse,
+  LEGAL.entreprise.telephone,
   LEGAL.entreprise.tva,
   LEGAL.contact,
   ...(LEGAL.mediateur
@@ -77,28 +77,31 @@ const ENCADRE = [
 ];
 
 describe("conditions de vente", () => {
-  test("le projet porte l'encadré officiel sur les garanties, sans blanc", () => {
-    const page = readFileSync(PROJET, "utf8");
-    const encadre = page.match(/<div class="encadre">([\s\S]*?)<\/div>/)?.[1] ?? "";
-    expect(ENCADRE.filter((passage) => !encadre.includes(passage))).toEqual([]);
-    expect(encadre).not.toMatch(/<mark[\s>]/);
-  });
+  const page = readFileSync(PAGE, "utf8");
 
-  test("le projet reprend l'identité et le médiateur de config/legal.js", () => {
-    const page = readFileSync(PROJET, "utf8");
+  test("la page reprend l'identité et le médiateur de config/legal.js", () => {
+    expect(LEGAL.mediateur, "médiateur dans config/legal.js").toBeTruthy();
     expect(IDENTITE.filter((valeur) => !page.includes(valeur))).toEqual([]);
   });
 
-  test("une page publiée est complète : ni blanc, ni bandeau de projet, médiateur, adresse et téléphone donnés", () => {
-    if (!existsSync(PUBLIEE)) return;
-    const page = readFileSync(PUBLIEE, "utf8");
+  test("la page porte l'encadré officiel sur les garanties", () => {
+    const encadre = page.match(/<div class="encadre">([\s\S]*?)<\/div>/)?.[1] ?? "";
+    expect(ENCADRE.filter((passage) => !encadre.includes(passage))).toEqual([]);
+  });
+
+  test("la page est complète : ni passage surligné, ni bandeau de projet, ni blanc, version datée", () => {
     expect(page, "passage surligné").not.toMatch(/<mark[\s>]/);
     expect(page, "bandeau de projet").not.toMatch(/class="projet"/);
     expect(page).not.toMatch(/à compléter|à valider|à décider/i);
-    expect(LEGAL.mediateur, "médiateur dans config/legal.js").toBeTruthy();
-    expect(LEGAL.entreprise.adresse, "adresse d'établissement dans config/legal.js").toBeTruthy();
-    expect(LEGAL.entreprise.telephone, "téléphone dans config/legal.js").toBeTruthy();
-    const attendues = [...IDENTITE, LEGAL.entreprise.telephone, ...ENCADRE];
-    expect(attendues.filter((valeur) => !page.includes(valeur))).toEqual([]);
+    expect(page).toMatch(/Version du \d{2}\/\d{2}\/\d{4}\./);
+  });
+
+  test("la page reste statique : aucun script, aucune ressource d'un autre domaine", () => {
+    // Elle n'a pas la CSP d'index.html : c'est ce test qui tient la règle.
+    expect(page).not.toMatch(/<script/i);
+    const ressources = [...page.matchAll(/<(?:link|img|iframe|source|video|audio)\b[^>]*\b(?:href|src)="([^"]+)"/gi)]
+      .map((m) => m[1]);
+    expect(ressources.filter((adresse) => /^(?:https?:)?\/\//.test(adresse))).toEqual([]);
+    expect(page).not.toMatch(/@import|url\(/i);
   });
 });

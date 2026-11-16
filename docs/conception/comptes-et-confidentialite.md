@@ -110,32 +110,40 @@ individuelle, créée le 01/11/2026 en vue de la boutique : la page
 Confidentialité publie l'identité de l'éditeur (dénomination suivie de « EI »,
 SIRET et RCS, mention de TVA, directeur de la publication, contact), et non
 plus les seules coordonnées de l'hébergeur. Un champ encore à `null` s'affiche
-« à compléter », à trois exceptions près, qui n'apparaissent que renseignées.
+« à compléter », à deux exceptions près, qui n'apparaissent que renseignées.
 
 - **L'adresse d'établissement et le téléphone** ne sont pas publiés (décision
   du 16/11/2026) : ceux de l'entreprise individuelle sont l'adresse et le
   numéro personnels de l'éditeur. Les textes les attendent pourtant d'un
   éditeur professionnel et d'un vendeur à distance ; une adresse de
   domiciliation et un numéro dédié y répondraient sans exposer le domicile.
-  Le point reste à trancher avant l'ouverture de la boutique.
-- **Le médiateur de la consommation** n'est dû qu'à l'ouverture de la
-  boutique. Il est nommé depuis le 16/11/2026 (CM2C) : la page et les
+  L'éditeur a confirmé sa décision en connaissance de cause : les conditions
+  de vente sont publiées sans eux.
+- **Le médiateur de la consommation** est exigé par le test depuis que les
+  conditions de vente sont publiées. C'est le CM2C (16/11/2026) : la page et les
   conditions de vente portent la mention et les coordonnées que le CM2C
   demande d'afficher. L'adhésion vaut jusqu'au 16/11/2029 ; le test échoue
   passé ce jour, pour qu'un médiateur périmé ne reste pas affiché.
 
-**Conditions de vente.** C'est une page statique, sans script, pour être
-lisible telle quelle par un visiteur comme par le contrôle de Stripe. Tant
-qu'elle a des blancs, elle reste un projet dans
-`docs/boutique/conditions-de-vente.html`, hors du site publié. Elle passe dans
-`public/` quand elle est complète. `tests/legal.test.js` tient les deux bouts :
-le projet doit reprendre l'identité de `config/legal.js`, et une page publiée
-ne peut contenir ni passage surligné ni bandeau de projet, doit nommer le
-médiateur et donner une adresse d'établissement et un téléphone. L'encadré
-sur les garanties légales (section 8) reprend mot pour mot l'annexe à
-l'article D. 211-3 du Code de la consommation, relevée sur Légifrance le
-16/11/2026 : c'est le modèle pour un contenu numérique fourni en une fois
-(garantie de deux ans). Le test vérifie qu'il est là.
+**Conditions de vente** (`public/conditions-de-vente.html`, version du
+15/11/2026). C'est une page statique, sans script ni ressource d'un autre
+domaine, pour être lisible telle quelle par un visiteur comme par le contrôle
+de Stripe. Elle est publiée dès la 1.1.2, avant l'ouverture de la boutique :
+Stripe en demande l'adresse pour faire accepter les conditions au paiement.
+Elle n'a pas la CSP d'`index.html` ; `tests/legal.test.js` tient donc la règle
+à sa place, et vérifie aussi qu'elle reprend l'identité et le médiateur de
+`config/legal.js`, qu'elle ne contient ni passage surligné ni blanc, et
+qu'elle porte l'encadré sur les garanties légales. Cet encadré (section 8)
+reprend mot pour mot l'annexe à l'article D. 211-3 du Code de la consommation,
+relevée sur Légifrance le 16/11/2026 : c'est le modèle pour un contenu
+numérique fourni en une fois (garantie de deux ans).
+
+La section 7 (rétractation) engage la boutique sur trois points, à tenir avant
+d'ouvrir : la case par laquelle l'acheteur demande la livraison immédiate et
+reconnaît perdre son droit de rétractation ; un reçu par e-mail qui confirme
+l'une et l'autre ; et le lien « Renoncer au contrat ici », la fonctionnalité de
+rétractation en ligne exigée depuis le 19/06/2026, pour un achat qui n'aurait
+pas encore été livré.
 
 **Mesure d'audience.** Google Analytics (via Firebase) ne se charge qu'après
 « Accepter » dans le bandeau (`src/lib/mesure.js`) : ni script, ni requête,

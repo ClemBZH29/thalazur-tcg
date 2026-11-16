@@ -8,15 +8,12 @@
  * les conditions de vente la reprennent.
  *
  * Tant qu'un champ vaut `null`, la page l'affiche comme « à compléter », pour
- * que l'oubli se voie. Trois champs font exception et ne s'affichent que
- * renseignés : l'adresse et le téléphone de l'entreprise (voir plus bas), et
- * le médiateur, qui n'est dû qu'à l'ouverture de la boutique.
- * `tests/legal.test.js` interdit de publier les conditions de vente tant que
- * l'un des trois manque.
+ * que l'oubli se voie. Deux champs font exception et ne s'affichent que
+ * renseignés : l'adresse et le téléphone de l'entreprise (voir plus bas).
  *
  * Les conditions de vente sont une page statique qui recopie ces valeurs
- * (`docs/boutique/conditions-de-vente.html`, puis `public/` une fois
- * complètes) : le même test vérifie que les deux disent la même chose.
+ * (`public/conditions-de-vente.html`) : `tests/legal.test.js` vérifie que
+ * les deux disent la même chose, et exige un médiateur nommé.
  */
 export const LEGAL = {
   site: "thalazur.io",
@@ -34,12 +31,14 @@ export const LEGAL = {
     siret: "132 547 738 00014",
     rcs: "132 547 738 R.C.S. Angers",
     /**
-     * Adresse d'établissement et téléphone : non publiés (décision du
-     * 16/11/2026). Ceux de l'entreprise individuelle sont l'adresse et le
-     * numéro personnels de l'éditeur. Les textes les attendent pourtant d'un
-     * éditeur professionnel et d'un vendeur à distance : une adresse de
-     * domiciliation et un numéro dédié y répondraient sans exposer le
-     * domicile. À trancher avant l'ouverture de la boutique.
+     * Adresse d'établissement et téléphone : non publiés, ni sur le site ni
+     * dans les conditions de vente (décision de l'éditeur du 16/11/2026, prise
+     * en connaissance de cause). Ceux de l'entreprise individuelle sont
+     * l'adresse et le numéro personnels de l'éditeur. Les textes les
+     * attendent d'un éditeur professionnel et d'un vendeur à distance : une
+     * adresse de domiciliation et un numéro dédié y répondraient sans exposer
+     * le domicile. Renseignés ici, ils s'affichent sur la page, et le test
+     * les exige alors dans les conditions de vente.
      */
     adresse: null,
     telephone: null,
