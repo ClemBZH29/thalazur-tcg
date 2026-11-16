@@ -131,7 +131,11 @@ qu'elle a des blancs, elle reste un projet dans
 `public/` quand elle est complète. `tests/legal.test.js` tient les deux bouts :
 le projet doit reprendre l'identité de `config/legal.js`, et une page publiée
 ne peut contenir ni passage surligné ni bandeau de projet, doit nommer le
-médiateur et donner une adresse d'établissement et un téléphone.
+médiateur et donner une adresse d'établissement et un téléphone. L'encadré
+sur les garanties légales (section 8) reprend mot pour mot l'annexe à
+l'article D. 211-3 du Code de la consommation, relevée sur Légifrance le
+16/11/2026 : c'est le modèle pour un contenu numérique fourni en une fois
+(garantie de deux ans). Le test vérifie qu'il est là.
 
 **Mesure d'audience.** Google Analytics (via Firebase) ne se charge qu'après
 « Accepter » dans le bandeau (`src/lib/mesure.js`) : ni script, ni requête,

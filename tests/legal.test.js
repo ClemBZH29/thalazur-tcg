@@ -65,7 +65,25 @@ describe("identité de l'éditeur", () => {
   });
 });
 
+/**
+ * L'encadré sur les garanties légales (annexe à l'article D. 211-3 du Code de
+ * la consommation) : son début, et les trois renvois qu'il fait aux textes.
+ */
+const ENCADRE = [
+  "Le consommateur dispose d'un délai de deux ans à compter de la fourniture du contenu numérique",
+  "articles L. 224-25-1 à L. 224-25-31 du code de la consommation",
+  "article L. 242-18-1 du code de la consommation",
+  "articles 1641 à 1649 du code civil",
+];
+
 describe("conditions de vente", () => {
+  test("le projet porte l'encadré officiel sur les garanties, sans blanc", () => {
+    const page = readFileSync(PROJET, "utf8");
+    const encadre = page.match(/<div class="encadre">([\s\S]*?)<\/div>/)?.[1] ?? "";
+    expect(ENCADRE.filter((passage) => !encadre.includes(passage))).toEqual([]);
+    expect(encadre).not.toMatch(/<mark[\s>]/);
+  });
+
   test("le projet reprend l'identité et le médiateur de config/legal.js", () => {
     const page = readFileSync(PROJET, "utf8");
     expect(IDENTITE.filter((valeur) => !page.includes(valeur))).toEqual([]);
@@ -80,7 +98,7 @@ describe("conditions de vente", () => {
     expect(LEGAL.mediateur, "médiateur dans config/legal.js").toBeTruthy();
     expect(LEGAL.entreprise.adresse, "adresse d'établissement dans config/legal.js").toBeTruthy();
     expect(LEGAL.entreprise.telephone, "téléphone dans config/legal.js").toBeTruthy();
-    const attendues = [...IDENTITE, LEGAL.entreprise.telephone];
+    const attendues = [...IDENTITE, LEGAL.entreprise.telephone, ...ENCADRE];
     expect(attendues.filter((valeur) => !page.includes(valeur))).toEqual([]);
   });
 });
