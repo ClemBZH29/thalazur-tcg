@@ -1,20 +1,68 @@
 /**
- * Mentions légales et contact RGPD.
+ * Mentions légales, identité du vendeur et contact RGPD.
  *
- * À compléter avant la mise en ligne : tant qu'un champ vaut `null`, la page
- * Confidentialité l'affiche comme « à compléter », pour que l'oubli se voie.
+ * Le site est édité à titre professionnel depuis la création de l'entreprise
+ * individuelle (01/11/2026). L'exemption des sites personnels, qui permet de
+ * ne publier que les coordonnées de l'hébergeur, ne s'applique donc plus : la
+ * page Confidentialité publie l'identité de l'éditeur (LCEN, article 1-1), et
+ * les conditions de vente la reprennent.
  *
- * Pour un site personnel non professionnel, la loi (LCEN, art. 6-III-2)
- * permet de ne publier que les coordonnées de l'hébergeur, à condition de
- * communiquer son identité à celui-ci. L'adresse de contact, elle, doit
- * permettre d'exercer ses droits sur ses données : une adresse dédiée suffit.
+ * Tant qu'un champ vaut `null`, la page l'affiche comme « à compléter », pour
+ * que l'oubli se voie. Trois champs font exception et ne s'affichent que
+ * renseignés : l'adresse et le téléphone de l'entreprise (voir plus bas), et
+ * le médiateur, qui n'est dû qu'à l'ouverture de la boutique.
+ * `tests/legal.test.js` interdit de publier les conditions de vente tant que
+ * l'un des trois manque.
+ *
+ * Les conditions de vente sont une page statique qui recopie ces valeurs
+ * (`docs/boutique/conditions-de-vente.html`, puis `public/` une fois
+ * complètes) : le même test vérifie que les deux disent la même chose.
  */
 export const LEGAL = {
   site: "thalazur.io",
-  /** Nom ou pseudonyme de l'éditeur du site. */
-  editeur: "Clément L'Huillier",
-  /** Adresse e-mail où écrire pour toute question ou demande sur ses données. */
-  contact: "clement.lhuillier24@gmail.com",
+  /**
+   * Dénomination de l'éditeur et vendeur. Les initiales « EI » suivent le
+   * nom : la mention est obligatoire pour un entrepreneur individuel.
+   */
+  editeur: "Clément L'Huillier EI",
+  /** Directeur de la publication : pour une personne physique, elle-même. */
+  directeur: "Clément L'Huillier",
+  /** Adresse e-mail où écrire : questions, réclamations, demandes sur ses données. */
+  contact: "contact@thalazur.io",
+  entreprise: {
+    forme: "entrepreneur individuel",
+    siret: "132 547 738 00014",
+    rcs: "132 547 738 R.C.S. Angers",
+    /**
+     * Adresse d'établissement et téléphone : non publiés (décision du
+     * 16/11/2026). Ceux de l'entreprise individuelle sont l'adresse et le
+     * numéro personnels de l'éditeur. Les textes les attendent pourtant d'un
+     * éditeur professionnel et d'un vendeur à distance : une adresse de
+     * domiciliation et un numéro dédié y répondraient sans exposer le
+     * domicile. À trancher avant l'ouverture de la boutique.
+     */
+    adresse: null,
+    telephone: null,
+    /** Franchise en base : pas de numéro de TVA, mais la mention est due. */
+    tva: "TVA non applicable, article 293 B du CGI",
+  },
+  /**
+   * Médiateur de la consommation, obligatoire avant la première vente.
+   * Coordonnées et mention sont celles que le CM2C demande d'afficher (espace
+   * professionnel, 16/11/2026) : sur le site et dans les conditions de vente.
+   * L'adhésion vaut jusqu'à la date `jusquAu` ; passé ce jour,
+   * `tests/legal.test.js` échoue tant qu'elle n'est pas renouvelée.
+   */
+  mediateur: {
+    nom: "CM2C (Centre de la médiation de la consommation de conciliateurs de justice)",
+    adresse: "49 rue de Ponthieu, 75008 Paris",
+    telephone: "01 89 47 00 14",
+    site: "https://www.cm2c.net/declarer-un-litige.php",
+    courriel: "litiges@cm2c.net",
+    jusquAu: "16/11/2029",
+    mention:
+      "Conformément aux dispositions du Code de la consommation concernant « le processus de médiation des litiges de la consommation », après nous avoir sollicités et à défaut de réponse vous satisfaisant, vous avez la possibilité de recourir gratuitement à une procédure de médiation de la consommation auprès de :",
+  },
   /**
    * Conservation : un compte sans aucune utilisation pendant ce nombre
    * d'années est supprimé, partie comprise. Chaque écriture repousse
@@ -23,7 +71,7 @@ export const LEGAL = {
    */
   conservationAns: 5,
   /** Date de dernière mise à jour de la politique (JJ/MM/AAAA). */
-  miseAJour: "26/09/2026",
+  miseAJour: "16/11/2026",
   hebergeur: {
     nom: "GitHub, Inc. (GitHub Pages)",
     adresse: "88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis",

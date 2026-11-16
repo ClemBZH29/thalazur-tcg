@@ -190,14 +190,31 @@ export default function PageConfidentialite() {
           <h2>Mentions légales</h2>
           <dl className="mentions">
             <dt>Site</dt><dd>{LEGAL.site}</dd>
-            <dt>Éditeur</dt><dd><A v={LEGAL.editeur} />, à titre personnel et non professionnel</dd>
+            <dt>Éditeur</dt><dd><A v={LEGAL.editeur} /> ({LEGAL.entreprise.forme})</dd>
+            <dt>Immatriculation</dt><dd>SIRET <A v={LEGAL.entreprise.siret} />, <A v={LEGAL.entreprise.rcs} /></dd>
+            {LEGAL.entreprise.adresse && (
+              <><dt>Adresse</dt><dd>{LEGAL.entreprise.adresse}</dd></>
+            )}
+            <dt>TVA</dt><dd><A v={LEGAL.entreprise.tva} /></dd>
+            <dt>Directeur de la publication</dt><dd><A v={LEGAL.directeur} /></dd>
             <dt>Contact</dt><dd><A v={LEGAL.contact} /></dd>
+            {LEGAL.entreprise.telephone && (
+              <><dt>Téléphone</dt><dd>{LEGAL.entreprise.telephone}</dd></>
+            )}
             <dt>Hébergement</dt><dd>{LEGAL.hebergeur.nom} — {LEGAL.hebergeur.adresse}</dd>
             {PORTRAITS_A_PART && (
               <><dt>Illustrations</dt><dd>{LEGAL.hebergeurImages.nom} — {LEGAL.hebergeurImages.adresse}</dd></>
             )}
             <dt>Comptes et sauvegardes</dt><dd>{LEGAL.sousTraitant.nom} — {LEGAL.sousTraitant.adresse}</dd>
           </dl>
+          {LEGAL.mediateur && (
+            <p>
+              <b>Médiation de la consommation.</b> {LEGAL.mediateur.mention}{" "}
+              {LEGAL.mediateur.nom}, {LEGAL.mediateur.adresse}, téléphone {LEGAL.mediateur.telephone},{" "}
+              {LEGAL.mediateur.courriel}. Saisine en ligne :{" "}
+              <a className="lien" href={LEGAL.mediateur.site} target="_blank" rel="noopener noreferrer">{LEGAL.mediateur.site}</a>
+            </p>
+          )}
           <p className="muted">
             L'univers, les personnages et les illustrations sont issus de la
             campagne La Brume de Thalazur. Politique mise à jour le {LEGAL.miseAJour}.
