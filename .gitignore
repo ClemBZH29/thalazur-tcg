@@ -13,6 +13,8 @@ firebase-debug.log
 *serviceAccount*.json
 *-firebase-adminsdk-*.json
 cle-*.json
+# Dossier de travail de wrangler (serveur de la boutique)
+.wrangler/
 # Archives et dossiers temporaires : le dépôt Git est la seule source
 _a_supprimer/
 *.zip

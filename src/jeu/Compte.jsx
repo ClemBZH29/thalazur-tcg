@@ -753,6 +753,10 @@ export function Compte({ children }) {
       clearTimeout(minuteur.current); minuteur.current = null;
       await attendreEnvoi(enVol);
       await F.deleteDoc(F.doc(fb.current.db, "classement", u.uid));
+      // Les achats de la boutique partent avec le compte. Tant que les règles
+      // qui ouvrent `achats/{uid}` ne sont pas publiées, l'effacement est
+      // refusé : il n'y a alors aucun achat, et le compte doit pouvoir partir.
+      await F.deleteDoc(F.doc(fb.current.db, "achats", u.uid)).catch(() => {});
       await F.deleteDoc(refDoc());
       await A.deleteUser(u);
       oublierAppareil();

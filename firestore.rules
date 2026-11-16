@@ -109,7 +109,18 @@ service cloud.firestore {
       allow delete: if proprietaire(uid);
     }
 
-    // Tout le reste est fermé.
+    // Les achats de la boutique (collections payées en euros). Ils sont écrits
+    // par le seul serveur de la boutique (worker/boutique), qui passe par un
+    // compte de service et non par ces règles : aucun navigateur ne peut
+    // s'offrir une collection. Le joueur lit les siens, et peut les effacer
+    // avec son compte (droit à l'effacement).
+    match /achats/{uid} {
+      allow read, delete: if proprietaire(uid);
+      allow create, update: if false;
+    }
+
+    // Tout le reste est fermé, dont `achatsSansCompte` (paiements que le
+    // serveur n'a pas pu rattacher à un joueur, à traiter depuis la console).
     match /{document=**} {
       allow read, write: if false;
     }

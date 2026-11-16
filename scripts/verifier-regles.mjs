@@ -12,7 +12,7 @@
  */
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 import { readFileSync } from "node:fs";
-import { collection, deleteDoc, doc, getDocs, serverTimestamp, setDoc, Timestamp } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp } from "firebase/firestore";
 
 const env = await initializeTestEnvironment({
   projectId: "demo-thalazur",
@@ -64,6 +64,20 @@ await verifier("effacer la ligne d'un autre", false, deleteDoc(doc(bob, "classem
 await verifier("effacer sa propre ligne", true, deleteDoc(doc(alice, "classement/alice")));
 await verifier("effacer sa ligne inexistante", true, deleteDoc(doc(bob, "classement/bob")));
 await verifier("lire la partie d'un autre", false, getDocs(collection(bob, "joueurs")));
+
+// Achats de la boutique : le serveur les écrit (ici, règles levées), le joueur les lit.
+await env.withSecurityRulesDisabled(async (serveur) => {
+  await setDoc(doc(serveur.firestore(), "achats/alice"), { collections: { salamangre: { reel: true } } });
+  await setDoc(doc(serveur.firestore(), "achatsSansCompte/cs_1"), { raison: "paiement sans compte de joueur" });
+});
+await verifier("lire ses achats", true, getDoc(doc(alice, "achats/alice")));
+await verifier("lire les achats d'un autre", false, getDoc(doc(bob, "achats/alice")));
+await verifier("lire des achats sans compte", false, getDoc(doc(anonyme, "achats/alice")));
+await verifier("s'offrir une collection", false, setDoc(doc(alice, "achats/alice"), { collections: { "voute-celeste": { reel: true } } }));
+await verifier("se créer des achats", false, setDoc(doc(bob, "achats/bob"), { collections: { salamangre: { reel: true } } }));
+await verifier("effacer les achats d'un autre", false, deleteDoc(doc(bob, "achats/alice")));
+await verifier("effacer ses achats avec son compte", true, deleteDoc(doc(alice, "achats/alice")));
+await verifier("lire les paiements non rattachés", false, getDoc(doc(alice, "achatsSansCompte/cs_1")));
 
 await env.cleanup();
 console.log(echecs ? `\n${echecs} échec(s).` : "\nToutes les règles se comportent comme prévu.");

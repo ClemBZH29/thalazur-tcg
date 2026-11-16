@@ -84,7 +84,9 @@ src/
   lib/          stockage et migrations, synchro (nuage/), tirage, routeur, audio
   routes/       une page par adresse
   components/   cartes, ouverture, bibliothèque, fenêtres partagées
-  config/       paliers, économie, mentions légales
+  config/       paliers, économie, mentions légales, collections de la boutique
+worker/
+  boutique/     le serveur qui livre les collections payées (Cloudflare Worker)
 tests/          Vitest
 scripts/        roster, portraits, audits d'économie, purge des comptes
 docs/           conception, charte graphique, audits

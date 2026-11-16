@@ -1,0 +1,285 @@
+/** Le serveur de la boutique (worker/boutique) : signature, décision, écriture. */
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { signatureValide } from "../worker/boutique/src/stripe.js";
+import { lireAchat } from "../worker/boutique/src/achat.js";
+import { ecrire, oublierJeton, valeur } from "../worker/boutique/src/firestore.js";
+import serveur from "../worker/boutique/src/index.js";
+import { COLLECTIONS, boutiqueOuverte, estCollection } from "../src/config/boutique.js";
+
+const SECRET = "whsec_essai";
+const JOUEUR = "Kq3xJoueurDeTest0123456789ab";
+const texte = new TextEncoder();
+
+async function signer(corps, secret = SECRET, t = Math.floor(Date.now() / 1000)) {
+  const cle = await crypto.subtle.importKey("raw", texte.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const octets = new Uint8Array(await crypto.subtle.sign("HMAC", cle, texte.encode(`${t}.${corps}`)));
+  return `t=${t},v1=${[...octets].map((o) => o.toString(16).padStart(2, "0")).join("")}`;
+}
+
+const evenement = (objet = {}, champs = {}) => ({
+  id: "evt_1",
+  type: "checkout.session.completed",
+  livemode: true,
+  created: 1794830001,
+  data: {
+    object: {
+      id: "cs_live_a1B2",
+      payment_status: "paid",
+      client_reference_id: JOUEUR,
+      metadata: { collection: "chaines-infernales" },
+      payment_link: "plink_1",
+      amount_total: 299,
+      currency: "eur",
+      created: 1794830000,
+      consent: { terms_of_service: "accepted" },
+      ...objet,
+    },
+  },
+  ...champs,
+});
+
+/** Un compte de service de fantaisie, avec une vraie clé RSA pour signer l'assertion. */
+async function compteDeService() {
+  const paire = await crypto.subtle.generateKey(
+    { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+    true, ["sign", "verify"],
+  );
+  const der = new Uint8Array(await crypto.subtle.exportKey("pkcs8", paire.privateKey));
+  const lignes = btoa(String.fromCharCode(...der)).replace(/(.{64})/g, "$1\n");
+  return {
+    publique: paire.publicKey,
+    compte: {
+      project_id: "demo-thalazur",
+      client_email: "boutique-worker@demo-thalazur.iam.gserviceaccount.com",
+      private_key: `-----BEGIN PRIVATE KEY-----\n${lignes}\n-----END PRIVATE KEY-----\n`,
+    },
+  };
+}
+
+/** Remplace le réseau : note les appels, répond comme Google (ou en panne). */
+function fauxReseau({ firestore = 200 } = {}) {
+  const appels = [];
+  vi.stubGlobal("fetch", vi.fn(async (adresse, options = {}) => {
+    appels.push({ adresse: String(adresse), options });
+    if (String(adresse).startsWith("https://oauth2.googleapis.com/")) {
+      return new Response(JSON.stringify({ access_token: "jeton-essai", expires_in: 3600 }), { status: 200 });
+    }
+    return new Response("{}", { status: firestore });
+  }));
+  return appels;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  oublierJeton();
+});
+
+describe("catalogue des collections", () => {
+  test("les clés servent de métadonnée et de nom de champ : minuscules, chiffres, traits d'union", () => {
+    for (const cle of Object.keys(COLLECTIONS)) expect(cle).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+  });
+
+  test("une propriété héritée n'est pas une collection", () => {
+    expect(estCollection("chaines-infernales")).toBe(true);
+    expect(estCollection("constructor")).toBe(false);
+    expect(estCollection(undefined)).toBe(false);
+  });
+
+  test("une collection en vente a un prix, et la boutique n'ouvre qu'avec un lien", () => {
+    for (const { prix, lien } of Object.values(COLLECTIONS)) {
+      if (lien) {
+        expect(lien).toMatch(/^https:\/\/buy\.stripe\.com\//);
+        expect(Number.isInteger(prix) && prix > 0).toBe(true);
+      }
+    }
+    expect(boutiqueOuverte()).toBe(Object.values(COLLECTIONS).some((c) => c.lien));
+  });
+});
+
+describe("signature de Stripe", () => {
+  const corps = JSON.stringify(evenement());
+
+  test("un envoi signé avec le bon secret passe", async () => {
+    expect(await signatureValide(corps, await signer(corps), [SECRET])).toBe(true);
+  });
+
+  test("le second secret (test ou réel) vaut aussi, un secret absent ne compte pas", async () => {
+    expect(await signatureValide(corps, await signer(corps), [undefined, SECRET])).toBe(true);
+    expect(await signatureValide(corps, await signer(corps), [undefined, ""])).toBe(false);
+  });
+
+  test("un autre secret, un corps retouché ou un en-tête absent sont refusés", async () => {
+    expect(await signatureValide(corps, await signer(corps, "whsec_autre"), [SECRET])).toBe(false);
+    expect(await signatureValide(corps.replace("chaines-infernales", "salamangre"), await signer(corps), [SECRET])).toBe(false);
+    expect(await signatureValide(corps, null, [SECRET])).toBe(false);
+    expect(await signatureValide(corps, "t=abc,v1=00", [SECRET])).toBe(false);
+  });
+
+  test("un envoi vieux de plus de cinq minutes ne se rejoue pas", async () => {
+    const hier = Math.floor(Date.now() / 1000) - 301;
+    expect(await signatureValide(corps, await signer(corps, SECRET, hier), [SECRET])).toBe(false);
+  });
+});
+
+describe("décision", () => {
+  test("paiement confirmé, joueur et collection connus : on livre", () => {
+    const achat = lireAchat(evenement());
+    expect(achat).toMatchObject({ suite: "livrer", uid: JOUEUR, collection: "chaines-infernales" });
+    expect(achat.fiche).toEqual({
+      session: "cs_live_a1B2", lien: "plink_1", date: new Date(1794830000000),
+      montant: 299, devise: "eur", reel: true, cgv: true,
+    });
+  });
+
+  test("un moyen de paiement différé est livré à sa confirmation, pas avant", () => {
+    expect(lireAchat(evenement({ payment_status: "unpaid" })).suite).toBe("ignorer");
+    expect(lireAchat(evenement({}, { type: "checkout.session.async_payment_succeeded" })).suite).toBe("livrer");
+  });
+
+  test("les autres événements sont sans suite", () => {
+    expect(lireAchat(evenement({}, { type: "charge.refunded" })).suite).toBe("ignorer");
+    expect(lireAchat(null).suite).toBe("ignorer");
+  });
+
+  test("un paiement de test n'est livré qu'à un compte testeur", () => {
+    const essai = evenement({ id: "cs_test_1" }, { livemode: false });
+    expect(lireAchat(essai).suite).toBe("ignorer");
+    expect(lireAchat(essai, ["unAutre0123"]).suite).toBe("ignorer");
+    expect(lireAchat(essai, [JOUEUR])).toMatchObject({ suite: "livrer", fiche: { reel: false } });
+  });
+
+  test("un paiement réel sans compte ou sans collection connue est signalé, pas perdu", () => {
+    const sansCompte = lireAchat(evenement({ client_reference_id: null }));
+    expect(sansCompte).toMatchObject({ suite: "signaler", raison: "paiement sans compte de joueur" });
+    const cheminPiege = lireAchat(evenement({ client_reference_id: "../joueurs/alice" }));
+    expect(cheminPiege.suite).toBe("signaler");
+    const inconnue = lireAchat(evenement({ metadata: { collection: "constructor" } }));
+    expect(inconnue).toMatchObject({ suite: "signaler", raison: "collection inconnue" });
+    expect(lireAchat(evenement({ metadata: {} })).suite).toBe("signaler");
+  });
+
+  test("la case des conditions de vente non cochée se voit dans la fiche", () => {
+    expect(lireAchat(evenement({ consent: null })).fiche.cgv).toBe(false);
+  });
+});
+
+describe("écriture dans Firestore", () => {
+  test("les valeurs prennent le format typé de l'API", () => {
+    expect(valeur({ a: "x", n: 3, v: true, rien: null, d: new Date(0), m: { b: "y" } })).toEqual({
+      mapValue: { fields: {
+        a: { stringValue: "x" }, n: { integerValue: "3" }, v: { booleanValue: true }, rien: { nullValue: null },
+        d: { timestampValue: "1970-01-01T00:00:00.000Z" }, m: { mapValue: { fields: { b: { stringValue: "y" } } } },
+      } },
+    });
+  });
+
+  test("l'assertion est signée par la clé du compte, et le jeton sert deux fois", async () => {
+    const { compte, publique } = await compteDeService();
+    const appels = fauxReseau();
+    await ecrire(compte, "achats/abc", { maj: new Date(0) }, ["maj"]);
+    await ecrire(compte, "achats/abc", { maj: new Date(0) }, ["maj"]);
+
+    const jetons = appels.filter((a) => a.adresse.includes("oauth2"));
+    expect(jetons).toHaveLength(1);
+    const [enTete, charge, signature] = new URLSearchParams(jetons[0].options.body).get("assertion").split(".");
+    const octets = (b64) => Uint8Array.from(atob(b64.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+    expect(await crypto.subtle.verify("RSASSA-PKCS1-v1_5", publique, octets(signature), texte.encode(`${enTete}.${charge}`))).toBe(true);
+    expect(JSON.parse(new TextDecoder().decode(octets(charge)))).toMatchObject({
+      iss: compte.client_email, scope: "https://www.googleapis.com/auth/datastore",
+    });
+
+    const ecritures = appels.filter((a) => a.adresse.includes("firestore"));
+    expect(ecritures).toHaveLength(2);
+    expect(ecritures[0].options.headers.authorization).toBe("Bearer jeton-essai");
+  });
+
+  test("une écriture refusée lève une erreur", async () => {
+    const { compte } = await compteDeService();
+    fauxReseau({ firestore: 503 });
+    await expect(ecrire(compte, "achats/abc", { maj: new Date(0) })).rejects.toThrow(/503/);
+  });
+});
+
+describe("le serveur, de bout en bout", () => {
+  async function appeler(corps, { signature, env = {}, methode = "POST", chemin = "/stripe" } = {}) {
+    const { compte } = await compteDeService();
+    return serveur.fetch(
+      new Request(`https://boutique.exemple${chemin}`, {
+        method: methode,
+        headers: signature === null ? {} : { "stripe-signature": signature ?? (await signer(corps)) },
+        body: methode === "POST" ? corps : undefined,
+      }),
+      { STRIPE_WEBHOOK_SECRET: SECRET, FIREBASE_SERVICE_ACCOUNT: JSON.stringify(compte), TESTEURS: "", ...env },
+    );
+  }
+
+  test("un paiement réel est livré dans achats/{uid}, sans toucher aux autres collections", async () => {
+    const appels = fauxReseau();
+    const reponse = await appeler(JSON.stringify(evenement()));
+    expect(reponse.status).toBe(200);
+    expect(await reponse.text()).toBe("Livré");
+
+    const [ecriture] = appels.filter((a) => a.adresse.includes("firestore"));
+    expect(ecriture.options.method).toBe("PATCH");
+    expect(ecriture.adresse).toContain(`/projects/demo-thalazur/databases/(default)/documents/achats/${JOUEUR}?`);
+    expect(ecriture.adresse).toContain(`updateMask.fieldPaths=${encodeURIComponent("collections.`chaines-infernales`")}`);
+    expect(ecriture.adresse).toContain("updateMask.fieldPaths=maj");
+    const champs = JSON.parse(ecriture.options.body).fields;
+    expect(Object.keys(champs.collections.mapValue.fields)).toEqual(["chaines-infernales"]);
+    expect(champs.collections.mapValue.fields["chaines-infernales"].mapValue.fields).toMatchObject({
+      session: { stringValue: "cs_live_a1B2" }, montant: { integerValue: "299" },
+      reel: { booleanValue: true }, cgv: { booleanValue: true },
+    });
+  });
+
+  test("l'envoi rejoué par Stripe réécrit la même fiche : pas de double livraison", async () => {
+    const appels = fauxReseau();
+    const corps = JSON.stringify(evenement());
+    await appeler(corps);
+    await appeler(corps);
+    const fiches = appels.filter((a) => a.adresse.includes("firestore"))
+      .map((a) => JSON.parse(a.options.body).fields.collections);
+    expect(fiches).toHaveLength(2);
+    expect(fiches[1]).toEqual(fiches[0]);
+  });
+
+  test("signature fausse ou absente : 400, et rien n'est écrit", async () => {
+    const appels = fauxReseau();
+    const corps = JSON.stringify(evenement());
+    expect((await appeler(corps, { signature: await signer(corps, "whsec_autre") })).status).toBe(400);
+    expect((await appeler(corps, { signature: null })).status).toBe(400);
+    expect(appels).toHaveLength(0);
+  });
+
+  test("un paiement de test n'est livré qu'au testeur déclaré", async () => {
+    const appels = fauxReseau();
+    const corps = JSON.stringify(evenement({ id: "cs_test_1" }, { livemode: false }));
+    const signature = await signer(corps, "whsec_test");
+    const env = { STRIPE_WEBHOOK_SECRET_TEST: "whsec_test" };
+    expect(await (await appeler(corps, { signature, env })).text()).toMatch(/^Sans suite/);
+    expect(appels).toHaveLength(0);
+    expect(await (await appeler(corps, { signature, env: { ...env, TESTEURS: ` autre0123 , ${JOUEUR} ` } })).text()).toBe("Livré");
+  });
+
+  test("un paiement sans compte est noté à part, pour être traité à la main", async () => {
+    const appels = fauxReseau();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const reponse = await appeler(JSON.stringify(evenement({ client_reference_id: null })));
+    expect(await reponse.text()).toBe("Signalé");
+    const [ecriture] = appels.filter((a) => a.adresse.includes("firestore"));
+    expect(ecriture.adresse).toMatch(/\/documents\/achatsSansCompte\/cs_live_a1B2$/);
+    expect(JSON.parse(ecriture.options.body).fields.raison).toEqual({ stringValue: "paiement sans compte de joueur" });
+  });
+
+  test("écriture en panne : 500, pour que Stripe renvoie l'événement", async () => {
+    fauxReseau({ firestore: 503 });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await appeler(JSON.stringify(evenement()))).status).toBe(500);
+  });
+
+  test("toute autre adresse ou méthode est refusée", async () => {
+    fauxReseau();
+    expect((await appeler("", { chemin: "/" })).status).toBe(404);
+    expect((await appeler("", { methode: "GET" })).status).toBe(405);
+  });
+});
