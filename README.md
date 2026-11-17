@@ -88,7 +88,7 @@ src/
 worker/
   boutique/     le serveur qui livre les collections payées (Cloudflare Worker)
 tests/          Vitest
-scripts/        roster, portraits, audits d'économie, purge des comptes
+scripts/        roster, portraits, audits d'économie, purge des comptes, contrôle des liens de paiement
 docs/           conception, charte graphique, audits
 ```
 

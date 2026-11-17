@@ -4,7 +4,9 @@ Raisonnement de conception : ce que fait cette partie du site, et pourquoi elle 
 
 ## Ce qui est vendu
 
-Une **collection** réunit trois éléments décoratifs : un dos de carte, une bordure de classement et une typographie. Elle ne donne aucun avantage de jeu. Le catalogue tient dans `src/config/boutique.js` : la clé d'une collection (`salamangre`, `voute-celeste`, `chaines-infernales`) est aussi la métadonnée `collection` de son lien de paiement. Une collection sans lien n'est pas en vente, et le rayon ne s'affiche que s'il existe au moins un lien : la boutique s'ouvre en renseignant les liens, sans autre interrupteur.
+Une **collection** réunit trois éléments décoratifs : un dos de carte, une bordure de classement et une typographie. Elle ne donne aucun avantage de jeu. Le catalogue tient dans `src/config/boutique.js` : la clé d'une collection (`salamangre`, `voute-celeste`, `chaines-infernales`) est aussi la métadonnée `collection` de son lien de paiement. Chaque collection y porte son prix (en centimes), son lien de paiement réel (`lien`) et celui de l'environnement de test de Stripe (`lienTest`, servi en développement seulement).
+
+Le rayon ne s'affiche que si l'interrupteur `EN_VENTE` est vrai **et** qu'un lien réel existe. Les liens peuvent donc être créés, contrôlés et inscrits au catalogue bien avant l'ouverture : la boutique s'ouvre par une décision, pas parce qu'une adresse a été collée.
 
 Les conditions de vente sont dans `public/conditions-de-vente.html` (voir [comptes et confidentialité](comptes-et-confidentialite.md)).
 
@@ -20,7 +22,7 @@ Site (thalazur.io)                      Stripe                     worker/boutiq
 
 Quatre choix, et leurs raisons.
 
-- **Des liens de paiement, un par collection.** Le site ouvre `https://buy.stripe.com/…?client_reference_id=<UID Firebase>` et n'appelle jamais l'API de Stripe. Aucune clé de Stripe n'existe, ni sur le site ni sur le serveur : il n'y a rien à voler qui permette d'encaisser ou de rembourser.
+- **Des liens de paiement, un par collection.** Le site ouvre `https://buy.stripe.com/…?client_reference_id=<UID Firebase>` et n'appelle jamais l'API de Stripe. Aucune clé de Stripe n'est gardée, ni sur le site ni sur le serveur : il n'y a rien à voler qui permette d'encaisser ou de rembourser. Le seul usage d'une clé est ponctuel, au terminal, pour le script des liens (voir plus bas).
 - **Un webhook pour livrer.** Le retour du joueur sur le site ne prouve rien (il peut fermer l'onglet après avoir payé, ou forger l'adresse de retour). C'est Stripe qui prévient le serveur, par un envoi signé.
 - **L'achat vit hors de la sauvegarde.** La partie est écrite par le navigateur : n'importe qui peut s'y donner un dos. L'achat est dans `achats/{uid}`, que seul le serveur écrit. Il survit aux remises à zéro, suit le joueur sur ses appareils, et la bordure affichée au classement ne peut pas être usurpée.
 - **Un Cloudflare Worker**, comme pour la boîte à idées. Pas de formule Firebase payante, pas de serveur à maintenir, et le site reste statique : il ne charge aucun script de Stripe, la CSP ne bouge pas.
@@ -75,15 +77,33 @@ npm run boutique:journal                                   # suit les envois en 
 
 Dans Stripe, le webhook pointe sur `https://<adresse du serveur>/stripe` et n'écoute que les deux événements ci-dessus. Il en faut un en mode test et un en mode réel : chacun a son secret.
 
-Chaque lien de paiement doit porter : la métadonnée `collection`, la case des conditions de vente exigée, la quantité fixée à 1, et la redirection vers `https://thalazur.io/?achat={CHECKOUT_SESSION_ID}`.
+Chaque lien de paiement doit porter : la métadonnée `collection`, la case des conditions de vente exigée, la quantité fixée à 1, le prix du catalogue, et la redirection vers `https://thalazur.io/?achat={CHECKOUT_SESSION_ID}`. Il ne demande ni téléphone, ni adresse de livraison, ni code promotionnel, et ne calcule pas de taxe (franchise en base).
+
+## Le consentement, et le script des liens
+
+L'acheteur demande la livraison immédiate et reconnaît perdre son droit de rétractation (article L. 221-28, 13° du Code de la consommation) à deux reprises : par une case sur le site, avant le départ vers Stripe, puis par la case de la page de paiement. Les deux textes sont dans `CONSENTEMENT` (`src/config/boutique.js`), pour rester identiques à la lettre près ; celui de Stripe ajoute le lien vers les conditions de vente. L'acceptation de la seconde case est la trace gardée dans la fiche de l'achat (`cgv`).
+
+Par défaut, la case de Stripe affiche un texte générique. Le nôtre se pose par l'API (`custom_text.terms_of_service_acceptance`), et les liens se créent à la main, deux fois (test et réel) : `scripts/boutique-liens.mjs` relit donc les liens actifs, compare chaque réglage à ce qui est attendu, vérifie que chaque collection a un lien et un seul, que le catalogue du site pointe dessus, puis pose le texte.
+
+```
+npm run boutique:liens                      # contrôle, sans rien changer
+npm run boutique:liens -- --regler          # pose le texte de la case, en test
+npm run boutique:liens -- --regler --reel   # même chose sur les liens réels : configuration de production
+```
+
+Le script demande une clé de Stripe, saisie masquée, et ne l'écrit nulle part. En test, la clé secrète de l'environnement de test convient. En réel, créer une clé limitée au seul droit d'écriture sur les liens de paiement, et la supprimer après usage. Sans le drapeau `--reel`, une clé réelle ne peut que contrôler.
+
+Le premier achat de bout en bout a été joué dans l'environnement de test le 17/11/2026 : paiement par la carte de test, envoi signé accepté, fiche écrite dans `achats/{uid}` avec `reel` faux et `cgv` vrai.
 
 ## Ce qui reste à construire
 
 - Le rayon « Collections », l'écoute de `achats/{uid}` par le site, le choix du dos, de la bordure et de la typographie au profil, leur affichage au classement.
-- La case de demande de livraison immédiate et de renonciation, avant le départ vers Stripe, et le texte de la case de Stripe (script des liens).
+- La case de demande de livraison immédiate, avant le départ vers Stripe (son texte est prêt : `CONSENTEMENT.site`).
 - L'e-mail envoyé à la livraison, qui confirme l'achat et la renonciation, et le lien « Renoncer au contrat ici » avec son accusé de réception : les deux demandent un service d'envoi d'e-mails, à choisir.
 - Stripe dans la page Confidentialité, et le lien vers les conditions de vente au pied du site.
 
 ## Tests
 
-`tests/boutique-worker.test.js` : signature (bon secret, mauvais secret, corps retouché, envoi périmé), décision (chaque ligne du tableau, dont un UID en forme de chemin), écriture (format typé, assertion vérifiée avec la clé publique, jeton réutilisé), et le serveur de bout en bout avec un faux réseau (livraison, envoi rejoué, signature fausse, paiement de test, paiement sans compte, panne de Firestore).
+`tests/boutique-liens.test.js` : les deux textes de consentement (mêmes termes, lien vers la page publiée), la nature d'une clé, chaque écart qu'un lien peut présenter, et le bilan par collection (lien manquant, en double, sans collection, catalogue qui pointe ailleurs).
+
+`tests/boutique-worker.test.js` : le catalogue (prix, forme des liens, interrupteur), signature (bon secret, mauvais secret, corps retouché, envoi périmé), décision (chaque ligne du tableau, dont un UID en forme de chemin), écriture (format typé, assertion vérifiée avec la clé publique, jeton réutilisé), et le serveur de bout en bout avec un faux réseau (livraison, envoi rejoué, signature fausse, paiement de test, paiement sans compte, panne de Firestore).

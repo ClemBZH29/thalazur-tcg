@@ -4,7 +4,7 @@ import { signatureValide } from "../worker/boutique/src/stripe.js";
 import { lireAchat } from "../worker/boutique/src/achat.js";
 import { ecrire, oublierJeton, valeur } from "../worker/boutique/src/firestore.js";
 import serveur from "../worker/boutique/src/index.js";
-import { COLLECTIONS, boutiqueOuverte, estCollection } from "../src/config/boutique.js";
+import { COLLECTIONS, EN_VENTE, boutiqueOuverte, estCollection } from "../src/config/boutique.js";
 
 const SECRET = "whsec_essai";
 const JOUEUR = "Kq3xJoueurDeTest0123456789ab";
@@ -85,14 +85,17 @@ describe("catalogue des collections", () => {
     expect(estCollection(undefined)).toBe(false);
   });
 
-  test("une collection en vente a un prix, et la boutique n'ouvre qu'avec un lien", () => {
-    for (const { prix, lien } of Object.values(COLLECTIONS)) {
-      if (lien) {
-        expect(lien).toMatch(/^https:\/\/buy\.stripe\.com\//);
-        expect(Number.isInteger(prix) && prix > 0).toBe(true);
-      }
+  test("chaque collection a un prix, et ses liens sont bien ceux de Stripe", () => {
+    for (const { prix, lien, lienTest } of Object.values(COLLECTIONS)) {
+      expect(Number.isInteger(prix) && prix > 0).toBe(true);
+      if (lien) expect(lien).toMatch(/^https:\/\/buy\.stripe\.com\/(?!test_)[A-Za-z0-9]+$/);
+      if (lienTest) expect(lienTest).toMatch(/^https:\/\/buy\.stripe\.com\/test_[A-Za-z0-9]+$/);
     }
-    expect(boutiqueOuverte()).toBe(Object.values(COLLECTIONS).some((c) => c.lien));
+  });
+
+  test("la boutique n'ouvre que par l'interrupteur, et jamais sans lien réel", () => {
+    expect(boutiqueOuverte()).toBe(EN_VENTE && Object.values(COLLECTIONS).some((c) => c.lien));
+    if (EN_VENTE) for (const { lien } of Object.values(COLLECTIONS)) expect(lien).toBeTruthy();
   });
 });
 
