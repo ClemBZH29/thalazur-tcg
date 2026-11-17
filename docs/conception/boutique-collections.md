@@ -86,10 +86,12 @@ L'acheteur demande la livraison immédiate et reconnaît perdre son droit de ré
 Par défaut, la case de Stripe affiche un texte générique. Le nôtre se pose par l'API (`custom_text.terms_of_service_acceptance`), et les liens se créent à la main, deux fois (test et réel) : `scripts/boutique-liens.mjs` relit donc les liens actifs, compare chaque réglage à ce qui est attendu, vérifie que chaque collection a un lien et un seul, que le catalogue du site pointe dessus, puis pose le texte.
 
 ```
-npm run boutique:liens                      # contrôle, sans rien changer
-npm run boutique:liens -- --regler          # pose le texte de la case, en test
-npm run boutique:liens -- --regler --reel   # même chose sur les liens réels : configuration de production
+npm run boutique:liens                             # contrôle, sans rien changer
+node scripts/boutique-liens.mjs --regler           # pose le texte de la case, en test
+node scripts/boutique-liens.mjs --regler --reel    # même chose sur les liens réels : configuration de production
 ```
+
+Les options se passent par `node` : sous PowerShell, `npm run … -- --regler` perd son séparateur et l'option n'arrive pas jusqu'au script.
 
 Le script demande une clé de Stripe, saisie masquée, et ne l'écrit nulle part. En test, la clé secrète de l'environnement de test convient. En réel, créer une clé limitée au seul droit d'écriture sur les liens de paiement, et la supprimer après usage. Sans le drapeau `--reel`, une clé réelle ne peut que contrôler.
 

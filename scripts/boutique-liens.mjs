@@ -7,9 +7,12 @@
  * et pose le texte de la case des conditions de vente, qui se règle par l'API
  * (`custom_text.terms_of_service_acceptance`).
  *
- *   npm run boutique:liens                        contrôle, sans rien changer
- *   npm run boutique:liens -- --regler            pose le texte de la case, en test
- *   npm run boutique:liens -- --regler --reel     même chose sur les liens réels
+ *   npm run boutique:liens                             contrôle, sans rien changer
+ *   node scripts/boutique-liens.mjs --regler           pose le texte de la case, en test
+ *   node scripts/boutique-liens.mjs --regler --reel    même chose sur les liens réels
+ *
+ * (Les options se passent par `node` : sous PowerShell, `npm run … -- --regler`
+ * perd son séparateur et l'option n'arrive pas jusqu'au script.)
  *
  * Le script demande une clé de Stripe, saisie masquée, et ne la garde nulle
  * part : ni fichier, ni historique du terminal. En test, la clé secrète de
@@ -241,7 +244,7 @@ async function principal() {
   afficher(resultat);
   console.log(resultat.conforme ? "\nTout est conforme." : "\nIl reste des points à traiter (voir ci-dessus).");
   if (!resultat.conforme && !regler && controles.some((c) => c.controle.texteAPoser)) {
-    console.log("Pour poser le texte de la case : npm run boutique:liens -- --regler");
+    console.log("Pour poser le texte de la case : node scripts/boutique-liens.mjs --regler");
   }
   process.exitCode = resultat.conforme ? 0 : 1;
 }
