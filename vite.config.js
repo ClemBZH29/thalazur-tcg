@@ -96,6 +96,11 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
   const phase = process.env.VITE_SITE_ETAT;
   return {
+    /* Les tests tournent dans des processus séparés, un par fichier en cours.
+       Sans plafond, Vitest en lance autant que de cœurs : sur un poste chargé,
+       Windows refusait la mémoire et les processus tombaient (18/11/2026).
+       Quatre suffisent : la suite tient en une vingtaine de secondes. */
+    test: { maxWorkers: 4 },
     plugins: [
       react(),
       budgetPaquet(),
