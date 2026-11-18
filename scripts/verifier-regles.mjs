@@ -90,6 +90,10 @@ await verifier("porter la bordure d'une collection non achetée", false,
 await verifier("porter une typographie sans aucun achat", false,
   setDoc(doc(bob, "classement/bob"), ligne({ typo: "salamangre" })));
 await verifier("retirer sa bordure (null)", true, setDoc(doc(alice, "classement/alice"), ligne({ bordure: null })));
+await env.withSecurityRulesDisabled(async (serveur) => {
+  await setDoc(doc(serveur.firestore(), "achats/bob"), { collections: { salamangre: { reel: false } } });
+});
+await verifier("porter la bordure d'un achat de test", false, setDoc(doc(bob, "classement/bob"), ligne({ bordure: "salamangre" })));
 
 await env.cleanup();
 console.log(echecs ? `\n${echecs} échec(s).` : "\nToutes les règles se comportent comme prévu.");

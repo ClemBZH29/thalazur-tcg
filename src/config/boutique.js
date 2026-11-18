@@ -128,14 +128,19 @@ export function sessionRetour(recherche) {
  * Le document `achats/{uid}`, ramené à ce que le site en lit : pour chaque
  * collection connue et livrée, la session de son paiement et s'il était réel.
  * Dans l'ordre du catalogue, pour que deux lectures se comparent.
+ *
+ * Un achat de test (`reel` faux) n'existe que pour les versions d'essai
+ * (`test` vrai : développement et recette). Le site publié l'ignore : rien
+ * de ce qui se joue en essai ne s'y voit, pas même pour le testeur.
  */
-export function lireAchats(document) {
+export function lireAchats(document, { test = false } = {}) {
   const livrees = document?.collections;
   const achats = {};
   if (!livrees || typeof livrees !== "object") return achats;
   for (const cle of Object.keys(COLLECTIONS)) {
     const fiche = Object.hasOwn(livrees, cle) ? livrees[cle] : null;
     if (!fiche || typeof fiche !== "object") continue;
+    if (fiche.reel !== true && !test) continue;
     achats[cle] = { session: typeof fiche.session === "string" ? fiche.session : null, reel: fiche.reel === true };
   }
   return achats;

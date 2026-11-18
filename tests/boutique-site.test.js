@@ -58,7 +58,7 @@ describe("lecture de achats/{uid}", () => {
         salamangre: { session: "cs_test_a", reel: false },
         "voute-celeste": null,
       },
-    });
+    }, { test: true });
     expect(achats).toEqual({
       salamangre: { session: "cs_test_a", reel: false },
       "chaines-infernales": { session: "cs_live_b", reel: true },
@@ -66,11 +66,17 @@ describe("lecture de achats/{uid}", () => {
     expect(Object.keys(achats)).toEqual(["salamangre", "chaines-infernales"]);
   });
 
+  test("le site publié ignore les achats de test", () => {
+    const doc = { collections: { salamangre: { session: "cs_test_a", reel: false }, "voute-celeste": { session: "cs_live_b", reel: true } } };
+    expect(lireAchats(doc)).toEqual({ "voute-celeste": { session: "cs_live_b", reel: true } });
+    expect(Object.keys(lireAchats(doc, { test: true }))).toEqual(["salamangre", "voute-celeste"]);
+  });
+
   test("un document absent ou mal formé ne donne rien", () => {
     for (const doc of [null, undefined, {}, { collections: null }, { collections: "salamangre" }, { collections: [] }]) {
       expect(lireAchats(doc)).toEqual({});
     }
-    expect(lireAchats({ collections: { salamangre: "oui" } })).toEqual({});
+    expect(lireAchats({ collections: { salamangre: "oui" } }, { test: true })).toEqual({});
   });
 });
 
@@ -145,6 +151,7 @@ describe("souvenir des achats sur l'appareil", () => {
 
   test("deux lectures identiques se reconnaissent", () => {
     const a = lireAchats({ collections: { salamangre: { session: "s", reel: true } } });
+    expect(a).toEqual({ salamangre: { session: "s", reel: true } });
     const b = lireAchats({ collections: { salamangre: { session: "s", reel: true, date: 1 } } });
     expect(memesAchats(a, b)).toBe(true);
     expect(memesAchats(a, {})).toBe(false);
@@ -236,6 +243,7 @@ describe("bordure et typographie portées au classement", () => {
     expect(regles).toMatch(/'bordure', 'typo'\]/);
     expect(regles).toMatch(/ornementValide\(d, 'bordure', uid\) && ornementValide\(d, 'typo', uid\)/);
     expect(regles).toMatch(/d\[champ\] in get\(\/databases\/\$\(database\)\/documents\/achats\/\$\(uid\)\)\.data\.collections/);
+    expect(regles).toMatch(/\.data\.collections\[d\[champ\]\]\.reel == true/);
   });
 });
 

@@ -4,7 +4,8 @@ import { useCompte } from "../jeu/Compte.jsx";
 import { Lien } from "../lib/routeur.jsx";
 import LigneClassement from "./LigneClassement.jsx";
 import { primautes } from "./regles.js";
-import { pseudoValide } from "./classement.js";
+import { ornementsPortes, pseudoValide } from "./classement.js";
+import { PAIEMENT_DE_TEST } from "../jeu/achats.js";
 
 const nombre = (n) => Math.floor(n || 0).toLocaleString("fr-FR");
 const pourcent = (score) =>
@@ -34,7 +35,11 @@ export function trier(lignes, colonne) {
 
 export default function Classement() {
   const compte = useCompte();
-  const { etat, setEtat, succes } = useJeu();
+  const { etat, setEtat, succes, collections } = useJeu();
+  // En version d'essai, sa propre ligne montre la bordure et la typographie
+  // choisies, même venues d'un achat de test : sur cet écran seulement, rien
+  // n'en est publié.
+  const ornementsEssai = PAIEMENT_DE_TEST ? ornementsPortes(etat.profil, collections) : null;
   const { lireClassement, statut, utilisateur, sessionPrete } = compte;
   const [lignes, setLignes] = useState(null);
   const [erreur, setErreur] = useState(null);
@@ -121,7 +126,8 @@ export default function Classement() {
           {triees.map((l, i) => (
             <LigneClassement key={l.uid} l={l} rang={i + 1} colonnes={COLONNES} colonne={colonne}
               moi={l.uid === utilisateur.uid} badges={badges(l.uid)} catalogue={succes.catalogue}
-              bordure={l.bordure} typo={l.typo} />
+              bordure={ornementsEssai && l.uid === utilisateur.uid ? ornementsEssai.bordure : l.bordure}
+              typo={ornementsEssai && l.uid === utilisateur.uid ? ornementsEssai.typo : l.typo} />
           ))}
         </div>
       )}

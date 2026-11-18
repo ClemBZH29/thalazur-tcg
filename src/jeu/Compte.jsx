@@ -173,7 +173,7 @@ function expliquer(e) {
 }
 
 export function Compte({ children }) {
-  const { etat, setEtat, rechargerMine, succes, compteLu, lireCompteFait, attendreCompte, collections } = useJeu();
+  const { etat, setEtat, rechargerMine, succes, compteLu, lireCompteFait, attendreCompte, collectionsReelles: collections } = useJeu();
 
   // inactif : pas de Firebase dans ce build · invite : personne n'est connecté
   // ouverture : le SDK arrive ou la session se rétablit · connecte
@@ -208,8 +208,9 @@ export function Compte({ children }) {
   const succesRef = useRef(succes);
   useEffect(() => { succesRef.current = succes; }, [succes]);
   const publie = useRef(lireJSON(CLE_CLASSEMENT));
-  // Les collections achetées (achats/{uid}) : la bordure et la typographie
-  // publiées au classement doivent en faire partie.
+  // Les collections payées pour de vrai (achats/{uid}, `reel`) : la bordure
+  // et la typographie publiées au classement doivent en faire partie. Un
+  // achat de test ne part jamais vers les autres joueurs.
   const collectionsRef = useRef(collections);
   useEffect(() => { collectionsRef.current = collections; }, [collections]);
 

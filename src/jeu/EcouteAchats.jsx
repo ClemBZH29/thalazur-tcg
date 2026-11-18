@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useCompte } from "./Compte.jsx";
 import { useJeu } from "./Jeu.jsx";
-import { oublierAchats, retenirAchats } from "./achats.js";
+import { PAIEMENT_DE_TEST, oublierAchats, retenirAchats } from "./achats.js";
 import { lireAchats } from "../config/boutique.js";
 import { chargerFirebase } from "../lib/nuage/firebase.js";
 
@@ -33,7 +33,8 @@ export default function EcouteAchats() {
     chargerFirebase().then(({ F, db }) => {
       if (!vivant) return;
       fin = F.onSnapshot(F.doc(db, "achats", uid), (s) => {
-        const achats = lireAchats(s.exists() ? s.data() : null);
+        // Hors des versions d'essai, les achats de test sont ignorés.
+        const achats = lireAchats(s.exists() ? s.data() : null, { test: PAIEMENT_DE_TEST });
         retenirAchats(uid, achats);
         poserAchats(achats);
       }, () => { /* lecture refusée ou hors ligne : on garde ce qu'on sait */ });

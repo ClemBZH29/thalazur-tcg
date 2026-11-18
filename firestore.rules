@@ -81,12 +81,14 @@ service cloud.firestore {
 
     // La bordure et la typographie d'une collection de la boutique (1.1.2),
     // facultatives : portées seulement si la collection figure dans les
-    // achats du joueur, que seul le serveur de la boutique écrit.
+    // achats du joueur, que seul le serveur de la boutique écrit, et qu'elle a
+    // été payée pour de vrai : un achat de test ne se montre à personne.
     function ornementValide(d, champ, uid) {
       return !(champ in d) || d[champ] == null
         || (d[champ] is string && d[champ].size() <= 40
             && exists(/databases/$(database)/documents/achats/$(uid))
-            && d[champ] in get(/databases/$(database)/documents/achats/$(uid)).data.collections);
+            && d[champ] in get(/databases/$(database)/documents/achats/$(uid)).data.collections
+            && get(/databases/$(database)/documents/achats/$(uid)).data.collections[d[champ]].reel == true);
     }
 
     function ligneValide(uid) {

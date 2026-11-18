@@ -91,6 +91,9 @@ export function Jeu({ children }) {
   const [achats, setAchats] = useState(achatsRetenus);
   const poserAchats = useCallback((nouveaux) => setAchats((a) => (memesAchats(a, nouveaux) ? a : nouveaux)), []);
   const collections = useMemo(() => Object.keys(achats), [achats]);
+  // Les seules collections payées pour de vrai : ce qui part au classement,
+  // vu de tous, n'en vient jamais d'un achat de test.
+  const collectionsReelles = useMemo(() => Object.keys(achats).filter((c) => achats[c].reel), [achats]);
 
   // Le dos choisi au profil habille toutes les cartes retournées du site.
   // (`dosChoisi` rend un objet du catalogue : stable d'un rendu à l'autre.)
@@ -390,7 +393,7 @@ export function Jeu({ children }) {
     comptoirSauve: (etat.comptoir || {})[boosterId] || null, majComptoir,
     sfx, fichiers, setFichiers, nbImages, setNbImages,
     loupe, setLoupe, avis, setAvis,
-    achats, collections, poserAchats,
+    achats, collections, collectionsReelles, poserAchats,
   };
 
   return <Ctx.Provider value={valeur}>{children}</Ctx.Provider>;

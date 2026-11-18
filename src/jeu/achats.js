@@ -48,7 +48,7 @@ export function achatsRetenus() {
   const souvenir = lire(CLE);
   const suivi = lire(CLE_COMPTE)?.uid;
   if (!souvenir || !suivi || souvenir.uid !== suivi) return {};
-  return lireAchats({ collections: souvenir.collections });
+  return lireAchats({ collections: souvenir.collections }, { test: PAIEMENT_DE_TEST });
 }
 
 export function retenirAchats(uid, achats) {
