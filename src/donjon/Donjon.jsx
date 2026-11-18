@@ -561,7 +561,7 @@ export default function Donjon({ jeu }) {
     const lieu = cleSource ? collection.lieux.find((l) => `${l.ext}:${l.id}` === cleSource && !enExpedition?.(l)) : null;
     const source = lieu ? { c: lieu, niveau: niveauCarte(lieu), etoile: !!ficheDe(etat, lieu).etoiles?.source } : null;
     // L'apprentissage adoucit les adversaires partout, mais ne rogne le butin qu'au
-    // donjon du jour : l'infini se paie à l'entrée.
+    // donjon du jour : l'infini s'ouvre avec un ticket.
     const ap = mode === "infini" ? { ...apprenti, gain: 1 } : apprenti;
     const p = creerPartie({ equipe, source, graine, jour, pools, niveaux, fiches, apprenti: ap, mode, gainMode: M.gain, xpMode: M.xp });
     // L'identité de la descente : la graine ne suffit pas (celle du jour est la
@@ -1142,7 +1142,7 @@ export default function Donjon({ jeu }) {
       : !plus ? (tentativesRestantes > 0 ? "Pas assez de compagnons" : "Déjà tenté aujourd'hui")
       : n !== TAILLE_EQUIPE ? `${n} / ${TAILLE_EQUIPE}`
       : sourceManque ? { expedition: "Lieu en expédition", perdu: "Lieu indisponible", choisir: "Choisissez un lieu" }[sourceManque]
-      : mode === "infini" ? (entreeOfferte ? "Descendre · entrée offerte" : "Descendre · 1 ticket") : "Descendre";
+      : mode === "infini" ? (entreeOfferte ? "Descendre · entrée offerte" : `Descendre · 1 ticket sur ${ticketsInfini}`) : "Descendre";
     const premiere = !Object.keys(etat.xp || {}).length;
     return (
       <div className="dj dj-prep">
@@ -1164,7 +1164,13 @@ export default function Donjon({ jeu }) {
             title="Des étages sans fin, de plus en plus durs. Ni fuite ni remontée : l'équipe descend jusqu'à tomber et rapporte tout le sac. Un jour de repos ensuite ; expérience réduite.">
             <span className="dj-mode-tete"><b>{MODES.infini.nom}</b><span className="dj-mode-etat">{peutPayerInfini ? "" : "Il faut un ticket"}</span></span>
             <span className="dj-puces">
-              <Puce icone="etage">∞</Puce><Puce>{entreeOfferte ? "entrée offerte" : `${ticketsInfini} ticket${ticketsInfini > 1 ? "s" : ""}`}</Puce>
+              <Puce icone="etage">∞</Puce>{entreeOfferte ? <Puce>entrée offerte</Puce> : (
+                <span className={`dj-puce dj-puce-ticket${ticketsInfini ? " or" : ""}`}
+                  title="Un ticket par descente, à acheter à la boutique">
+                  <img src={`${import.meta.env.BASE_URL}boutique/ticket-donjon.webp`} alt="" />
+                  {ticketsInfini} ticket{ticketsInfini > 1 ? "s" : ""}
+                </span>
+              )}
               <Puce icone="tombe">sans retour</Puce><Puce icone="gardien">record {recordInfini}</Puce>
             </span>
           </button>
@@ -1172,6 +1178,12 @@ export default function Donjon({ jeu }) {
         {apprenti.avance < 1 && (
           <p className="dj-bandeau" title="Tant que la collection est jeune, les adversaires sont affaiblis et le butin réduit. Tout revient à la normale au fil des descentes jouées, victoires ou chutes. L'expérience est entière.">
             <b>Apprentissage</b> · adversaires {pourcent(apprenti.difficulte)} · butin {pourcent(apprenti.gain)} · encore {apprenti.restant} descente{apprenti.restant > 1 ? "s" : ""}
+          </p>
+        )}
+        {mode === "infini" && !entreeOfferte && !ticketsInfini && (
+          <p className="dj-bandeau dj-bandeau-ticket">
+            <b>Pas de ticket</b> · l'infini s'ouvre avec un ticket, 100 PO à la boutique, ou 900 PO les dix.{" "}
+            <Lien vers="/boutique" actif={false}>Acheter des tickets</Lien>
           </p>
         )}
         {avis && <p className="dj-bandeau" role="status">{avis}</p>}
@@ -1295,9 +1307,6 @@ export default function Donjon({ jeu }) {
               ) : impose && !impose.lieu ? <span className="dj-barre-source vide"><Icone nom="source" taille={16} /><small>sans source</small></span>
                 : collection.lieux.length > 0 && <span className="dj-barre-source vide"><Icone nom="source" taille={16} /><small>source à choisir</small></span>}
               <button className="btn dj-descendre" type="button" onClick={partir} disabled={n !== TAILLE_EQUIPE || !plus || sourceManque || !compoFaite}>{bouton}</button>
-              {mode === "infini" && !peutPayerInfini && (
-                <Lien vers="/boutique" className="btn quiet dj-ticket" actif={false}>Acheter un ticket</Lien>
-              )}
             </div>
           </>
         )}
@@ -1321,7 +1330,7 @@ export default function Donjon({ jeu }) {
             : "La brume se referme derrière vous."}</p>
           <p className="dj-fin-gain"><span className="dj-butin">+{fin.po} PO</span>
             {fin.perdu > 0 && <span className="dj-puce" title={`${fin.po} PO rapportées`}>{fin.perdu} PO perdues en bas</span>}
-            {fin.mode === "infini" && <span className="dj-puce">entrée {DONJON.modes.infini.entree} PO</span>}
+            {fin.mode === "infini" && <span className="dj-puce">1 ticket</span>}
             {fin.record && <span className="dj-puce or"><Icone nom="gardien" taille={13} /> record : {fin.stats.gardiens}</span>}
           </p>
           <div className="dj-chiffres-fin">
@@ -1776,7 +1785,7 @@ function Regles({ ouvert = false }) {
         <li><b>Gardien</b> : vaincu, il donne une relique, et le choix de remonter avec tout ou de descendre. On peut aussi remonter après n'importe quelle salle.</li>
         <li><b>Fuir</b> : deux cinquièmes du sac tombent, chacun est blessé, et le compagnon le plus mal en point reste derrière pour couvrir la retraite — il quitte l'expédition et reste au repos jusqu'au lendemain. On ne fuit pas un gardien, ni seul.</li>
         <li><b>Défaite</b> : il ne reste qu'un quart du sac, et les compagnons restent au repos un jour par étage atteint.</li>
-        <li><b>Donjon infini</b> : {DONJON.modes.infini.entree} PO l'entrée. On n'y fuit pas et on n'en remonte pas : l'équipe descend jusqu'à tomber, rapporte tout le sac, et reste au repos un jour.</li>
+        <li><b>Donjon infini</b> : un ticket l'entrée, acheté à la boutique ({DONJON.modes.infini.entree} PO, ou {DONJON.modes.infini.entree * 9} PO les dix). On n'y fuit pas et on n'en remonte pas : l'équipe descend jusqu'à tomber, rapporte tout le sac, et reste au repos un jour.</li>
         <li><b>Soins</b> : le repos avant chaque gardien rend 30 % des PV et relève les tombés ; les autres repos sont rares. Entre deux étages, seuls les tombés se relèvent.</li>
         <li><b>Fiches</b> : survolez ou touchez une carte en combat pour lire son rôle, sa capacité et son état.</li>
       </ul>
