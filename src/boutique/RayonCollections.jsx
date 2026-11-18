@@ -417,8 +417,8 @@ export default function RayonCollections() {
       </div>
       {PAIEMENT_DE_TEST && (
         <p className="avis">
-          Développement : ce rayon est caché sur le site tant que la vente n'est pas ouverte, et les
-          paiements passent ici par l'environnement de test de Stripe.
+          Version d'essai : ce rayon est caché sur le site tant que la vente n'est pas ouverte, et les
+          paiements passent ici par l'environnement de test de Stripe (carte 4242 4242 4242 4242).
         </p>
       )}
       <ul className="col-vitrine" role="list">

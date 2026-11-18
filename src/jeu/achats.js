@@ -18,13 +18,21 @@ import { CLE_COMPTE } from "../lib/nuage/firebase.js";
 const CLE = "brume-thalazur:achats";
 
 /**
- * Le rayon « Collections » se montre-t-il ? Quand la vente est ouverte, et en
- * développement, où il sert à la recette avec les liens de test.
+ * La recette de la boutique (`npm run recette:boutique`) : le site construit
+ * pour un canal de prévisualisation, avec le vrai compte Google et la vraie
+ * base, mais le rayon visible et les paiements de l'environnement de test de
+ * Stripe. Rien n'y est doté d'office, contrairement à l'aperçu des testeurs.
  */
-export const RAYON_COLLECTIONS = boutiqueOuverte() || import.meta.env.DEV;
+export const RECETTE_BOUTIQUE = import.meta.env?.MODE === "recette-boutique";
 
-/** En développement, l'achat passe par l'environnement de test de Stripe. */
-export const PAIEMENT_DE_TEST = import.meta.env.DEV;
+/**
+ * Le rayon « Collections » se montre-t-il ? Quand la vente est ouverte, et en
+ * développement ou en recette, où il sert à l'essai avec les liens de test.
+ */
+export const RAYON_COLLECTIONS = boutiqueOuverte() || import.meta.env.DEV || RECETTE_BOUTIQUE;
+
+/** En développement et en recette, l'achat passe par l'environnement de test de Stripe. */
+export const PAIEMENT_DE_TEST = import.meta.env.DEV || RECETTE_BOUTIQUE;
 
 const lire = (cle) => { try { return JSON.parse(localStorage.getItem(cle)); } catch { return null; } };
 
