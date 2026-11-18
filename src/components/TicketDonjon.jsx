@@ -10,7 +10,7 @@ import { Lien } from "../lib/routeur.jsx";
  * visuel est un ticket doré dessiné en SVG, traversé d'un reflet ; une image
  * peinte peut le remplacer (`IMAGE`), au même emplacement.
  */
-const IMAGE = null; // par exemple "boutique/ticket-donjon.webp", dans public/
+const IMAGE = "boutique/ticket-donjon.webp"; // null : le ticket dessiné en SVG
 
 /** Le ticket doré : bords échancrés, perforation, emblème de l'escalier sans fin. */
 function TicketDore() {
