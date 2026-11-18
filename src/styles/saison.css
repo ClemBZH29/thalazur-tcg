@@ -53,11 +53,10 @@
 .ssn-objet { display: flex; justify-content: center; color: var(--lamp); filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .6)); }
 .ssn-objet svg { width: clamp(18px, 32cqmin, 64px); height: clamp(18px, 32cqmin, 64px); }
 .ssn-objet.sachets svg + svg { margin-left: -12cqmin; }
-.ssn-objet.carte img, .ssn-objet.dos img {
+.ssn-objet.carte img {
   height: 58cqh; aspect-ratio: 5 / 7; object-fit: cover; border-radius: 4px;
   transform: rotate(-5deg); box-shadow: 0 6px 18px rgba(0, 0, 0, .7), 0 0 24px -6px var(--lamp);
 }
-.ssn-objet.dos img { height: 64cqh; transform: rotate(4deg); }
 .ssn-quoi-niche { font-size: clamp(11px, 11cqmin, 17px); line-height: 1.2; color: var(--ink); font-weight: 600; }
 @container (max-height: 80px) { .ssn-objet.carte img { height: 48cqh; } }
 
@@ -177,3 +176,14 @@
 .ssn-essai p { margin: 0 0 8px; }
 .ssn-essai b { color: var(--ink); }
 .ssn-essai-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* La carte promo dans sa niche : la face, comme elle entrera dans la
+   bibliothèque (le dos ne disait pas laquelle). */
+.ssn-face { display: block; height: 64cqh; aspect-ratio: 2 / 3; transform: rotate(-3deg); }
+.ssn-face > * { width: 100%; height: 100%; }
+/* Le dos gagné, dans la même boîte que la face d'une carte. Pas de classe
+   `dos` : celle du retournement des cartes (cards.css) le cachait. */
+.ssn-face.ssn-dos { transform: rotate(4deg); }
+.ssn-face.ssn-dos img { display: block; object-fit: cover; border-radius: 4px;
+  box-shadow: 0 6px 18px color-mix(in srgb, black 70%, transparent), 0 0 24px -6px var(--lamp); }
+@container (max-height: 80px) { .ssn-face { height: 48cqh; } }

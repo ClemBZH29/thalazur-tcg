@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import * as Son from "../son/index.js";
 import { useJeu } from "../jeu/Jeu.jsx";
 import { Lien } from "../lib/routeur.jsx";
 import Icone from "../components/Icone.jsx";
+import FaceCarte from "../components/FaceCarte.jsx";
 import { formatDuree } from "../lib/economie.js";
 import { DOS_PAR_ID } from "../config/dos.js";
 import { COSMETIQUES } from "../config/saisons.js";
@@ -53,16 +54,24 @@ function Image({ src, className }) {
 }
 
 /** Ce qu'il y a derrière la porte : la récompense, en image plutôt qu'en phrase. */
-function Niche({ r, cartes }) {
+function Niche({ r, cartes, promo }) {
+  const { cfgImage, fichiers } = useJeu();
+  const cfg = useMemo(() => ({ ...cfgImage, extension: promo }), [cfgImage, promo]);
   const dos = r.cosmetique && DOS_PAR_ID[COSMETIQUES[r.cosmetique]?.dos];
   return (
     <span className="ssn-tresor">
       {r.cosmetique ? (
-        <span className="ssn-objet dos">
-          {dos ? <Image src={`${BASE}${dos.fichier}`} /> : <Icone nom="succes" taille={34} />}
+        <span className="ssn-objet ensemble">
+          {dos
+            ? <span className="ssn-face ssn-dos"><Image src={`${BASE}${dos.fichier}`} /></span>
+            : <Icone nom="succes" taille={34} />}
         </span>
       ) : r.carte != null ? (
-        <span className="ssn-objet carte"><img src={urlDos()} alt="" draggable="false" /></span>
+        <span className="ssn-objet carte">
+          {cartes[r.carte]
+            ? <span className="ssn-face"><FaceCarte c={cartes[r.carte]} cfgImage={cfg} fichiers={fichiers} vignette /></span>
+            : <img src={urlDos()} alt="" draggable="false" />}
+        </span>
       ) : r.sachets ? (
         <span className="ssn-objet sachets">
           {Array.from({ length: Math.min(3, r.sachets) }, (_, i) => <Icone key={i} nom="boutique" taille={30} />)}
@@ -80,7 +89,7 @@ function Niche({ r, cartes }) {
  * qui pivote sur sa charnière gauche. Fermée, la porte ne montre que son
  * numéro : on ne sait pas ce qu'elle cache.
  */
-function Porte({ p, cartes, neuve, onOuvrir }) {
+function Porte({ p, cartes, promo, neuve, onOuvrir }) {
   const etat = p.ouverte ? "ouverte" : p.ouvrable ? "ouvrable" : p.avenir ? "avenir" : "manquee";
   const classe = `ssn-case ${etat}${marquante(p.recompense) ? " marquante" : ""}${p.aujourdhui ? " jour" : ""}${neuve ? " neuve" : ""}`;
   const face = (
@@ -94,7 +103,7 @@ function Porte({ p, cartes, neuve, onOuvrir }) {
   return (
     <div className={classe} style={{ gridArea: `p${p.k}` }}>
       <span className="ssn-niche" aria-hidden={!p.ouverte}>
-        {p.ouverte && <Niche r={p.recompense} cartes={cartes} />}
+        {p.ouverte && <Niche r={p.recompense} cartes={cartes} promo={promo} />}
       </span>
       {/* Toujours le même bouton, ouvrable ou non : un élément remplacé à
           l'ouverture ne pivoterait pas, il apparaîtrait déjà ouvert. */}
@@ -169,7 +178,7 @@ function EssaiSaison({ s, jour, saison }) {
   const ensemble = s.portes.some((r) => r.cosmetique);
   return (
     <section className="ssn-essai" aria-label="Version d'essai">
-      <p><b>Version d'essai</b> · jour simulé : {date(jour)}. Le calendrier d'essai n'est pas votre partie : ses récompenses ne sont pas versées. L'ensemble du Solstice se choisit au profil, comme s'il était gagné.</p>
+      <p><b>Version d'essai</b> · jour simulé : {date(jour)}. Le calendrier d'essai n'est pas votre partie : les cartes promo gagnées se voient dans la bibliothèque et au Donjon, sur cet appareil seulement ; PO et boosters ne sont pas versés. L'ensemble du Solstice se choisit au profil, comme s'il était gagné.</p>
       <div className="ssn-essai-actions">
         <button type="button" className="btn quiet sm" disabled={jour <= s.debut} onClick={() => aller(plusJours(jour, -1))}>Jour précédent</button>
         <button type="button" className="btn quiet sm" disabled={jour >= s.grace} onClick={() => aller(plusJours(jour, 1))}>Jour suivant</button>
@@ -246,7 +255,7 @@ export default function PageSaison() {
         <section className="ssn-calendrier" aria-label="Calendrier">
           <div className="ssn-grille" style={{ "--ssn-zones": zones(s.disposition.large), "--ssn-zones-etroit": zones(s.disposition.etroit) }}>
             {portes.map((p) => (
-              <Porte key={p.k} p={p} cartes={cartes} neuve={neuve === p.k} onOuvrir={ouvrir} />
+              <Porte key={p.k} p={p} cartes={cartes} promo={s.promo} neuve={neuve === p.k} onOuvrir={ouvrir} />
             ))}
           </div>
           {manquees > 0 && (

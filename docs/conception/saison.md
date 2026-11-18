@@ -185,11 +185,17 @@ src/routes/PageSaison.jsx) avance ou recule d'un jour, saute au premier ou au
 dernier jour, remet le calendrier à zéro et mène au profil.
 
 Rien de ce qui s'y joue ne rejoint la partie : la saison lit la partie (pour
-les défis) mais n'écrit que son calendrier, à part, dans
-`brume-thalazur:saison-essai` sur l'appareil (src/jeu/Jeu.jsx). Les
-récompenses (PO, boosters, cartes promo, ensemble) ne sont versées nulle
-part, et donc jamais synchronisées vers le compte ni visibles sur le site
-publié.
+les défis) mais n'écrit que dans un bac à sable, sur l'appareil
+(`brume-thalazur:saison-essai-2`, src/jeu/Jeu.jsx) : le calendrier et les
+cartes promo gagnées. Le site montre ces cartes par-dessus la partie
+(`parDessus` : bibliothèque, Donjon) sans jamais les y écrire. Les PO, les
+boosters et l'ensemble ne sont versés nulle part. Rien n'est donc
+synchronisé vers le compte ni visible sur le site publié.
+
+Dans la niche d'une porte ouverte, une carte promo se montre par sa face
+(`FaceCarte`), et le dos gagné par son image. Ce dernier ne s'affichait pas :
+la classe `dos` du retournement des cartes le cachait (corrigé le
+18/11/2026, classes `ssn-face ssn-dos`).
 
 Pour l'essayer, l'ensemble du Solstice (dos, bordure, typographie) est prêté
 au profil comme s'il était gagné (`dosEssais`, `ornements` du contexte de

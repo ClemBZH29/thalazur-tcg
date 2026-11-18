@@ -32,17 +32,28 @@ import { ornementsPossedes } from "../succes/classement.js";
 
 /**
  * La version d'essai (npm run recette:boutique) joue la saison dans un bac à
- * sable : le calendrier y vit à part (`brume-thalazur:saison-essai`, sur cet
- * appareil seulement) et ses récompenses ne sont versées nulle part. Rien de
- * ce qui s'y ouvre ne rejoint la partie, ni donc le compte et le site publié.
+ * sable, sur cet appareil seulement (`brume-thalazur:saison-essai-2`) : le
+ * calendrier, et les cartes promo gagnées, que le site montre par-dessus la
+ * partie (bibliothèque, Donjon) sans les y écrire. Les PO, les boosters et
+ * l'ensemble ne sont versés nulle part. Rien de ce qui s'y ouvre ne rejoint
+ * la partie, ni donc le compte et le site publié.
  */
-const CLE_SAISON_ESSAI = "brume-thalazur:saison-essai";
+const CLE_SAISON_ESSAI = "brume-thalazur:saison-essai-2";
+const PROMO = "saison";
+const BAC_VIDE = { saisons: {}, cartes: {} };
 const AUCUN = [];
 const ESSAIS = {
   dos: Object.values(COSMETIQUES).map((c) => c.dos).filter(Boolean),
   ornements: Object.values(COSMETIQUES).flatMap((c) => [c.bordure, c.typo]).filter(Boolean),
 };
-const lireSaisonEssai = () => { try { return JSON.parse(localStorage.getItem(CLE_SAISON_ESSAI)) || {}; } catch { return {}; } };
+const lireSaisonEssai = () => {
+  try { return { ...BAC_VIDE, ...(JSON.parse(localStorage.getItem(CLE_SAISON_ESSAI)) || {}) }; } catch { return BAC_VIDE; }
+};
+/** La partie vue à travers le bac à sable : ses cartes promo et son calendrier. */
+const parDessus = (e, bac) => ({
+  ...e, saisons: bac.saisons,
+  collections: { ...(e.collections || {}), [PROMO]: { ...(e.collections?.[PROMO] || {}), ...bac.cartes } },
+});
 const DEFAUT = BOOSTER_DEFAUT;
 
 
@@ -384,24 +395,28 @@ export function Jeu({ children }) {
   const donjon = useDonjon(etat, setEtat, test);
   const expeditions = useExpeditions(etat, setEtat, compteLu);
   const missions = useMissions(etat, setEtat, compteLu);
-  // En essai, la saison lit la partie mais n'écrit que son calendrier, à part.
-  const [saisonsEssai, setSaisonsEssai] = useState(() => (RECETTE_BOUTIQUE ? lireSaisonEssai() : null));
+  // En essai, la saison lit la partie mais n'écrit que dans le bac à sable.
+  const [bac, setBac] = useState(() => (RECETTE_BOUTIQUE ? lireSaisonEssai() : null));
   useEffect(() => {
     if (!RECETTE_BOUTIQUE) return;
-    try { localStorage.setItem(CLE_SAISON_ESSAI, JSON.stringify(saisonsEssai)); } catch { /* quota */ }
-  }, [saisonsEssai]);
-  const etatSaison = useMemo(() => (RECETTE_BOUTIQUE ? { ...etat, saisons: saisonsEssai } : etat), [etat, saisonsEssai]);
+    try { localStorage.setItem(CLE_SAISON_ESSAI, JSON.stringify(bac)); } catch { /* quota */ }
+  }, [bac]);
+  const etatSaison = useMemo(() => (RECETTE_BOUTIQUE ? parDessus(etat, bac) : etat), [etat, bac]);
   const setEtatSaison = useCallback((f) => {
     if (!RECETTE_BOUTIQUE) { setEtat(f); return; }
-    setSaisonsEssai((avant) => {
-      const e = typeof f === "function" ? f({ ...etatCourant.current, saisons: avant }) : f;
-      return e?.saisons ?? avant;
+    setBac((avant) => {
+      const e = typeof f === "function" ? f(parDessus(etatCourant.current, avant)) : f;
+      // Les cartes promo gagnées dans le bac, et elles seules (pas celles de la partie).
+      const promo = e?.collections?.[PROMO] || {};
+      const reelles = etatCourant.current.collections?.[PROMO] || {};
+      const cartes = Object.fromEntries(Object.entries(promo).filter(([id, x]) => x !== reelles[id]));
+      return { saisons: e?.saisons ?? avant.saisons, cartes };
     });
   }, [setEtat]);
   const saisonBrute = useSaison(etatSaison, setEtatSaison, compteLu);
   const saison = useMemo(() => (RECETTE_BOUTIQUE ? {
     ...saisonBrute,
-    essai: { reinitialiser: () => setSaisonsEssai({}) },
+    essai: { reinitialiser: () => setBac(BAC_VIDE) },
   } : saisonBrute), [saisonBrute]);
 
   /**
@@ -421,7 +436,8 @@ export function Jeu({ children }) {
   const achetable = peutAcheter(etat.bourse, gratuit);
 
   const valeur = {
-    etat, setEtat, stockageKo, versionMine, rechargerMine, compteLu, lireCompteFait, attendreCompte,
+    // En essai, les cartes promo du bac à sable se voient par-dessus la partie.
+    etat: RECETTE_BOUTIQUE ? etatSaison : etat, setEtat, stockageKo, versionMine, rechargerMine, compteLu, lireCompteFait, attendreCompte,
     boosterId, setBoosterId, booster,
     reglages, son, reglageSon, reventeAuto, musiqueSaison, taux, cfgImage, test, gratuit, majReglages,
     animations, sobreSysteme, mouvementReduit,
