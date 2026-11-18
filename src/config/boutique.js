@@ -21,9 +21,24 @@
 export const EN_VENTE = false;
 
 export const COLLECTIONS = {
-  salamangre: { nom: "Famille Salamangre", prix: 299, lien: null, lienTest: null },
-  "voute-celeste": { nom: "Voûte Céleste", prix: 299, lien: null, lienTest: null },
-  "chaines-infernales": { nom: "Chaînes Infernales", prix: 299, lien: null, lienTest: null },
+  salamangre: {
+    nom: "Famille Salamangre",
+    prix: 299,
+    lien: null,
+    lienTest: "https://buy.stripe.com/test_fZu8wPbhQ5wH59h8qh0Jq01",
+  },
+  "voute-celeste": {
+    nom: "Voûte Céleste",
+    prix: 299,
+    lien: null,
+    lienTest: "https://buy.stripe.com/test_aFa5kDdpY0cn8lt9ul0Jq00",
+  },
+  "chaines-infernales": {
+    nom: "Chaînes Infernales",
+    prix: 299,
+    lien: null,
+    lienTest: "https://buy.stripe.com/test_aFa00jadMf7hatB7md0Jq02",
+  },
 };
 
 /** Les conditions de vente, telles que la page de paiement les cite. */
