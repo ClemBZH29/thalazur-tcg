@@ -63,6 +63,7 @@ Le ratio indiqué est le **pire cas** parmi les quatre surfaces ci-dessus.
 | `--ink4` | `#88999e` | libellés, compteurs | 4.55 | 4.5 | conforme |
 | `--lamp` | `#e8a33d` | accent, prix, états actifs | 6.24 | 4.5 | conforme |
 | `--ember` | `#e5774b` | alerte | 4.53 | 4.5 | conforme |
+| `--brume` | `#8fb8d8` | ce qui se paie en euros (rayon des collections) ; jamais pour des PO | 6.42 | 4.5 | conforme |
 | `--edge-ui` | `#687a80` | bordure d'élément interactif | 3.00 | 3.0 | conforme |
 
 `--edge` et `--edge-hi` (1,6 et 2,3) sont réservés aux **séparations

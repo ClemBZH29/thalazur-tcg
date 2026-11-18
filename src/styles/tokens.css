@@ -24,6 +24,26 @@
      collections). Jamais la lampe, qui reste celle des pièces d'or. */
   --brume:   #8fb8d8;
 
+  /* Collections de la boutique — bordures et typographies du classement
+     (src/styles/bordures.css). Ces couleurs viennent des dos, pas de la
+     charte : c'est la marque d'un cosmétique, elle doit se voir. */
+  --sal-or:      #d4a64a;   /* Famille Salamangre : or, or pâle, verts profonds */
+  --sal-or-pale: #f1e2b8;
+  --sal-vert:    #0b241c;
+  --sal-vert2:   #123a2b;
+  --cel-glace:   #bfe1ff;   /* Voûte Céleste : bleu glace sur nuit */
+  --cel-bleu:    #6fa8e6;
+  --cel-nom:     #e6f2ff;
+  --cel-titre:   #8fc4f0;
+  --cel-nuit:    #04070f;
+  --cel-nuit2:   #070d1f;
+  --inf-fer:     #6b6f75;   /* Chaînes Infernales : fer, suie et braise */
+  --inf-braise:  #e25224;
+  --inf-flamme:  #e8641e;
+  --inf-nom:     #ffd9a0;
+  --inf-suie:    #1a0d0d;
+  --inf-suie2:   #1c0b09;
+
   /* Encre sur fond sombre */
   --ink:     #ece3d2;
   --ink2:    #b7b2a4;

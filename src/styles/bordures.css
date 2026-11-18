@@ -1,0 +1,95 @@
+/* ------------------------------------------------------------------
+   Bordures et typographies du classement : ce qu'une collection de la
+   boutique (ou un ensemble de saison) pose sur la ligne d'un joueur.
+
+   Une bordure, c'est un filet, quatre ornements de coin tirés du dos, et une
+   teinte qui monte sous les chiffres. Une typographie, c'est le pseudo et le
+   titre dans les lettres de la collection ; les chiffres gardent l'Archivo du
+   site. Les deux se portent séparément (classes `bord-…` et `typo-…`).
+
+   Les polices sont servies par le site, toutes sous licence SIL Open Font
+   License. Leurs fichiers ne se téléchargent que si une ligne les porte.
+   ------------------------------------------------------------------ */
+@import "@fontsource/cormorant-sc/700.css";
+@import "@fontsource/cormorant-garamond/500-italic.css";
+@import "@fontsource/cormorant-garamond/600-italic.css";
+@import "@fontsource/cinzel-decorative/700.css";
+@import "@fontsource/pirata-one/400.css";
+@import "@fontsource/metamorphous/400.css";
+
+/* La ligne réduite à trois colonnes (rang, joueur, un chiffre) : celle des
+   aperçus de la boutique. */
+.cl-ligne.mini { --cl-grille: 22px minmax(0, 1fr) auto; column-gap: 8px; min-height: 58px; }
+.cl-ligne.mini .cl-nb { font-weight: 600; color: var(--ink); }
+.cl-ligne.mini .joueur { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Les ornements de coin. L'image est posée par la ligne (LigneClassement.jsx). */
+.orn { position: absolute; z-index: 1; width: 20px; height: 20px; pointer-events: none;
+  background: center / contain no-repeat; }
+.orn.hg { top: var(--orn-marge); left: var(--orn-marge); }
+.orn.hd { top: var(--orn-marge); right: var(--orn-marge); }
+.orn.bg { bottom: var(--orn-marge); left: var(--orn-marge); }
+.orn.bd { bottom: var(--orn-marge); right: var(--orn-marge); }
+
+/* ── Famille Salamangre ──────────────────────────────────────────────
+   Double filet d'or (le bord, puis un filet intérieur), l'ornement floral du
+   dos retourné dans chaque coin, un vert profond qui monte vers la droite. */
+.cl-ligne.bord-salamangre, .cl-ligne.bord-salamangre.moi {
+  --orn-marge: 6px;
+  border: 1px solid var(--sal-or);
+  box-shadow: inset 0 0 0 3px var(--sal-vert), inset 0 0 0 4px color-mix(in srgb, var(--sal-or) 55%, transparent);
+  background: linear-gradient(90deg, var(--panel) 30%, var(--sal-vert2) 100%);
+  /* 30 px à gauche et non les 22 de la maquette : le rang passait sous l'ornement. */
+  padding-left: 30px; padding-right: 30px; }
+.bord-salamangre .orn { height: 21px; }
+.bord-salamangre .orn.hd { transform: scaleX(-1); }
+.bord-salamangre .orn.bg { transform: scaleY(-1); }
+.bord-salamangre .orn.bd { transform: scale(-1, -1); }
+.cl-ligne.typo-salamangre .joueur { font-family: "Cormorant SC", Georgia, serif; font-weight: 700; font-size: 19px;
+  letter-spacing: .02em; line-height: 1.05; color: var(--sal-or-pale); }
+.cl-ligne.typo-salamangre .joueur-titre { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600;
+  font-style: italic; font-size: 15px; color: var(--sal-or); }
+
+/* ── Voûte Céleste ───────────────────────────────────────────────────
+   Atlas céleste : double filet bleu glace qui luit à peine, les étoiles
+   cerclées du dos aux coins, une poussière d'étoiles sous les chiffres. */
+.cl-ligne.bord-voute-celeste, .cl-ligne.bord-voute-celeste.moi {
+  --orn-marge: 5px;
+  border: 1px solid color-mix(in srgb, var(--cel-glace) 85%, transparent);
+  box-shadow: inset 0 0 0 3px var(--cel-nuit), inset 0 0 0 4px color-mix(in srgb, var(--cel-glace) 35%, transparent),
+    0 0 12px color-mix(in srgb, var(--cel-bleu) 22%, transparent);
+  background:
+    radial-gradient(1px 1px at 52% 30%, white, transparent), radial-gradient(1px 1px at 63% 72%, var(--cel-glace), transparent),
+    radial-gradient(1.5px 1.5px at 71% 22%, white, transparent), radial-gradient(1px 1px at 78% 58%, var(--cel-glace), transparent),
+    radial-gradient(1px 1px at 86% 36%, white, transparent), radial-gradient(1.5px 1.5px at 92% 78%, var(--cel-nom), transparent),
+    radial-gradient(1px 1px at 58% 88%, var(--cel-glace), transparent), radial-gradient(1px 1px at 97% 14%, white, transparent),
+    linear-gradient(90deg, var(--panel) 25%, var(--cel-nuit2) 100%);
+  padding-left: 28px; padding-right: 36px; }
+.bord-voute-celeste .orn { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--cel-glace) 50%, transparent)); }
+.cl-ligne.typo-voute-celeste .joueur { font-family: "Cinzel Decorative", Georgia, serif; font-weight: 700; font-size: 17px;
+  letter-spacing: .03em; line-height: 1.1; color: var(--cel-nom);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--cel-bleu) 70%, transparent), 0 1px 3px black; }
+.cl-ligne.typo-voute-celeste .joueur-titre { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 500;
+  font-style: italic; font-size: 15px; color: var(--cel-titre); }
+
+/* ── Chaînes Infernales ──────────────────────────────────────────────
+   Fer sombre et braise : un filet de fer, un fil rouge braise à l'intérieur,
+   les anneaux de fer du dos aux coins, la fumée du dos sous les chiffres
+   (`.bord-fond`, dont l'image est posée par la ligne). */
+.cl-ligne.bord-chaines-infernales, .cl-ligne.bord-chaines-infernales.moi {
+  --orn-marge: 4px;
+  border: 1px solid var(--inf-fer);
+  box-shadow: inset 0 0 0 2px var(--inf-suie), inset 0 0 0 3px color-mix(in srgb, var(--inf-braise) 85%, transparent),
+    inset 0 0 18px color-mix(in srgb, var(--inf-braise) 18%, transparent);
+  background: linear-gradient(90deg, var(--panel) 25%, var(--inf-suie2) 100%);
+  padding-left: 30px; padding-right: 38px; }
+.bord-chaines-infernales .bord-fond { position: absolute; inset: 0; left: 35%; z-index: -1;
+  pointer-events: none; background: center / cover no-repeat; opacity: .22; mix-blend-mode: screen;
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 45%); mask-image: linear-gradient(90deg, transparent, black 45%); }
+.bord-chaines-infernales .orn { width: 21px; height: 21px;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--inf-braise) 45%, transparent)); }
+.cl-ligne.typo-chaines-infernales .joueur { font-family: "Pirata One", Georgia, serif; font-weight: 400; font-size: 22px;
+  letter-spacing: .02em; line-height: 1; color: var(--inf-nom);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--inf-flamme) 65%, transparent), 0 1px 3px black; }
+.cl-ligne.typo-chaines-infernales .joueur-titre { font-family: "Metamorphous", Georgia, serif; font-style: normal;
+  font-size: 12.5px; letter-spacing: .02em; color: var(--inf-flamme); }

@@ -1,0 +1,60 @@
+/* ------------------------------------------------------------------
+   La boutique à deux rayons (`.boutique-rayons`, posée par l'étagère quand
+   le rayon des collections se montre) : le sommaire en tête de page, et
+   l'étagère des boosters resserrée. Avec un seul rayon, rien d'ici ne
+   s'applique et la boutique reste celle d'app.css, sur un seul écran.
+   ------------------------------------------------------------------ */
+
+/* Le sommaire : deux puces, une par rayon. */
+.rayons { display: flex; gap: 8px; flex-wrap: wrap; }
+.rayon-puce { height: 36px; padding: 0 15px; border-radius: 100px; border: 1px solid var(--edge-ui);
+  background: transparent; color: var(--ink2); font: inherit; font-size: 13.5px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  transition: border-color .15s, color .15s, background .15s; }
+.rayon-puce:hover { border-color: var(--ink3); color: var(--ink); }
+.rayon-puce.actif { border-color: var(--lamp); color: var(--lamp);
+  background: color-mix(in srgb, var(--lamp) 8%, transparent); }
+.rayon-compte { color: var(--ink4); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* Une puce mène à son rayon sans le glisser sous le bandeau collant. */
+#rayon-boosters, #rayon-collections { scroll-margin-top: calc(var(--tete-h, 0px) + 14px); }
+
+/* L'étagère resserrée : le booster est le produit, il prend la case. */
+.boutique-rayons .etagere { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+.boutique-rayons .booster-carte { padding: 12px 12px 14px; gap: 12px; min-width: 0; }
+.boutique-rayons .vignette-booster { position: relative; aspect-ratio: 1 / 1.12; height: auto;
+  display: grid; place-items: center; overflow: hidden; }
+/* La lueur derrière un booster ouvrable, dans la teinte de son extension.
+   Discrète : elle détache le sachet, elle n'éclaire pas la case. */
+.boutique-rayons .vignette-booster::before { content: ""; position: absolute; inset: 14% 18%; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent, var(--brume)) 30%, transparent), transparent);
+  opacity: .7; transition: opacity .25s, transform .25s; }
+.boutique-rayons .booster-carte.verrou .vignette-booster::before { display: none; }
+.boutique-rayons .booster-carte:hover .vignette-booster::before { opacity: 1; transform: scale(1.08); }
+.boutique-rayons .vignette-booster img { position: absolute; inset: 0; margin: auto; height: 84%; width: auto;
+  max-width: 92%; object-fit: contain; transition: transform .25s ease; }
+.boutique-rayons .booster-carte:not(.verrou):hover .vignette-booster img { transform: translateY(-6px) rotate(-2deg) scale(1.03); }
+.booster-pied { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px; }
+.booster-pied > div { min-width: 0; }
+.booster-pied h3 { font-size: 19px; font-weight: 600; line-height: 1.2; }
+.booster-pied .ouverts { display: block; margin-top: 2px; font-size: 12.5px; color: var(--ink4);
+  font-variant-numeric: tabular-nums; }
+
+[data-mouvement="reduit"] .boutique-rayons .vignette-booster::before,
+[data-mouvement="reduit"] .boutique-rayons .vignette-booster img { transition: none; }
+[data-mouvement="reduit"] .boutique-rayons .booster-carte:hover .vignette-booster img { transform: none; }
+@media (hover: none) {
+  .boutique-rayons .booster-carte:hover .vignette-booster img { transform: none; }
+}
+
+/* Téléphone : deux boosters par ligne. La caisse reste sous l'étagère (avec
+   un seul rayon elle passe au-dessus : sous quatre vignettes empilées, on ne
+   la verrait jamais ; deux par ligne, elle se voit). */
+@media (max-width: 720px) {
+  .boutique-rayons .caisse { order: 0; margin: 20px 0 0; }
+  .rayon-puce { min-height: 44px; }
+  .boutique-rayons .etagere { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .boutique-rayons .booster-carte { padding: 8px 8px 10px; gap: 8px; }
+  .booster-pied { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .booster-pied h3 { font-size: 15px; }
+}

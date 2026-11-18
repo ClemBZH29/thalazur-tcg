@@ -1,12 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icone from "../components/Icone.jsx";
 import { COLLECTIONS, CONSENTEMENT, adresseAchat, prixAffiche } from "../config/boutique.js";
-import { DOS_PAR_ID, choisirDos, dosChoisi } from "../config/dos.js";
+import { DOS_PAR_ID, choisirDos, dosChoisi, dosDisponibles } from "../config/dos.js";
 import { LEGAL } from "../config/legal.js";
+import { BOOSTERS } from "../extensions/index.js";
 import { PAIEMENT_DE_TEST } from "../jeu/achats.js";
 import { useCompte } from "../jeu/Compte.jsx";
 import { useJeu } from "../jeu/Jeu.jsx";
+import { CLIP_BAS, CLIP_HAUT, LIGNE_COUPE } from "../lib/dechirure.js";
 import { Lien } from "../lib/routeur.jsx";
+import { COLONNES, trier } from "../succes/Classement.jsx";
+import LigneClassement from "../succes/LigneClassement.jsx";
+import { ligneClassement } from "../succes/classement.js";
 import "../styles/collections.css";
 
 /**
@@ -18,13 +23,29 @@ import "../styles/collections.css";
  * lien de paiement de Stripe avec son UID. La livraison vient du serveur, par
  * `achats/{uid}`, que `EcouteAchats.jsx` pose dans l'état du jeu.
  *
- * Chargé à la demande, et seulement quand le rayon se montre
- * (`RAYON_COLLECTIONS`) : il ne pèse rien dans le paquet d'entrée.
+ * L'apparence suit la maquette et les arbitrages du projet
+ * (claude/boutique-apparence.md). Chargé à la demande, et seulement quand le
+ * rayon se montre (`RAYON_COLLECTIONS`) : il ne pèse rien dans le paquet
+ * d'entrée.
  */
 const BASE = import.meta.env.BASE_URL;
 const CONDITIONS = `${BASE}conditions-de-vente.html`;
 const dosDe = (cle) => DOS_PAR_ID[COLLECTIONS[cle].dos];
 const imageDe = (cle) => `${BASE}${dosDe(cle).fichier}`;
+
+/** Les aperçus ne montrent que la renommée, la colonne qui trie par défaut
+ *  (et la seule que le classement garde au téléphone : celle marquée active). */
+const RENOMMEE = [COLONNES[0]];
+/** Le classement de la fenêtre d'essai : sept lignes, comme un écran de classement. */
+const FENETRE = 7;
+/**
+ * Un classement de figurants, pour qui n'est pas connecté ou quand le vrai ne
+ * se lit pas : l'aperçu doit montrer une ligne parmi d'autres. Des noms
+ * inventés, jamais ceux de joueurs.
+ */
+const FIGURANTS = [
+  ["Aldaron", 1365], ["Mirka la Grise", 1075], ["Tobben", 980], ["Ysolde", 905], ["Karn Vif-Argent", 845], ["Pernelle", 590],
+].map(([pseudo, renommee], i) => ({ uid: `figurant-${i}`, pseudo, titre: "", renommee }));
 
 /** Ce que contient toute collection, dans l'ordre où le joueur le verra. */
 const CONTENU = [
@@ -45,6 +66,47 @@ const CONTENU = [
   },
 ];
 
+const VUES = [
+  { id: "dos", nom: "Dos" },
+  { id: "ouverture", nom: "À l'ouverture" },
+  { id: "classement", nom: "Au classement" },
+];
+
+/**
+ * Le classement des aperçus : le vrai si le joueur est connecté, des figurants
+ * sinon, avec dans les deux cas la ligne du joueur telle que sa partie la
+ * donne aujourd'hui (qu'il ait choisi d'y figurer ou non : c'est un essai).
+ */
+function useClassementEssai() {
+  const { etat, succes } = useJeu();
+  const { statut, utilisateur, sessionPrete, lireClassement } = useCompte();
+  const uid = statut === "connecte" && sessionPrete ? utilisateur?.uid : null;
+  const [lu, setLu] = useState(null);
+
+  useEffect(() => {
+    if (!uid) return undefined;
+    let vivant = true;
+    lireClassement().then((lignes) => { if (vivant) setLu(lignes); }).catch(() => { /* les figurants feront l'affaire */ });
+    return () => { vivant = false; };
+  }, [uid, lireClassement]);
+
+  return useMemo(() => {
+    const mienne = ligneClassement(succes.catalogue, etat, succes.mine, succes.titres);
+    const moi = { ...mienne, uid: "moi", pseudo: mienne.pseudo || "Vous" };
+    const autres = (lu && lu.length ? lu : FIGURANTS).filter((l) => l.uid !== uid);
+    const lignes = trier([...autres, moi], "renommee");
+    return { lignes, moi, rang: lignes.indexOf(moi) + 1 };
+  }, [succes.catalogue, succes.mine, succes.titres, etat, lu, uid]);
+}
+
+/** La ligne du joueur, portant la bordure et la typographie d'une collection. */
+function MaLigne({ cle, classement, catalogue }) {
+  return (
+    <LigneClassement l={classement.moi} rang={classement.rang} colonnes={RENOMMEE} colonne="renommee"
+      catalogue={catalogue} bordure={cle} typo={cle} mini />
+  );
+}
+
 /** Le dos en grand, qui s'incline sous le pointeur avec un reflet qui suit. */
 function GrandDos({ cle }) {
   const cadre = useRef(null);
@@ -64,11 +126,93 @@ function GrandDos({ cle }) {
     s.removeProperty("--tx");
   };
   return (
-    <div className="col-grande" ref={cadre} onPointerMove={incliner} onPointerLeave={reposer} aria-hidden="true">
+    <div className="col-grande" ref={cadre} onPointerMove={incliner} onPointerLeave={reposer}>
       <div className="col-grande-in" style={{ background: dosDe(cle).fond }}>
         <img src={imageDe(cle)} alt="" draggable="false" />
         <span className="col-reflet" />
       </div>
+    </div>
+  );
+}
+
+/** Les éclats de papier de la déchirure : les mêmes que ceux du site (Sachet.jsx). */
+const ECLATS = Array.from({ length: 16 }, (_, i) => ({
+  x: 6 + ((i * 37) % 88), a: -70 + ((i * 53) % 140), d: 40 + ((i * 29) % 80), s: 2 + ((i * 17) % 5), dl: (i % 6) * 22,
+}));
+const SACHETS = BOOSTERS.filter((b) => b.sachet && b.statut !== "promo");
+
+/**
+ * L'ouverture d'un booster, rejouée avec le dos de la collection : la
+ * déchirure du site (mêmes découpes, mêmes classes, mêmes délais que
+ * Sachet.jsx et l'étape « sortie » d'Ouverture.jsx), puis cinq cartes qui
+ * montent de derrière le papier, face cachée. Seule différence : la déchirure
+ * part seule. `tour` change pour rejouer, avec une autre extension.
+ */
+function EssaiOuverture({ cle, tour }) {
+  const booster = useMemo(() => {
+    if (!SACHETS.length) return null;
+    return SACHETS[(Math.floor(Math.random() * SACHETS.length) + tour) % SACHETS.length];
+  }, [tour]);
+  const [dechire, setDechire] = useState(0);
+  const [ouvert, setOuvert] = useState(false);
+  const [sorties, setSorties] = useState(false);
+
+  useEffect(() => {
+    setDechire(0); setOuvert(false); setSorties(false);
+    let v = 0;
+    let pas = null;
+    let sortie = null;
+    const depart = setTimeout(() => {
+      pas = setInterval(() => {
+        v = Math.min(1, v + 0.085);
+        setDechire(v);
+        if (v < 1) return;
+        clearInterval(pas);
+        setOuvert(true);
+        sortie = setTimeout(() => setSorties(true), 640);
+      }, 26);
+    }, 700);
+    return () => { clearTimeout(depart); clearInterval(pas); clearTimeout(sortie); };
+  }, [tour, booster]);
+
+  if (!booster) return null;
+  return (
+    <div className="col-ouverture" style={{ "--sachet-r": booster.ratio }}>
+      <div className={`sachet${ouvert ? " ouvert" : ""}`} style={{ "--d": dechire, "--coupe": `${LIGNE_COUPE}%` }}>
+        <div className="sachet-bas">
+          <img src={booster.sachet} alt="" draggable="false" style={{ clipPath: CLIP_BAS, WebkitClipPath: CLIP_BAS }} />
+          <span className="interieur" />
+        </div>
+        <div className="sachet-haut">
+          <img src={booster.sachet} alt="" draggable="false" style={{ clipPath: CLIP_HAUT, WebkitClipPath: CLIP_HAUT }} />
+        </div>
+        <span className="guide-dechirure" />
+        {ouvert && (
+          <span className="eclats-papier">
+            {ECLATS.map((e, i) => (
+              <i key={i} style={{ "--x": `${e.x}%`, "--a": `${e.a}deg`, "--dd": `${e.d}px`, "--s": `${e.s}px`, "--dl": `${e.dl}ms` }} />
+            ))}
+          </span>
+        )}
+      </div>
+      {sorties && [0, 1, 2, 3, 4].map((i) => (
+        <img key={i} className="col-sortante" src={imageDe(cle)} alt="" draggable="false" style={{ "--i": i }} />
+      ))}
+    </div>
+  );
+}
+
+/** Le classement tel qu'il est, la ligne du joueur seule portant la collection. */
+function EssaiClassement({ cle, classement, catalogue }) {
+  const { lignes, moi, rang } = classement;
+  const debut = Math.max(0, Math.min(rang - 1 - Math.floor(FENETRE / 2), lignes.length - FENETRE));
+  return (
+    <div className="col-classement" role="table" aria-label="Aperçu du classement">
+      {lignes.slice(debut, debut + FENETRE).map((l, i) => (l === moi
+        ? <MaLigne key={l.uid} cle={cle} classement={classement} catalogue={catalogue} />
+        : <LigneClassement key={l.uid} l={{ ...l, carte: null }} rang={debut + i + 1} colonnes={RENOMMEE}
+            colonne="renommee" catalogue={catalogue} mini />
+      ))}
     </div>
   );
 }
@@ -83,8 +227,8 @@ function Montant({ cle }) {
 }
 
 /** La fenêtre d'une collection : l'essai à gauche, la fiche et l'achat à droite. */
-function Volet({ cle, onFermer }) {
-  const { etat, setEtat, achats, collections, poserAchats } = useJeu();
+function Volet({ cle, classement, onFermer }) {
+  const { etat, setEtat, achats, collections, poserAchats, succes } = useJeu();
   const compte = useCompte();
   const fiche = COLLECTIONS[cle];
   const dos = dosDe(cle);
@@ -93,6 +237,8 @@ function Volet({ cle, onFermer }) {
   const connecte = compte.statut === "connecte" && compte.utilisateur;
   const adresse = connecte ? adresseAchat(cle, compte.utilisateur.uid, { test: PAIEMENT_DE_TEST }) : null;
 
+  const [vue, setVue] = useState("dos");
+  const [tour, setTour] = useState(0);
   // La demande de livraison immédiate : décochée à chaque ouverture, jamais retenue.
   const [accord, setAccord] = useState(false);
   // En développement, le paiement de test s'ouvre dans un autre onglet.
@@ -101,8 +247,8 @@ function Volet({ cle, onFermer }) {
   const croix = useRef(null);
 
   // Échap ferme la fenêtre où que soit le clavier : un bouton qui disparaît
-  // (« Équiper le dos », « Payer » quand la livraison arrive) rend le focus à
-  // la page, hors de la fenêtre.
+  // (« L'équiper », « Payer » quand la livraison arrive) rend le focus à la
+  // page, hors de la fenêtre.
   useEffect(() => {
     const touche = (e) => { if (e.key === "Escape") onFermer(); };
     window.addEventListener("keydown", touche);
@@ -133,6 +279,9 @@ function Volet({ cle, onFermer }) {
       window.location.assign(adresse);
     }
   };
+  // Équiper, c'est porter la collection. Aujourd'hui son dos ; sa bordure et
+  // sa typographie suivront quand elles se choisiront au profil.
+  const equiper = () => setEtat((s) => choisirDos(s, dos.id));
 
   let etatAchat;
   if (possedee) {
@@ -140,9 +289,9 @@ function Volet({ cle, onFermer }) {
       <div className="col-etat">
         <p className="col-acquise">Dans votre collection</p>
         {equipe
-          ? <p className="col-pied"><Icone nom="coche" taille={14} /> Son dos habille vos cartes.</p>
-          : <button type="button" className="col-payer" onClick={() => setEtat((s) => choisirDos(s, dos.id))}>Équiper le dos</button>}
-        <Lien vers="/profil/dos" className="col-payer secondaire" actif={false}>Voir mes dos au profil</Lien>
+          ? <p className="col-pied"><Icone nom="coche" taille={14} /> Vous la portez.</p>
+          : <button type="button" className="col-payer" onClick={equiper}>L'équiper</button>}
+        <Lien vers="/profil/dos" className="col-payer secondaire" actif={false}>Choisir au profil</Lien>
       </div>
     );
   } else if (!connecte) {
@@ -197,8 +346,24 @@ function Volet({ cle, onFermer }) {
       onPointerDown={(e) => { if (e.target === e.currentTarget) onFermer(); }}>
       <div className="col-volet" role="dialog" aria-modal="true" aria-labelledby="col-nom" ref={fenetre}>
         <div className="col-essai">
-          <GrandDos cle={cle} />
-          <p className="col-pied">{dos.nom}</p>
+          {/* La scène est un décor : la fiche dit la même chose en mots. */}
+          <div className={`col-scene-essai vue-${vue}`} aria-hidden="true">
+            {vue === "dos" && <GrandDos cle={cle} />}
+            {vue === "ouverture" && <EssaiOuverture cle={cle} tour={tour} />}
+            {vue === "classement" && <EssaiClassement cle={cle} classement={classement} catalogue={succes.catalogue} />}
+          </div>
+          {/* Emplacement réservé : les puces ne bougent pas d'une vue à l'autre. */}
+          <div className="col-rejouer">
+            {vue === "ouverture" && (
+              <button type="button" className="col-puce" onClick={() => setTour((t) => t + 1)}>Ouvrir un autre booster</button>
+            )}
+          </div>
+          <div className="col-vues" role="group" aria-label="Voir la collection en situation">
+            {VUES.map((v) => (
+              <button key={v.id} type="button" className="col-puce" aria-pressed={vue === v.id}
+                onClick={() => setVue(v.id)}>{v.nom}</button>
+            ))}
+          </div>
         </div>
         <div className="col-fiche">
           <div className="col-fiche-haut">
@@ -231,10 +396,12 @@ function Volet({ cle, onFermer }) {
 }
 
 export default function RayonCollections() {
-  const { etat, collections } = useJeu();
+  const { etat, collections, succes } = useJeu();
   const [ouverte, setOuverte] = useState(null);
   const origine = useRef(null);
+  const classement = useClassementEssai();
   const porte = dosChoisi(etat, collections);
+  const possedes = dosDisponibles(etat, collections);
 
   const fermer = useCallback(() => {
     setOuverte(null);
@@ -243,7 +410,7 @@ export default function RayonCollections() {
   }, []);
 
   return (
-    <section className="col-rayon" aria-labelledby="col-titre">
+    <section className="col-rayon" id="rayon-collections" aria-labelledby="col-titre">
       <div className="section-titre">
         <h2 id="col-titre">Collections</h2>
         <p>Un dos de carte, une bordure et une typographie au classement. Paiement réel, en euros, aucun avantage de jeu.</p>
@@ -257,35 +424,54 @@ export default function RayonCollections() {
       <ul className="col-vitrine" role="list">
         {Object.entries(COLLECTIONS).map(([cle, fiche]) => {
           const possedee = collections.includes(cle);
-          const equipe = possedee && porte.id === fiche.dos;
+          const equipee = possedee && porte.id === fiche.dos;
           return (
             <li key={cle}>
-              <button type="button" className="col-article"
-                aria-label={`Collection ${fiche.nom}, ${possedee ? "dans votre collection" : prixAffiche(cle)}. Voir`}
-                onClick={(e) => { origine.current = e.currentTarget; setOuverte(cle); }}>
-                <span className="col-scene">
+              {/* L'article entier se clique : le bouton, posé sur le nom, s'étend à toute la case. */}
+              <article className="col-article">
+                {fiche.nouveau && !possedee && <span className="col-nouveau">Nouveau</span>}
+                <div className="col-scene">
                   <img src={imageDe(cle)} alt="" loading="lazy" draggable="false" />
-                </span>
-                <span className="col-nom">{fiche.nom}</span>
-                <span className="col-resume">{fiche.resume}</span>
-                <span className="col-puces" aria-hidden="true">
-                  <span>Dos</span><span>Bordure</span><span>Typographie</span>
-                </span>
-                <span className="col-prix">
+                </div>
+                {/* La ligne de classement telle que les autres la verront. */}
+                <div className="col-ligne" aria-hidden="true">
+                  <MaLigne cle={cle} classement={classement} catalogue={succes.catalogue} />
+                </div>
+                <h3 className="col-nom">
+                  <button type="button" className="col-ouvrir"
+                    aria-label={`Collection ${fiche.nom}, ${possedee ? "dans votre collection" : prixAffiche(cle)}. Essayer`}
+                    onClick={(e) => { origine.current = e.currentTarget; setOuverte(cle); }}>
+                    {fiche.nom}
+                  </button>
+                </h3>
+                <p className="col-resume">{fiche.resume}</p>
+                <p className="col-prix">
                   {possedee
-                    ? <><span className="col-possede">Possédée</span>{equipe && <span className="col-porte">Dos équipé</span>}</>
+                    ? <><span className="col-possede">Possédée</span>{equipee && <span className="col-porte">Équipée</span>}</>
                     : <span className="col-euro">{prixAffiche(cle)}</span>}
-                </span>
-              </button>
+                </p>
+              </article>
             </li>
           );
         })}
       </ul>
+
+      <div className="col-vos-dos">
+        <span className="col-vos-dos-etat">
+          <span className="col-pile" aria-hidden="true">
+            {possedes.map((d) => <img key={d.id} src={`${BASE}${d.fichier}`} alt="" loading="lazy" />)}
+          </span>
+          <span>
+            {possedes.length} dos dans votre collection, vous portez le {porte.nom}.
+          </span>
+        </span>
+        <Lien vers="/profil/dos" actif={false}>Choisir mon dos et ma bordure au profil</Lien>
+      </div>
       <p className="col-mention">
         Paiement sécurisé par Stripe. La collection est rattachée à votre compte Google et arrive dans
         la minute. <a href={CONDITIONS} target="_blank" rel="noopener">Conditions de vente</a>
       </p>
-      {ouverte && <Volet cle={ouverte} onFermer={fermer} />}
+      {ouverte && <Volet cle={ouverte} classement={classement} onFermer={fermer} />}
     </section>
   );
 }

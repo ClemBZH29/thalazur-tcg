@@ -5,6 +5,7 @@ import {
   COLLECTIONS, CONSENTEMENT, adresseAchat, lireAchats, prixAffiche, sessionRetour,
 } from "../src/config/boutique.js";
 import { DOS, DOS_DEFAUT, DOS_PAR_ID, choisirDos, dosChoisi, dosDisponibles } from "../src/config/dos.js";
+import { BORDURES, TYPOS, estBordure, estTypo } from "../src/config/bordures.js";
 import { achatsRetenus, memesAchats, oublierAchats, retenirAchats } from "../src/jeu/achats.js";
 import { CLE_COMPTE } from "../src/lib/nuage/firebase.js";
 
@@ -145,6 +146,49 @@ describe("souvenir des achats sur l'appareil", () => {
     const b = lireAchats({ collections: { salamangre: { session: "s", reel: true, date: 1 } } });
     expect(memesAchats(a, b)).toBe(true);
     expect(memesAchats(a, {})).toBe(false);
+  });
+});
+
+describe("bordures et typographies du classement", () => {
+  const css = lire("../src/styles/bordures.css");
+
+  test("chaque collection apporte une bordure et une typographie, sous sa clé", () => {
+    for (const cle of Object.keys(COLLECTIONS)) {
+      expect(estBordure(cle), cle).toBe(true);
+      expect(estTypo(cle), cle).toBe(true);
+      expect(css, cle).toContain(`.cl-ligne.bord-${cle}`);
+      expect(css, cle).toContain(`.cl-ligne.typo-${cle} .joueur`);
+      for (const image of [BORDURES[cle].coin, BORDURES[cle].fond].filter(Boolean)) {
+        expect(existsSync(new URL(`../public/${image}`, import.meta.url)), image).toBe(true);
+      }
+    }
+    expect(estBordure("constructor")).toBe(false);
+    expect(estTypo(undefined)).toBe(false);
+  });
+
+  test("les polices sont servies par le site, sous licence SIL Open Font License", () => {
+    const paquets = [...css.matchAll(/@import "(@fontsource\/[a-z-]+)\//g)].map((m) => m[1]);
+    expect(new Set(paquets).size).toBeGreaterThanOrEqual(5);
+    for (const paquet of new Set(paquets)) {
+      const fiche = JSON.parse(lire(`../node_modules/${paquet}/package.json`));
+      expect(fiche.license, paquet).toBe("OFL-1.1");
+      expect(JSON.parse(lire("../package.json")).dependencies[paquet], paquet).toBeTruthy();
+    }
+    // Aucune police ni image d'un autre domaine.
+    expect(css).not.toMatch(/https?:\/\//);
+    // Chaque police annoncée au catalogue est bien chargée par la feuille.
+    for (const [cle, typo] of Object.entries(TYPOS)) {
+      for (const police of typo.polices.split(", ")) {
+        expect(css, `${cle} : ${police}`).toContain(`"${police}"`);
+        expect(css, police).toContain(`@fontsource/${police.toLowerCase().replace(/ /g, "-")}/`);
+      }
+    }
+  });
+
+  test("les images d'une bordure sont posées par la ligne, pas par une variable lue dans la feuille", () => {
+    // Une adresse relative dans une variable se résout par rapport au fichier CSS : elle casserait une fois le site construit.
+    expect(css).not.toMatch(/url\(/);
+    expect(lire("../src/succes/LigneClassement.jsx")).toMatch(/backgroundImage: `url\(\$\{BASE\}/);
   });
 });
 

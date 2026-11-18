@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useJeu } from "../jeu/Jeu.jsx";
 import { useCompte } from "../jeu/Compte.jsx";
 import { Lien } from "../lib/routeur.jsx";
-import Artwork from "../components/Artwork.jsx";
-import { carteDuCatalogue, primautes } from "./regles.js";
+import LigneClassement from "./LigneClassement.jsx";
+import { primautes } from "./regles.js";
 import { pseudoValide } from "./classement.js";
 
 const nombre = (n) => Math.floor(n || 0).toLocaleString("fr-FR");
@@ -30,25 +30,6 @@ export function trier(lignes, colonne) {
   const c = COLONNES.find((x) => x.id === colonne) || COLONNES[0];
   return [...lignes].sort((a, b) => (c.val(b) - c.val(a)) || (b.renommee - a.renommee)
     || a.pseudo.localeCompare(b.pseudo, "fr"));
-}
-
-function Ligne({ l, rang, colonne, moi, badges, catalogue }) {
-  const fiche = l.carte ? carteDuCatalogue(catalogue, l.carte.ext, l.carte.id) : null;
-  return (
-    <div role="row" className={`cl-ligne${moi ? " moi" : ""}${rang === 1 ? " premier" : ""}${fiche ? " illustree" : ""}`}>
-      {fiche && <Artwork carte={fiche} ext={l.carte.ext} rainbow={l.carte.rainbow} className="cl-art"
-        cadre={typeof l.carte.x === "number" ? l.carte : null} />}
-      <span role="cell" className="cl-rang">{rang}</span>
-      <span role="cell" className="cl-joueur">
-        <span className="joueur">{l.pseudo}</span>
-        {l.titre && <span className="joueur-titre">{l.titre}</span>}
-        {badges.map((b) => <span key={b} className="joueur-primaute">★ {b}</span>)}
-      </span>
-      {COLONNES.map((c) => (
-        <span key={c.id} role="cell" className={`cl-nb${c.id === colonne ? " actif" : ""}`}>{c.txt(c.val(l))}</span>
-      ))}
-    </div>
-  );
 }
 
 export default function Classement() {
@@ -138,8 +119,8 @@ export default function Classement() {
             ))}
           </div>
           {triees.map((l, i) => (
-            <Ligne key={l.uid} l={l} rang={i + 1} colonne={colonne} moi={l.uid === utilisateur.uid}
-              badges={badges(l.uid)} catalogue={succes.catalogue} />
+            <LigneClassement key={l.uid} l={l} rang={i + 1} colonnes={COLONNES} colonne={colonne}
+              moi={l.uid === utilisateur.uid} badges={badges(l.uid)} catalogue={succes.catalogue} />
           ))}
         </div>
       )}

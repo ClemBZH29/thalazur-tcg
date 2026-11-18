@@ -105,15 +105,25 @@ Le premier achat de bout en bout a été joué dans l'environnement de test le 1
 
 **Le dos.** Chaque collection nomme son dos (`src/config/dos.js`, champ `collection`). Un tel dos ne se gagne pas : `dosDisponibles(etat, collections)` ne le propose qu'à qui possède la collection, même s'il est inscrit dans `dos.gagnes` de la sauvegarde. Le choix du dos, lui, reste dans la sauvegarde. Les trois images sont provisoires (400 × 600, tirées de la maquette) : à remplacer par les originaux en 1024 × 1536 avant l'ouverture.
 
-**Le rayon.** `src/boutique/RayonCollections.jsx`, sous l'étagère des boosters. Il se montre quand la vente est ouverte, et en développement (`RAYON_COLLECTIONS`, `src/jeu/achats.js`). Son code se charge à la demande ; dans le site publié, tant que `EN_VENTE` est faux, il n'est même pas dans les fichiers. Quand il se montre, la boutique ne tient plus sur un écran : elle défile et retrouve son pied de page.
+**Le rayon.** `src/boutique/RayonCollections.jsx`, sous l'étagère des boosters. Il se montre quand la vente est ouverte, et en développement (`RAYON_COLLECTIONS`, `src/jeu/achats.js`). Son code se charge à la demande ; dans le site publié, tant que `EN_VENTE` est faux, il n'est même pas dans les fichiers.
 
-Une fenêtre par collection : le dos en grand, ce que contient la collection, le prix, puis selon le cas :
+**L'apparence** suit la maquette (`maquette-boutique-dos.html`) et les arbitrages consignés dans le document de projet `claude/boutique-apparence.md`, qui fait référence. En résumé :
+
+- *La page à deux rayons* (`.boutique-rayons`, `src/styles/boutique-rayons.css`) : deux puces de sommaire en tête, qui mènent aux rayons (des boutons, pas des ancres : le fragment de l'adresse est la route). L'étagère des boosters se resserre : le sachet prend la case, une seule ligne dessous (nom, boosters ouverts, prix), plus de résumé, deux par ligne au téléphone, la caisse dessous. La page défile et retrouve son pied. Avec un seul rayon, rien de cela ne s'applique : le site publié garde sa boutique sur un écran.
+- *Un article* : le dos incliné, la ligne de classement du joueur portant la bordure et la typographie de la collection, le nom, une description (absente au téléphone), le prix ; « Possédée » et « Équipée » le remplacent après l'achat. Un champ `nouveau` au catalogue pose un badge. Sous la vitrine, le rappel des dos possédés et le lien vers le profil.
+- *La fenêtre* : à gauche un aperçu de hauteur fixe, à trois vues dont les puces ne bougent pas. « Dos » : la carte qui s'incline sous le pointeur. « À l'ouverture » : la déchirure du site rejouée (classes et découpes de `Sachet.jsx`, à largeur réduite), puis cinq cartes face cachée au dos de la collection. « Au classement » : sept lignes, celle du joueur seule portant la collection. À droite, la fiche et l'achat.
+
+Les lignes d'aperçu sont de vraies lignes du classement (`src/succes/LigneClassement.jsx`, le composant de la page Succès). Le classement montré est le vrai quand le joueur est connecté, des figurants aux noms inventés sinon ; la ligne du joueur est celle que sa partie donne aujourd'hui, qu'il figure au classement ou non.
+
+**Bordures et typographies.** `src/config/bordures.js` les nomme, `src/styles/bordures.css` les dessine (classes `bord-<clé>` et `typo-<clé>`, portées séparément), `public/bordures/` garde l'ornement de coin de chacune et la fumée des Chaînes Infernales. Leurs couleurs viennent des dos et sont des jetons (`--sal-…`, `--cel-…`, `--inf-…`). Les polices (Cormorant SC, Cormorant Garamond, Cinzel Decorative, Pirata One, Metamorphous) sont des paquets `@fontsource`, sous licence SIL Open Font License, servis par le site ; leurs fichiers ne se téléchargent que si une ligne les porte. Les images sont posées en style par la ligne, pas par une variable lue dans la feuille : une adresse relative s'y résoudrait par rapport au fichier CSS. Aujourd'hui, seuls les aperçus de la boutique les montrent : le vrai classement ne les affichera qu'une fois le choix au profil et la règle Firestore en place.
+
+La fiche, selon le joueur :
 
 | Joueur | Ce que montre la fenêtre |
 |---|---|
 | Non connecté | « Se connecter avec Google pour acheter » : sans UID, le paiement ne pourrait pas être livré |
 | Connecté | La case de demande de livraison immédiate (`CONSENTEMENT.site`), décochée à chaque ouverture, puis « Payer » : le bouton reste éteint tant qu'elle n'est pas cochée |
-| Possède la collection | « Équiper le dos », et le lien vers le profil |
+| Possède la collection | « L'équiper » (aujourd'hui : son dos), et le lien vers le profil |
 
 « Payer » ouvre le lien de paiement avec l'UID (`adresseAchat`). En production, dans le même onglet. En développement, le lien de test s'ouvre dans un autre onglet (le retour de Stripe mène au site publié, pas au poste de développement) et un bouton « Simuler la livraison » permet de voir les états sans payer.
 
@@ -121,14 +131,14 @@ Une fenêtre par collection : le dos en grand, ce que contient la collection, le
 
 ## Ce qui reste à construire
 
-- Le choix de la bordure et de la typographie au profil, leur affichage au classement (avec la règle Firestore qui les vérifie contre `achats/{uid}`), et les vues « à l'ouverture » et « au classement » de la fenêtre d'essai de la maquette.
+- Le choix de la bordure et de la typographie au profil, et leur affichage sur le vrai classement : un champ de la sauvegarde (avec sa fusion entre appareils), la ligne publiée, et la règle Firestore qui les vérifie contre `achats/{uid}`. « L'équiper » portera alors dos, bordure et typographie ensemble.
 - Les trois dos en haute définition.
 - L'e-mail envoyé à la livraison, qui confirme l'achat et la renonciation, et le lien « Renoncer au contrat ici » avec son accusé de réception : les deux demandent un service d'envoi d'e-mails, à choisir.
 - Stripe dans la page Confidentialité, et le lien vers les conditions de vente au pied du site.
 
 ## Tests
 
-`tests/boutique-site.test.js` : l'adresse d'achat (jamais sans UID valide), la lecture du retour de Stripe et du document des achats, le dos réservé à qui possède la collection, le souvenir de l'appareil, et trois gardes sur le code : le rayon se charge à la demande, la case n'est jamais précochée et le paiement ne part pas sans elle, aucune adresse de Stripe hors du catalogue.
+`tests/boutique-site.test.js` : les bordures (une par collection, images présentes, polices sous licence OFL et servies par le site), l'adresse d'achat (jamais sans UID valide), la lecture du retour de Stripe et du document des achats, le dos réservé à qui possède la collection, le souvenir de l'appareil, et trois gardes sur le code : le rayon se charge à la demande, la case n'est jamais précochée et le paiement ne part pas sans elle, aucune adresse de Stripe hors du catalogue.
 
 `tests/boutique-liens.test.js` : les deux textes de consentement (mêmes termes, lien vers la page publiée), la nature d'une clé, chaque écart qu'un lien peut présenter, et le bilan par collection (lien manquant, en double, sans collection, catalogue qui pointe ailleurs).
 
