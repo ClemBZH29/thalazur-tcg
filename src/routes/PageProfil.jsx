@@ -12,6 +12,11 @@ import { PSEUDO_MAX, nettoyerPseudo, pseudoValide } from "../succes/classement.j
 import ChoixCartePreferee from "../components/ChoixCartePreferee.jsx";
 import Icone from "../components/Icone.jsx";
 import { choisirDos, dosChoisi, dosDisponibles } from "../config/dos.js";
+import { COLLECTIONS } from "../config/boutique.js";
+import { BORDURES, TYPOS } from "../config/bordures.js";
+import { ligneClassement, ornementsPortes } from "../succes/classement.js";
+import { COLONNES } from "../succes/Classement.jsx";
+import LigneClassement from "../succes/LigneClassement.jsx";
 
 const ETAT_SYNC = {
   "a-jour": ["Partie à jour sur votre compte", "ok"],
@@ -24,7 +29,7 @@ const ETAT_SYNC = {
 /** Les onglets du profil, chacun à son adresse (#/profil/dos…). */
 const ONGLETS = [
   { id: "", nom: "Profil" },
-  { id: "dos", nom: "Dos de cartes" },
+  { id: "dos", nom: "Apparence" },
   { id: "preferences", nom: "Préférences" },
   { id: "compte", nom: "Compte et données" },
 ];
@@ -251,7 +256,53 @@ function OngletDos() {
           })}
         </ul>
       </div>
+      <OrnementsClassement />
     </section>
+  );
+}
+
+/**
+ * La bordure et la typographie portées au classement, chacune au choix parmi
+ * les collections achetées. L'aperçu est la ligne du joueur telle que les
+ * autres la verront. Rien ne s'affiche à qui n'a aucune collection.
+ */
+function OrnementsClassement() {
+  const { etat, setEtat, collections, succes } = useJeu();
+  if (!collections.length) return null;
+  const profil = etat.profil || {};
+  const { bordure, typo } = ornementsPortes(profil, collections);
+  const maLigne = { ...ligneClassement(succes.catalogue, etat, succes.mine, succes.titres), carte: null };
+  if (!maLigne.pseudo) maLigne.pseudo = "Vous";
+  const poser = (champ, cle) => setEtat((s) => ({ ...s, profil: { ...(s.profil || {}), [champ]: cle } }));
+
+  const groupe = (champ, titre, catalogue, actuel) => (
+    <div className="orn-choix" role="group" aria-label={titre}>
+      <span className="champ-titre">{titre}</span>
+      <div className="orn-puces">
+        <button type="button" className="orn-puce" aria-pressed={!actuel} onClick={() => poser(champ, null)}>Aucune</button>
+        {collections.map((cle) => (
+          <button key={cle} type="button" className="orn-puce" aria-pressed={actuel === cle}
+            title={catalogue[cle].nom} onClick={() => poser(champ, cle)}>{COLLECTIONS[cle].nom}</button>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="bloc">
+      <h3>Au classement</h3>
+      <p className="muted">
+        La bordure encadre votre ligne, la typographie écrit votre pseudo et votre titre. Elles viennent
+        de vos collections et se choisissent séparément.
+        {!profil.classement && " Vous ne figurez pas au classement : les autres joueurs ne les verront pas."}
+      </p>
+      <div className="orn-apercu" aria-hidden="true">
+        <LigneClassement l={maLigne} rang={1} colonnes={[COLONNES[0]]} colonne="renommee"
+          catalogue={succes.catalogue} bordure={bordure} typo={typo} mini />
+      </div>
+      {groupe("bordure", "Bordure", BORDURES, bordure)}
+      {groupe("typo", "Typographie", TYPOS, typo)}
+    </div>
   );
 }
 

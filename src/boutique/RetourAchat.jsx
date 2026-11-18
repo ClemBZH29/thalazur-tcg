@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { COLLECTIONS } from "../config/boutique.js";
-import { choisirDos } from "../config/dos.js";
+import { COLLECTIONS, equiperCollection } from "../config/boutique.js";
 import { LEGAL } from "../config/legal.js";
 import { useCompte } from "../jeu/Compte.jsx";
 import { useJeu } from "../jeu/Jeu.jsx";
@@ -58,8 +57,8 @@ export default function RetourAchat({ session, onFermer }) {
         </p>
         <div className="actions gauche">
           <button type="button" className="btn" ref={bouton}
-            onClick={() => { setEtat((s) => choisirDos(s, fiche.dos)); onFermer(); }}>
-            Équiper le dos
+            onClick={() => { setEtat((s) => equiperCollection(s, livree)); onFermer(); }}>
+            L'équiper maintenant
           </button>
           <button type="button" className="btn quiet" onClick={onFermer}>Plus tard</button>
         </div>

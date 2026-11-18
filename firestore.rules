@@ -79,12 +79,23 @@ service cloud.firestore {
             && (!('z' in d.carte) || (entierBorne(d.carte.z, 300) && d.carte.z >= 100)));
     }
 
-    function ligneValide() {
+    // La bordure et la typographie d'une collection de la boutique (1.1.2),
+    // facultatives : portées seulement si la collection figure dans les
+    // achats du joueur, que seul le serveur de la boutique écrit.
+    function ornementValide(d, champ, uid) {
+      return !(champ in d) || d[champ] == null
+        || (d[champ] is string && d[champ].size() <= 40
+            && exists(/databases/$(database)/documents/achats/$(uid))
+            && d[champ] in get(/databases/$(database)/documents/achats/$(uid)).data.collections);
+    }
+
+    function ligneValide(uid) {
       let d = request.resource.data;
       let champs = ['pseudo', 'titre', 'score', 'extensions', 'boosters', 'strate',
                     'succes', 'premiers', 'maj', 'expire'];
-      let nouveaux = ['renommee', 'eclats', 'ventes', 'heures', 'etage', 'carte'];
+      let nouveaux = ['renommee', 'eclats', 'ventes', 'heures', 'etage', 'carte', 'bordure', 'typo'];
       return d.keys().hasOnly(champs.concat(nouveaux)) && d.keys().hasAll(champs)
+        && ornementValide(d, 'bordure', uid) && ornementValide(d, 'typo', uid)
         && optionnelBorne(d, 'renommee', 1000000)
         && optionnelBorne(d, 'eclats', 100000000)
         && optionnelBorne(d, 'ventes', 10000000)
@@ -105,7 +116,7 @@ service cloud.firestore {
 
     match /classement/{uid} {
       allow read: if request.auth != null;
-      allow create, update: if proprietaire(uid) && ligneValide();
+      allow create, update: if proprietaire(uid) && ligneValide(uid);
       allow delete: if proprietaire(uid);
     }
 

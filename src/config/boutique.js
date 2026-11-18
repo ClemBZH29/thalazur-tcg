@@ -75,6 +75,20 @@ export const CONSENTEMENT = {
   stripe: `J'accepte les [conditions de vente](${CONDITIONS}). ${DEMANDE}`,
 };
 
+/**
+ * Équiper une collection : son dos, sa bordure et sa typographie ensemble
+ * (chacun se change ensuite séparément au profil). Le dos est choisi dans
+ * `dos`, la bordure et la typographie dans `profil`, comme le titre.
+ */
+export function equiperCollection(etat, cle) {
+  if (!estCollection(cle)) return etat;
+  return {
+    ...etat,
+    dos: { ...(etat?.dos || {}), gagnes: Array.isArray(etat?.dos?.gagnes) ? etat.dos.gagnes : [], choisi: COLLECTIONS[cle].dos },
+    profil: { ...(etat?.profil || {}), bordure: cle, typo: cle },
+  };
+}
+
 /** Vrai si la clé désigne une collection (et pas une propriété héritée). */
 export const estCollection = (cle) => typeof cle === "string" && Object.hasOwn(COLLECTIONS, cle);
 

@@ -120,7 +120,8 @@ export default function Classement() {
           </div>
           {triees.map((l, i) => (
             <LigneClassement key={l.uid} l={l} rang={i + 1} colonnes={COLONNES} colonne={colonne}
-              moi={l.uid === utilisateur.uid} badges={badges(l.uid)} catalogue={succes.catalogue} />
+              moi={l.uid === utilisateur.uid} badges={badges(l.uid)} catalogue={succes.catalogue}
+              bordure={l.bordure} typo={l.typo} />
           ))}
         </div>
       )}

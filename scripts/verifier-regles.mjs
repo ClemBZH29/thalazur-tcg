@@ -79,6 +79,18 @@ await verifier("effacer les achats d'un autre", false, deleteDoc(doc(bob, "achat
 await verifier("effacer ses achats avec son compte", true, deleteDoc(doc(alice, "achats/alice")));
 await verifier("lire les paiements non rattachés", false, getDoc(doc(alice, "achatsSansCompte/cs_1")));
 
+// Bordure et typographie au classement : seulement d'une collection achetée.
+await env.withSecurityRulesDisabled(async (serveur) => {
+  await setDoc(doc(serveur.firestore(), "achats/alice"), { collections: { salamangre: { reel: true } } });
+});
+await verifier("porter la bordure d'une collection achetée", true,
+  setDoc(doc(alice, "classement/alice"), ligne({ bordure: "salamangre", typo: "salamangre" })));
+await verifier("porter la bordure d'une collection non achetée", false,
+  setDoc(doc(alice, "classement/alice"), ligne({ bordure: "chaines-infernales" })));
+await verifier("porter une typographie sans aucun achat", false,
+  setDoc(doc(bob, "classement/bob"), ligne({ typo: "salamangre" })));
+await verifier("retirer sa bordure (null)", true, setDoc(doc(alice, "classement/alice"), ligne({ bordure: null })));
+
 await env.cleanup();
 console.log(echecs ? `\n${echecs} échec(s).` : "\nToutes les règles se comportent comme prévu.");
 process.exit(echecs ? 1 : 0);

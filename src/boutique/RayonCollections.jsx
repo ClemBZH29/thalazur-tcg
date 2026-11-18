@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icone from "../components/Icone.jsx";
-import { COLLECTIONS, CONSENTEMENT, adresseAchat, prixAffiche } from "../config/boutique.js";
-import { DOS_PAR_ID, choisirDos, dosChoisi, dosDisponibles } from "../config/dos.js";
+import { COLLECTIONS, CONSENTEMENT, adresseAchat, equiperCollection, prixAffiche } from "../config/boutique.js";
+import { DOS_PAR_ID, dosChoisi, dosDisponibles } from "../config/dos.js";
 import { LEGAL } from "../config/legal.js";
 import { BOOSTERS } from "../extensions/index.js";
 import { PAIEMENT_A_COTE, PAIEMENT_DE_TEST, oublierAchats } from "../jeu/achats.js";
@@ -234,7 +234,8 @@ function Volet({ cle, classement, onFermer }) {
   const fiche = COLLECTIONS[cle];
   const dos = dosDe(cle);
   const possedee = collections.includes(cle);
-  const equipe = possedee && dosChoisi(etat, collections).id === dos.id;
+  const profil = etat.profil || {};
+  const equipe = possedee && dosChoisi(etat, collections).id === dos.id && profil.bordure === cle && profil.typo === cle;
   const connecte = compte.statut === "connecte" && compte.utilisateur;
   const adresse = connecte ? adresseAchat(cle, compte.utilisateur.uid, { test: PAIEMENT_DE_TEST }) : null;
 
@@ -280,9 +281,8 @@ function Volet({ cle, classement, onFermer }) {
       window.location.assign(adresse);
     }
   };
-  // Équiper, c'est porter la collection. Aujourd'hui son dos ; sa bordure et
-  // sa typographie suivront quand elles se choisiront au profil.
-  const equiper = () => setEtat((s) => choisirDos(s, dos.id));
+  // Équiper, c'est porter la collection entière : dos, bordure et typographie.
+  const equiper = () => setEtat((s) => equiperCollection(s, cle));
 
   let etatAchat;
   if (possedee) {
@@ -475,7 +475,7 @@ export default function RayonCollections() {
       <ul className="col-vitrine" role="list">
         {Object.entries(COLLECTIONS).map(([cle, fiche]) => {
           const possedee = collections.includes(cle);
-          const equipee = possedee && porte.id === fiche.dos;
+          const equipee = possedee && (porte.id === fiche.dos || etat.profil?.bordure === cle);
           return (
             <li key={cle}>
               {/* L'article entier se clique : le bouton, posé sur le nom, s'étend à toute la case. */}

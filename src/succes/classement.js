@@ -8,6 +8,7 @@
  */
 import { resumeClassement } from "./regles.js";
 import { cadrageValide } from "../lib/cadrage.js";
+import { estBordure, estTypo } from "../config/bordures.js";
 
 export const PSEUDO_MIN = 2;
 export const PSEUDO_MAX = 24;
@@ -25,11 +26,32 @@ export function nettoyerPseudo(v) {
 
 export const pseudoValide = (v) => nettoyerPseudo(v).length >= PSEUDO_MIN;
 
-/** Le document `classement/{uid}`, sans ses deux horodatages serveur. */
-export function ligneClassement(catalogue, etat, mine, titres) {
+/**
+ * La bordure et la typographie portées : celles choisies au profil, si le
+ * joueur possède la collection (`collections`, lues dans `achats/{uid}`).
+ * Les règles Firestore font la même vérification à l'écriture.
+ */
+export function ornementsPortes(profil, collections = []) {
+  const p = profil || {};
+  return {
+    bordure: estBordure(p.bordure) && collections.includes(p.bordure) ? p.bordure : null,
+    typo: estTypo(p.typo) && collections.includes(p.typo) ? p.typo : null,
+  };
+}
+
+/**
+ * Le document `classement/{uid}`, sans ses deux horodatages serveur. Les
+ * champs `bordure` et `typo` ne sont écrits que s'ils sont portés : une ligne
+ * sans ornement garde la forme qu'elle avait avant leur arrivée.
+ */
+export function ligneClassement(catalogue, etat, mine, titres, collections = []) {
   const profil = etat.profil || {};
   const titre = titres.find((t) => t.id === profil.titre)?.titre || "";
-  return { pseudo: nettoyerPseudo(profil.pseudo), titre, ...resumeClassement(catalogue, etat, mine) };
+  const { bordure, typo } = ornementsPortes(profil, collections);
+  return {
+    pseudo: nettoyerPseudo(profil.pseudo), titre, ...resumeClassement(catalogue, etat, mine),
+    ...(bordure ? { bordure } : {}), ...(typo ? { typo } : {}),
+  };
 }
 
 /** Un entier entre 0 et `max`, ou 0 : jamais un objet, une chaîne ou NaN. */
@@ -79,5 +101,8 @@ export function assainirLigne(x) {
     carte,
     extensions,
     premiers,
+    // Bordure et typographie d'une collection : une clé connue, ou rien.
+    ...(estBordure(l.bordure) ? { bordure: l.bordure } : {}),
+    ...(estTypo(l.typo) ? { typo: l.typo } : {}),
   };
 }

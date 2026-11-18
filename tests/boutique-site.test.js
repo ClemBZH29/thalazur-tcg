@@ -2,8 +2,10 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
-  COLLECTIONS, CONSENTEMENT, adresseAchat, lireAchats, prixAffiche, sessionRetour,
+  COLLECTIONS, CONSENTEMENT, adresseAchat, equiperCollection, lireAchats, prixAffiche, sessionRetour,
 } from "../src/config/boutique.js";
+import { assainirLigne, ligneClassement, ornementsPortes } from "../src/succes/classement.js";
+import { CATALOGUE } from "../src/succes/catalogue.js";
 import { DOS, DOS_DEFAUT, DOS_PAR_ID, choisirDos, dosChoisi, dosDisponibles } from "../src/config/dos.js";
 import { BORDURES, TYPOS, estBordure, estTypo } from "../src/config/bordures.js";
 import { achatsRetenus, memesAchats, oublierAchats, retenirAchats } from "../src/jeu/achats.js";
@@ -189,6 +191,51 @@ describe("bordures et typographies du classement", () => {
     // Une adresse relative dans une variable se résout par rapport au fichier CSS : elle casserait une fois le site construit.
     expect(css).not.toMatch(/url\(/);
     expect(lire("../src/succes/LigneClassement.jsx")).toMatch(/backgroundImage: `url\(\$\{BASE\}/);
+  });
+});
+
+describe("bordure et typographie portées au classement", () => {
+  const etat = { profil: { pseudo: "Mira", bordure: "salamangre", typo: "voute-celeste" } };
+
+  test("seulement d'une collection possédée", () => {
+    expect(ornementsPortes(etat.profil, ["salamangre", "voute-celeste"])).toEqual({ bordure: "salamangre", typo: "voute-celeste" });
+    expect(ornementsPortes(etat.profil, ["salamangre"])).toEqual({ bordure: "salamangre", typo: null });
+    expect(ornementsPortes(etat.profil, [])).toEqual({ bordure: null, typo: null });
+    expect(ornementsPortes({ bordure: "constructor" }, ["constructor"])).toEqual({ bordure: null, typo: null });
+  });
+
+  test("la ligne publiée ne porte que ce qui est possédé, et garde sa forme sans ornement", () => {
+    const sans = ligneClassement(CATALOGUE, etat, null, []);
+    expect(sans).not.toHaveProperty("bordure");
+    expect(sans).not.toHaveProperty("typo");
+    const avec = ligneClassement(CATALOGUE, etat, null, [], ["salamangre"]);
+    expect(avec.bordure).toBe("salamangre");
+    expect(avec).not.toHaveProperty("typo");
+  });
+
+  test("la lecture d'une ligne n'accepte que des clés connues", () => {
+    expect(assainirLigne({ pseudo: "Mira", bordure: "salamangre", typo: "chaines-infernales" }))
+      .toMatchObject({ bordure: "salamangre", typo: "chaines-infernales" });
+    const l = assainirLigne({ pseudo: "Mira", bordure: "<b>", typo: { x: 1 } });
+    expect(l).not.toHaveProperty("bordure");
+    expect(l).not.toHaveProperty("typo");
+  });
+
+  test("équiper une collection pose son dos, sa bordure et sa typographie", () => {
+    const avant = { bourse: 3, dos: { gagnes: ["eclaireur"], choisi: "eclaireur" }, profil: { pseudo: "Mira", titre: "t" } };
+    expect(equiperCollection(avant, "chaines-infernales")).toEqual({
+      bourse: 3,
+      dos: { gagnes: ["eclaireur"], choisi: "chaines-infernales" },
+      profil: { pseudo: "Mira", titre: "t", bordure: "chaines-infernales", typo: "chaines-infernales" },
+    });
+    expect(equiperCollection(avant, "inconnue")).toBe(avant);
+  });
+
+  test("les règles Firestore vérifient bordure et typographie contre les achats", () => {
+    const regles = lire("../firestore.rules");
+    expect(regles).toMatch(/'bordure', 'typo'\]/);
+    expect(regles).toMatch(/ornementValide\(d, 'bordure', uid\) && ornementValide\(d, 'typo', uid\)/);
+    expect(regles).toMatch(/d\[champ\] in get\(\/databases\/\$\(database\)\/documents\/achats\/\$\(uid\)\)\.data\.collections/);
   });
 });
 
