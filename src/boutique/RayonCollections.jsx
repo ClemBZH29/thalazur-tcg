@@ -461,10 +461,9 @@ export default function RayonCollections() {
   }, []);
 
   return (
-    <section className="col-rayon" id="rayon-collections" aria-labelledby="col-titre">
-      <div className="section-titre">
+    <section className="col-rayon rayon" id="rayon-collections" aria-labelledby="col-titre">
+      <div className="titre-rayon">
         <h2 id="col-titre">Collections</h2>
-        <p>Un dos de carte, une bordure et une typographie au classement. Paiement réel, en euros, aucun avantage de jeu.</p>
       </div>
       {PAIEMENT_DE_TEST && (
         <p className="avis">

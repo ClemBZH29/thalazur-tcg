@@ -1,8 +1,7 @@
 /* ------------------------------------------------------------------
-   La boutique à deux rayons (`.boutique-rayons`, posée par l'étagère quand
-   le rayon des collections se montre) : le sommaire en tête de page, et
-   l'étagère des boosters resserrée. Avec un seul rayon, rien d'ici ne
-   s'applique et la boutique reste celle d'app.css, sur un seul écran.
+   La boutique à rayons (1.1.2) : Boosters et Objets en PO, Collections en
+   euros quand la vente est ouverte. Le sommaire en tête de page, la caisse
+   dessous, un titre par rayon, l'étagère des boosters resserrée.
    ------------------------------------------------------------------ */
 
 /* Le sommaire : deux puces, une par rayon. */
@@ -15,9 +14,23 @@
 .rayon-puce.actif { border-color: var(--lamp); color: var(--lamp);
   background: color-mix(in srgb, var(--lamp) 8%, transparent); }
 .rayon-compte { color: var(--ink4); font-weight: 500; font-variant-numeric: tabular-nums; }
+/* Les collections se paient en euros : leur puce active est à l'encre de brume. */
+.rayon-puce.euro.actif { border-color: var(--brume); color: var(--brume);
+  background: color-mix(in srgb, var(--brume) 8%, transparent); }
 
 /* Une puce mène à son rayon sans le glisser sous le bandeau collant. */
-#rayon-boosters, #rayon-collections { scroll-margin-top: calc(var(--tete-h, 0px) + 14px); }
+.rayon { scroll-margin-top: calc(var(--tete-h, 0px) + 14px); }
+.titre-rayon { margin: 30px 0 16px; padding-bottom: 10px; border-bottom: 1px solid var(--edge); }
+.titre-rayon h2 { font-size: 25px; font-weight: 600; }
+.boutique-rayons > .section-titre { align-items: center; margin-bottom: 0; }
+.boutique-rayons > .caisse { margin-top: 18px; }
+
+/* Le rayon des objets : la même grille, le ticket puis la place des objets de saison. */
+.objet-attente { display: grid; place-items: center; text-align: center; padding: 24px; min-height: 200px;
+  border: 1px dashed var(--edge-hi); border-radius: var(--r-lg); color: var(--ink4); font-size: 13.5px; }
+.objet-attente b { display: block; margin-bottom: 4px; color: var(--ink3); font-family: var(--font-display);
+  font-variation-settings: var(--wonk); font-size: 17px; font-weight: 600; }
+.boutique-rayons .objets .ticket-vignette { aspect-ratio: 16 / 10; }
 
 /* L'étagère resserrée : le booster est le produit, il prend la case. */
 .boutique-rayons .etagere { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
@@ -47,11 +60,12 @@
   .boutique-rayons .booster-carte:hover .vignette-booster img { transform: none; }
 }
 
-/* Téléphone : deux boosters par ligne. La caisse reste sous l'étagère (avec
-   un seul rayon elle passe au-dessus : sous quatre vignettes empilées, on ne
-   la verrait jamais ; deux par ligne, elle se voit). */
+/* Téléphone : deux boosters par ligne, un objet par ligne. */
 @media (max-width: 720px) {
-  .boutique-rayons .caisse { order: 0; margin: 20px 0 0; }
+  .boutique-rayons > .caisse { margin: 16px 0 0; }
+  .boutique-rayons .etagere.objets { grid-template-columns: 1fr; }
+  .objet-attente { min-height: 0; }
+  .titre-rayon { margin: 24px 0 12px; }
   .rayon-puce { min-height: 44px; }
   .boutique-rayons .etagere { grid-template-columns: 1fr 1fr; gap: 12px; }
   .boutique-rayons .booster-carte { padding: 8px 8px 10px; gap: 8px; }

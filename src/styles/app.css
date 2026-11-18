@@ -343,9 +343,8 @@
      dimensionne maintenant sur son contenu : sachet borné, titre, quatre
      lignes de résumé, prix. S'il reste du vide sous l'étagère, il reste vide,
      ce qui est le comportement d'une vitrine. */
-  /* Cinq articles : les quatre extensions et le ticket du donjon (1.1.2). */
   .shell.plein .etagere { flex: 0 0 auto; min-height: 0; align-content: start;
-    grid-template-columns: repeat(5, 1fr); }
+    grid-template-columns: repeat(4, 1fr); }
   .shell.plein .booster-carte { min-height: 0; padding: 18px; gap: 10px; }
   /* Flex et non grille : la vignette est une grille à rangée automatique, et
      un `height: 100%` sur l'image s'y résout contre cette rangée — donc en

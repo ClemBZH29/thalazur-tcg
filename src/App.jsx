@@ -14,7 +14,6 @@ import PageBibliotheque from "./routes/PageBibliotheque.jsx";
 import BoutonCompte from "./components/BoutonCompte.jsx";
 import { Compte } from "./jeu/Compte.jsx";
 import EcouteAchats from "./jeu/EcouteAchats.jsx";
-import { RAYON_COLLECTIONS } from "./jeu/achats.js";
 import { sessionRetour } from "./config/boutique.js";
 import BandeauCookies from "./components/BandeauCookies.jsx";
 import ChoixPseudo from "./components/ChoixPseudo.jsx";
@@ -101,14 +100,11 @@ const PAGES = [
 ];
 
 /**
- * La boutique tient sur un écran tant qu'elle n'a qu'un rayon. Avec le rayon
- * des collections (src/jeu/achats.js), elle défile et retrouve son pied, où
- * mène le lien vers les mentions légales.
+ * Pages dessinées pour tenir sur un écran, sans défilement ni pied. La
+ * boutique n'en est plus depuis la 1.1.2 : ses rayons (boosters, objets,
+ * collections) la font défiler, et son pied mène aux mentions légales.
  */
-const BOUTIQUE_PLEINE = !RAYON_COLLECTIONS;
-
-/** Pages dessinées pour tenir sur un écran, sans défilement ni pied. */
-const PLEIN = new Set(["/", ...(BOUTIQUE_PLEINE ? ["/boutique"] : []), "/mines", "/reliquaire", "/missions", "/succes"]);
+const PLEIN = new Set(["/", "/mines", "/reliquaire", "/missions", "/succes"]);
 
 /** Racine d'une page : « /boutique/troupe » appartient à « /boutique ». */
 const racine = (chemin) => "/" + (chemin.split("/")[1] || "");
@@ -325,7 +321,7 @@ function Coque() {
           déménagé de l'accueil vers la boutique. L'accueil est devenu une
           vitrine à quatre sections : elle défile, et le traitement pleine
           hauteur y écrasait les marges de tous les titres. */}
-      <div className={`shell${(chemin === "/boutique" && BOUTIQUE_PLEINE) || chemin === "/" ? " plein" : ""}${chemin === "/mines" ? " mines-plein" : ""}`}>
+      <div className={`shell${chemin === "/" ? " plein" : ""}${chemin === "/mines" ? " mines-plein" : ""}`}>
         {/* Le bandeau et la barre d'onglets sont frères, pas imbriqués. Le
             bandeau porte un flou d'arrière-plan, et un `backdrop-filter`
             devient bloc conteneur de ses descendants en position fixe : la

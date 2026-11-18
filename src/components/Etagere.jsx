@@ -36,7 +36,7 @@ function Sommaire({ rayons }) {
   return (
     <nav className="rayons" aria-label="Rayons de la boutique">
       {rayons.map((r) => (
-        <button key={r.id} type="button" className={`rayon-puce${visible === r.id ? " actif" : ""}`}
+        <button key={r.id} type="button" className={`rayon-puce${r.euro ? " euro" : ""}${visible === r.id ? " actif" : ""}`}
           aria-current={visible === r.id ? "true" : undefined} onClick={() => aller(r.id)}>
           {r.nom} <span className="rayon-compte">{r.n}</span>
         </button>
@@ -152,16 +152,17 @@ export default function Etagere() {
   const enRayon = BOOSTERS.filter((b) => b.statut !== "promo");
   const aVendre = Object.keys(COLLECTIONS).filter((cle) => !collections.includes(cle)).length;
 
+  const rayons = [
+    { id: "rayon-boosters", nom: "Boosters", n: enRayon.length },
+    { id: "rayon-objets", nom: "Objets", n: 1 },
+    ...(RAYON_COLLECTIONS ? [{ id: "rayon-collections", nom: "Collections", n: aVendre, euro: true }] : []),
+  ];
+
   return (
-    <main className={`view${RAYON_COLLECTIONS ? " boutique-rayons" : ""}`} id="contenu">
+    <main className="view boutique-rayons" id="contenu">
       <div className="section-titre">
         <h1>Boutique</h1>
-        {RAYON_COLLECTIONS && (
-          <Sommaire rayons={[
-            { id: "rayon-boosters", nom: "Boosters", n: enRayon.length },
-            { id: "rayon-collections", nom: "Collections", n: aVendre },
-          ]} />
-        )}
+        <Sommaire rayons={rayons} />
       </div>
 
       {paliersVides.length > 0 && (
@@ -182,30 +183,39 @@ export default function Etagere() {
 
       <AvisMouvement quoi="la déchirure du booster et la révélation des cartes" />
 
-      {/* Sur téléphone, la caisse passe au-dessus : sous quatre vignettes
-          empilées, on ne la verrait jamais. */}
-      <div className="boutique-corps" id="rayon-boosters">
-      <div className="etagere">
-        {enRayon.map((b) => (
-          <Booster
-            key={b.id} b={b} serre={RAYON_COLLECTIONS}
-            ouverts={etat.boosters[b.id] || 0}
-            reste={
-              enCours && enCours.boosterId === b.id
-                ? enCours.tirage.cards.length - enCours.index
-                : 0
-            }
-            achetable={achetable} gratuit={gratuit}
-            // Les sachets de l'extension, plus les sachets au choix.
-            offerts={(etat.sachets?.[b.id] || 0) + (etat.sachets?.["*"] || 0)}
-          />
-        ))}
-        {/* Le ticket du donjon infini : un article de l'étagère, en PO lui aussi. */}
-        <TicketDonjon />
-      </div>
-
+      {/* La caisse, sous le titre : elle sert aux deux rayons payés en PO. */}
       <Caisse />
-      </div>
+
+      <section className="rayon" id="rayon-boosters" aria-labelledby="titre-boosters">
+        <div className="titre-rayon"><h2 id="titre-boosters">Boosters</h2></div>
+        <div className="etagere">
+          {enRayon.map((b) => (
+            <Booster
+              key={b.id} b={b} serre
+              ouverts={etat.boosters[b.id] || 0}
+              reste={
+                enCours && enCours.boosterId === b.id
+                  ? enCours.tirage.cards.length - enCours.index
+                  : 0
+              }
+              achetable={achetable} gratuit={gratuit}
+              // Les sachets de l'extension, plus les sachets au choix.
+              offerts={(etat.sachets?.[b.id] || 0) + (etat.sachets?.["*"] || 0)}
+            />
+          ))}
+        </div>
+      </section>
+
+      {/* Les objets, en PO : le ticket du donjon infini, plus tard ceux des saisons. */}
+      <section className="rayon" id="rayon-objets" aria-labelledby="titre-objets">
+        <div className="titre-rayon"><h2 id="titre-objets">Objets</h2></div>
+        <div className="etagere objets">
+          <TicketDonjon />
+          <div className="objet-attente">
+            <div><b>Objets de saison</b>Les prochains événements apporteront ici leurs objets.</div>
+          </div>
+        </div>
+      </section>
 
       {RayonCollections && <Suspense fallback={null}><RayonCollections /></Suspense>}
     </main>
