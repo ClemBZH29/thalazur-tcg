@@ -1,8 +1,8 @@
 /** Le contrôle des liens de paiement (scripts/boutique-liens.mjs) et les textes de consentement. */
 import { existsSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { bilan, controlerLien, natureCle } from "../scripts/boutique-liens.mjs";
-import { COLLECTIONS, CONDITIONS, CONSENTEMENT, RETOUR } from "../src/config/boutique.js";
+import { bilan, controlerLien, natureCle, origineRetour } from "../scripts/boutique-liens.mjs";
+import { COLLECTIONS, CONDITIONS, CONSENTEMENT, RETOUR, retourVers } from "../src/config/boutique.js";
 import { LEGAL } from "../src/config/legal.js";
 
 /** Un lien tel que Stripe le renvoie, réglé comme la boutique l'attend. */
@@ -58,7 +58,9 @@ describe("nature d'une clé de Stripe", () => {
 
 describe("contrôle d'un lien", () => {
   test("un lien bien réglé n'a aucun écart", () => {
-    expect(controlerLien(lien(), [article()])).toEqual({ collection: "salamangre", ecarts: [], remarques: [], texteAPoser: false });
+    expect(controlerLien(lien(), [article()])).toEqual({
+      collection: "salamangre", ecarts: [], remarques: [], texteAPoser: false, retourAPoser: false,
+    });
   });
 
   test("le texte de Stripe par défaut est à poser, sans être un écart", () => {
@@ -148,5 +150,25 @@ describe("bilan par collection", () => {
       }
       expect(conforme).toBe(collections.every((c) => !c.alertes.length));
     }
+  });
+});
+
+describe("retour vers la version d'essai", () => {
+  const ESSAI = "https://thalazur-tcg--boutique-ab12cd34.web.app";
+
+  test("l'option donne une origine https, rien d'autre", () => {
+    expect(origineRetour(`${ESSAI}/#/boutique`)).toBe(ESSAI);
+    for (const autre of ["http://exemple.fr", "thalazur.io", "", "javascript:alert(1)"]) expect(origineRetour(autre)).toBeNull();
+  });
+
+  test("le lien est comparé au retour demandé, et l'écart se règle", () => {
+    expect(RETOUR).toBe("https://thalazur.io/?achat={CHECKOUT_SESSION_ID}");
+    const essai = retourVers(ESSAI);
+    const versSite = controlerLien(lien(), [article()], essai);
+    expect(versSite.retourAPoser).toBe(true);
+    expect(versSite.ecarts[0]).toContain(essai);
+    const versEssai = lien({ after_completion: { type: "redirect", redirect: { url: essai } } });
+    expect(controlerLien(versEssai, [article()], essai).retourAPoser).toBe(false);
+    expect(controlerLien(versEssai, [article()]).retourAPoser).toBe(true);
   });
 });

@@ -51,8 +51,13 @@ export const COLLECTIONS = {
 /** Les conditions de vente, telles que la page de paiement les cite. */
 export const CONDITIONS = "https://thalazur.io/conditions-de-vente.html";
 
-/** Où Stripe renvoie l'acheteur après le paiement : un réglage de chaque lien. */
-export const RETOUR = "https://thalazur.io/?achat={CHECKOUT_SESSION_ID}";
+/**
+ * Où Stripe renvoie l'acheteur après le paiement : un réglage de chaque lien.
+ * Stripe remplace `{CHECKOUT_SESSION_ID}` ; le site ouvre alors la boutique
+ * et la fenêtre du retour (src/boutique/RetourAchat.jsx).
+ */
+export const retourVers = (origine) => `${origine}/?achat={CHECKOUT_SESSION_ID}`;
+export const RETOUR = retourVers("https://thalazur.io");
 
 /**
  * La demande de livraison immédiate et la perte du droit de rétractation

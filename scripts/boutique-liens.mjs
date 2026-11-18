@@ -11,6 +11,11 @@
  *   node scripts/boutique-liens.mjs --regler           pose le texte de la case, en test
  *   node scripts/boutique-liens.mjs --regler --reel    même chose sur les liens réels
  *
+ *   node scripts/boutique-liens.mjs --regler --retour=https://thalazur-tcg--boutique-xxxx.web.app
+ *     liens de test seulement : renvoie l'acheteur, après le paiement, vers
+ *     la version d'essai (npm run recette:boutique) au lieu de thalazur.io.
+ *     Sans cette option, --regler remet le retour vers thalazur.io.
+ *
  * (Les options se passent par `node` : sous PowerShell, `npm run … -- --regler`
  * perd son séparateur et l'option n'arrive pas jusqu'au script.)
  *
@@ -21,12 +26,23 @@
  * la supprimer après usage. Aucune clé ne va dans le dépôt.
  */
 import { pathToFileURL } from "node:url";
-import { COLLECTIONS, CONSENTEMENT, RETOUR, estCollection } from "../src/config/boutique.js";
+import { COLLECTIONS, CONSENTEMENT, RETOUR, estCollection, retourVers } from "../src/config/boutique.js";
 
 const API = "https://api.stripe.com/v1";
 
 const euros = (centimes, devise = "eur") =>
   (centimes / 100).toLocaleString("fr-FR", { style: "currency", currency: String(devise).toUpperCase() });
+
+/**
+ * L'origine passée par `--retour=…` : une adresse https, réduite à son
+ * origine. `null` si elle manque ou ne convient pas.
+ */
+export function origineRetour(texte) {
+  try {
+    const u = new URL(texte);
+    return u.protocol === "https:" ? u.origin : null;
+  } catch { return null; }
+}
 
 /** La nature d'une clé de Stripe, ou `null` si ce n'en est pas une qui convient. */
 export function natureCle(cle) {
@@ -42,7 +58,7 @@ export function natureCle(cle) {
  *  - `remarques` : ce qui n'a pas pu être vérifié ;
  *  - `texteAPoser` : le texte de la case n'est pas le nôtre (le script le pose).
  */
-export function controlerLien(lien, articles) {
+export function controlerLien(lien, articles, retour = RETOUR) {
   const ecarts = [];
   const remarques = [];
   const collection = lien.metadata?.collection;
@@ -51,9 +67,8 @@ export function controlerLien(lien, articles) {
   else if (!estCollection(collection)) ecarts.push(`métadonnée « collection » inconnue : ${collection}`);
 
   if (lien.consent_collection?.terms_of_service !== "required") ecarts.push("case des conditions de vente non exigée");
-  if (lien.after_completion?.type !== "redirect" || lien.after_completion.redirect?.url !== RETOUR) {
-    ecarts.push(`retour après paiement différent de ${RETOUR}`);
-  }
+  const retourAPoser = lien.after_completion?.type !== "redirect" || lien.after_completion.redirect?.url !== retour;
+  if (retourAPoser) ecarts.push(`retour après paiement différent de ${retour}`);
   if (lien.allow_promotion_codes) ecarts.push("codes promotionnels acceptés");
   if (lien.automatic_tax?.enabled) ecarts.push("calcul automatique de la taxe activé");
   if (lien.phone_number_collection?.enabled) ecarts.push("numéro de téléphone demandé");
@@ -81,6 +96,7 @@ export function controlerLien(lien, articles) {
     ecarts,
     remarques,
     texteAPoser: lien.custom_text?.terms_of_service_acceptance?.message !== CONSENTEMENT.stripe,
+    retourAPoser,
   };
 }
 
@@ -190,10 +206,10 @@ function saisieMasquee(invite) {
   });
 }
 
-async function controler(cle) {
+async function controler(cle, retour) {
   const liens = await liensActifs(cle);
   const controles = [];
-  for (const lien of liens) controles.push({ lien, controle: controlerLien(lien, await articlesDe(cle, lien)) });
+  for (const lien of liens) controles.push({ lien, controle: controlerLien(lien, await articlesDe(cle, lien), retour) });
   return controles;
 }
 
@@ -225,26 +241,44 @@ async function principal() {
     throw new Error("Clé de l'environnement réel : ajouter --reel pour modifier les liens en production.");
   }
 
-  let controles = await controler(cle);
+  const option = process.argv.find((a) => a.startsWith("--retour="));
+  let retour = RETOUR;
+  if (option) {
+    const origine = origineRetour(option.slice("--retour=".length));
+    if (!origine) throw new Error("--retour attend une adresse https, par exemple https://thalazur-tcg--boutique-xxxx.web.app");
+    if (nature.reel) throw new Error("--retour ne sert qu'aux liens de test : les liens réels renvoient toujours vers thalazur.io.");
+    retour = retourVers(origine);
+  }
+
+  let controles = await controler(cle, retour);
   console.log(`Stripe, environnement ${nature.reel ? "RÉEL" : "de test"} : ${controles.length} lien(s) actif(s)`);
+  console.log(`Retour attendu après paiement : ${retour}`);
 
   if (regler) {
-    let poses = 0;
+    let regles = 0;
     for (const { lien, controle } of controles) {
+      const champs = {};
       // Stripe refuse ce texte tant que la case n'est pas exigée.
-      if (!controle.texteAPoser || lien.consent_collection?.terms_of_service !== "required") continue;
-      await appel(cle, `/payment_links/${lien.id}`, { "custom_text[terms_of_service_acceptance][message]": CONSENTEMENT.stripe });
-      poses++;
+      if (controle.texteAPoser && lien.consent_collection?.terms_of_service === "required") {
+        champs["custom_text[terms_of_service_acceptance][message]"] = CONSENTEMENT.stripe;
+      }
+      if (controle.retourAPoser && controle.collection) {
+        champs["after_completion[type]"] = "redirect";
+        champs["after_completion[redirect][url]"] = retour;
+      }
+      if (!Object.keys(champs).length) continue;
+      await appel(cle, `/payment_links/${lien.id}`, champs);
+      regles++;
     }
-    console.log(`Texte de la case posé sur ${poses} lien(s).`);
-    if (poses) controles = await controler(cle);
+    console.log(`Lien(s) réglé(s) : ${regles}.`);
+    if (regles) controles = await controler(cle, retour);
   }
 
   const resultat = bilan(controles, nature.reel);
   afficher(resultat);
   console.log(resultat.conforme ? "\nTout est conforme." : "\nIl reste des points à traiter (voir ci-dessus).");
-  if (!resultat.conforme && !regler && controles.some((c) => c.controle.texteAPoser)) {
-    console.log("Pour poser le texte de la case : node scripts/boutique-liens.mjs --regler");
+  if (!resultat.conforme && !regler && controles.some((c) => c.controle.texteAPoser || c.controle.retourAPoser)) {
+    console.log("Pour poser le texte de la case et le retour : node scripts/boutique-liens.mjs --regler");
   }
   process.exitCode = resultat.conforme ? 0 : 1;
 }

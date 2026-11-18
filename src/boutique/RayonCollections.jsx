@@ -4,7 +4,7 @@ import { COLLECTIONS, CONSENTEMENT, adresseAchat, prixAffiche } from "../config/
 import { DOS_PAR_ID, choisirDos, dosChoisi, dosDisponibles } from "../config/dos.js";
 import { LEGAL } from "../config/legal.js";
 import { BOOSTERS } from "../extensions/index.js";
-import { PAIEMENT_DE_TEST } from "../jeu/achats.js";
+import { PAIEMENT_A_COTE, PAIEMENT_DE_TEST } from "../jeu/achats.js";
 import { useCompte } from "../jeu/Compte.jsx";
 import { useJeu } from "../jeu/Jeu.jsx";
 import { CLIP_BAS, CLIP_HAUT, LIGNE_COUPE } from "../lib/dechirure.js";
@@ -241,7 +241,7 @@ function Volet({ cle, classement, onFermer }) {
   const [tour, setTour] = useState(0);
   // La demande de livraison immédiate : décochée à chaque ouverture, jamais retenue.
   const [accord, setAccord] = useState(false);
-  // En développement, le paiement de test s'ouvre dans un autre onglet.
+  // En développement, le paiement s'ouvre dans un autre onglet (PAIEMENT_A_COTE).
   const [parti, setParti] = useState(false);
   const fenetre = useRef(null);
   const croix = useRef(null);
@@ -272,7 +272,7 @@ function Volet({ cle, classement, onFermer }) {
 
   const payer = () => {
     if (!accord || !adresse) return;
-    if (PAIEMENT_DE_TEST) {
+    if (PAIEMENT_A_COTE) {
       window.open(adresse, "_blank", "noopener");
       setParti(true);
     } else {

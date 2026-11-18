@@ -175,7 +175,7 @@ function Introuvable({ chemin }) {
  * juxtaposées.
  */
 function Coque() {
-  const { chemin } = useRoute();
+  const { chemin, remplacer } = useRoute();
   const jeu = useJeu();
   const premier = useRef(true);
   const zone = useRef(null);
@@ -189,6 +189,14 @@ function Coque() {
   useEffect(() => { setMenu(false); }, [chemin]);
   // Retour de la page de paiement de Stripe (src/boutique/RetourAchat.jsx).
   const [retourAchat, setRetourAchat] = useState(() => sessionRetour(window.location.search));
+  // Le retour de Stripe se fait sur la boutique, d'où l'acheteur était parti :
+  // l'adresse de retour d'un lien de paiement ne peut pas porter la route.
+  const versBoutique = useRef(retourAchat !== null);
+  useEffect(() => {
+    if (!versBoutique.current) return;
+    versBoutique.current = false;
+    remplacer("/boutique");
+  }, [remplacer]);
   const fermerRetourAchat = useCallback(() => setRetourAchat(null), []);
   useEffect(() => {
     if (!menu) return;

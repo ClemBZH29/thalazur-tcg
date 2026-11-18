@@ -34,6 +34,13 @@ export const RAYON_COLLECTIONS = boutiqueOuverte() || import.meta.env.DEV || REC
 /** En développement et en recette, l'achat passe par l'environnement de test de Stripe. */
 export const PAIEMENT_DE_TEST = import.meta.env.DEV || RECETTE_BOUTIQUE;
 
+/**
+ * En développement seulement, la page de paiement s'ouvre dans un autre
+ * onglet : Stripe ne sait pas revenir sur le poste de développement. Partout
+ * ailleurs, l'acheteur part et revient dans le même onglet, sur la boutique.
+ */
+export const PAIEMENT_A_COTE = import.meta.env.DEV;
+
 const lire = (cle) => { try { return JSON.parse(localStorage.getItem(cle)); } catch { return null; } };
 
 /** Les achats retenus pour le compte que suit cet appareil, ou aucun. */
