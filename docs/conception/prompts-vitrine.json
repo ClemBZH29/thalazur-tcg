@@ -11,6 +11,7 @@
       "module": "Accueil",
       "fichier": "public/accueil/affiche-notes-1-1-2.webp",
       "usage": "Affiche de la note de version 1.1.2 (le Solstice Noir) : ouvre la note. Tant qu'elle manque, repli sur public/saison/mendares.webp.",
+      "statut": "livrée le 18/11/2026 (retouche sans lance ni clé)",
       "type": "image",
       "ratio": "16:9",
       "taille": "1920x1080",
