@@ -137,15 +137,21 @@ describe("Donjon : une copie plus ancienne de la descente", () => {
     expect(commencer(sans, { id: "i2", mode: "infini" }, { ticket: false }).donjon.partie.id).toBe("i2");
   });
 
-  test("les tickets s'achètent en PO, dans la limite de la réserve", async () => {
-    const { acheterTickets, PRIX_TICKET, TICKETS_MAX } = await import("../src/jeu/donjon.js");
-    const e = { ...S.etatVide(), bourse: { po: 250, credite: 0, gagne: 0 } };
-    const un = acheterTickets(e, 1);
+  test("les tickets s'achètent en PO, à l'unité ou par dix, dans la limite de la réserve", async () => {
+    const { acheterTickets, OFFRES_TICKETS, PRIX_TICKET, TICKETS_MAX } = await import("../src/jeu/donjon.js");
+    expect(OFFRES_TICKETS.map((o) => [o.id, o.n, o.prix])).toEqual([["un", 1, 100], ["lot", 10, 900]]);
+    const e = { ...S.etatVide(), bourse: { po: 950, credite: 0, gagne: 0 } };
+    const un = acheterTickets(e, "un");
     expect(un.tickets.donjon).toBe(1);
-    expect(un.bourse.po).toBe(250 - PRIX_TICKET);
-    expect(acheterTickets(e, 5)).toBe(e);
-    const plein = { ...e, bourse: { ...e.bourse, po: 99999 }, tickets: { donjon: TICKETS_MAX } };
-    expect(acheterTickets(plein, 1)).toBe(plein);
+    expect(un.bourse.po).toBe(950 - PRIX_TICKET);
+    const lot = acheterTickets(e, "lot");
+    expect(lot.tickets.donjon).toBe(10);
+    expect(lot.bourse.po).toBe(50);
+    expect(acheterTickets(lot, "lot")).toBe(lot); // 50 PO ne paient pas un lot
+    expect(acheterTickets(e, "inconnue")).toBe(e);
+    const presque = { ...e, bourse: { ...e.bourse, po: 99999 }, tickets: { donjon: TICKETS_MAX - 5 } };
+    expect(acheterTickets(presque, "lot")).toBe(presque);
+    expect(acheterTickets(presque, "un").tickets.donjon).toBe(TICKETS_MAX - 4);
   });
 });
 

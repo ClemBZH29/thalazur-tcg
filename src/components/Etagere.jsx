@@ -200,10 +200,11 @@ export default function Etagere() {
             offerts={(etat.sachets?.[b.id] || 0) + (etat.sachets?.["*"] || 0)}
           />
         ))}
+        {/* Le ticket du donjon infini : un article de l'étagère, en PO lui aussi. */}
+        <TicketDonjon />
       </div>
 
       <Caisse />
-      <TicketDonjon />
       </div>
 
       {RayonCollections && <Suspense fallback={null}><RayonCollections /></Suspense>}

@@ -4,20 +4,33 @@ import { crediterGain, debiterLibre } from "../lib/economie.js";
 
 /** Le prix d'un ticket du donjon infini, en PO. */
 export const PRIX_TICKET = DONJON.modes.infini.entree;
-/** Combien on peut en garder d'avance. */
-export const TICKETS_MAX = 10;
+/**
+ * Ce que vend la boutique : le ticket seul, et le lot de dix à 900 PO
+ * (un dixième de moins). Le prix d'un lot se calcule depuis celui du ticket.
+ */
+export const OFFRES_TICKETS = [
+  { id: "un", n: 1, prix: PRIX_TICKET },
+  { id: "lot", n: 10, prix: PRIX_TICKET * 9 },
+];
+/** Combien on peut en garder d'avance : de quoi prendre un lot avec une réserve entamée. */
+export const TICKETS_MAX = 30;
 
 /** Les tickets du donjon infini en poche. */
 export const ticketsDe = (e) => Math.max(0, Math.floor(Number(e?.tickets?.donjon) || 0));
 
+/** L'offre peut-elle être prise : bourse suffisante, réserve pas dépassée. */
+export const offrePossible = (e, offre) =>
+  !!offre && ticketsDe(e) + offre.n <= TICKETS_MAX && (e.bourse?.po || 0) >= offre.prix;
+
 /**
- * Achète `n` tickets à la boutique. Rien si la bourse ne suffit pas ou si la
- * réserve serait dépassée : l'état est rendu tel quel.
+ * Prend une offre de la boutique (`id` de OFFRES_TICKETS). Rien si elle est
+ * inconnue, si la bourse ne suffit pas ou si la réserve serait dépassée :
+ * l'état est rendu tel quel.
  */
-export function acheterTickets(e, n = 1) {
-  const prix = PRIX_TICKET * n;
-  if (!(n >= 1) || ticketsDe(e) + n > TICKETS_MAX || (e.bourse?.po || 0) < prix) return e;
-  return { ...e, bourse: debiterLibre(e.bourse, prix), tickets: { ...(e.tickets || {}), donjon: ticketsDe(e) + n } };
+export function acheterTickets(e, id = "un") {
+  const offre = OFFRES_TICKETS.find((o) => o.id === id);
+  if (!offrePossible(e, offre)) return e;
+  return { ...e, bourse: debiterLibre(e.bourse, offre.prix), tickets: { ...(e.tickets || {}), donjon: ticketsDe(e) + offre.n } };
 }
 import { crediterXP, niveauDe } from "../donjon/experience.js";
 import { descentesJouees } from "../lib/compteurs.js";
@@ -150,8 +163,8 @@ export function useDonjon(etat, setEtat, test) {
     return true;
   }, [setEtat, gratuit, etat]);
 
-  /** La boutique : `n` tickets contre `n × PRIX_TICKET` PO. */
-  const acheterTicketsDonjon = useCallback((n = 1) => setEtat((e) => acheterTickets(e, n)), [setEtat]);
+  /** La boutique : une offre de OFFRES_TICKETS, par son `id`. */
+  const acheterTicketsDonjon = useCallback((id) => setEtat((e) => acheterTickets(e, id)), [setEtat]);
 
   const fixerImposition = useCallback((i) => majDonjon((d) => ({ imposition: { ...i, jour: d.jour } })), [majDonjon]);
 
