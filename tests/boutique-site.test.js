@@ -4,7 +4,8 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   COLLECTIONS, CONSENTEMENT, adresseAchat, equiperCollection, lireAchats, prixAffiche, sessionRetour,
 } from "../src/config/boutique.js";
-import { assainirLigne, ligneClassement, ornementsPortes } from "../src/succes/classement.js";
+import { assainirLigne, ensemblesGagnes, ligneClassement, ornementsPortes, ornementsPossedes } from "../src/succes/classement.js";
+import { COSMETIQUES } from "../src/config/saisons.js";
 import { CATALOGUE } from "../src/succes/catalogue.js";
 import { DOS, DOS_DEFAUT, DOS_PAR_ID, choisirDos, dosChoisi, dosDisponibles } from "../src/config/dos.js";
 import { BORDURES, TYPOS, estBordure, estTypo } from "../src/config/bordures.js";
@@ -175,6 +176,16 @@ describe("bordures et typographies du classement", () => {
     expect(estTypo(undefined)).toBe(false);
   });
 
+  test("chaque ensemble de saison apporte sa bordure et sa typographie, dessinées", () => {
+    for (const [id, ens] of Object.entries(COSMETIQUES)) {
+      expect(estBordure(ens.bordure), id).toBe(true);
+      expect(estTypo(ens.typo), id).toBe(true);
+      expect(css, id).toContain(`.cl-ligne.bord-${ens.bordure}`);
+      expect(css, id).toContain(`.cl-ligne.typo-${ens.typo} .joueur`);
+      expect(existsSync(new URL(`../public/${BORDURES[ens.bordure].coin}`, import.meta.url)), id).toBe(true);
+    }
+  });
+
   test("les polices sont servies par le site, sous licence SIL Open Font License", () => {
     const paquets = [...css.matchAll(/@import "(@fontsource\/[a-z-]+)\//g)].map((m) => m[1]);
     expect(new Set(paquets).size).toBeGreaterThanOrEqual(5);
@@ -209,6 +220,16 @@ describe("bordure et typographie portées au classement", () => {
     expect(ornementsPortes(etat.profil, ["salamangre"])).toEqual({ bordure: "salamangre", typo: null });
     expect(ornementsPortes(etat.profil, [])).toEqual({ bordure: null, typo: null });
     expect(ornementsPortes({ bordure: "constructor" }, ["constructor"])).toEqual({ bordure: null, typo: null });
+  });
+
+  test("un ensemble de saison gagné se porte comme une collection, et seulement s'il est gagné", () => {
+    const profil = { pseudo: "Mira", bordure: "solstice-noir", typo: "solstice-noir" };
+    expect(ensemblesGagnes({ saisons: {} })).toEqual([]);
+    expect(ligneClassement(CATALOGUE, { profil }, null, [])).not.toHaveProperty("bordure");
+    const gagne = { profil, saisons: { "solstice-noir-2026": { ensembles: ["solstice-noir"] } } };
+    expect(ensemblesGagnes(gagne)).toEqual(["solstice-noir"]);
+    expect(ligneClassement(CATALOGUE, gagne, null, [])).toMatchObject({ bordure: "solstice-noir", typo: "solstice-noir" });
+    expect(ornementsPossedes(gagne, ["salamangre"])).toEqual(["salamangre", "solstice-noir"]);
   });
 
   test("la ligne publiée ne porte que ce qui est possédé, et garde sa forme sans ornement", () => {

@@ -89,6 +89,9 @@ await verifier("porter la bordure d'une collection non achetée", false,
   setDoc(doc(alice, "classement/alice"), ligne({ bordure: "chaines-infernales" })));
 await verifier("porter une typographie sans aucun achat", false,
   setDoc(doc(bob, "classement/bob"), ligne({ typo: "salamangre" })));
+await verifier("porter la bordure d'un ensemble de saison", true,
+  setDoc(doc(bob, "classement/bob"), ligne({ bordure: "solstice-noir", typo: "solstice-noir" })));
+await verifier("porter une bordure inconnue", false, setDoc(doc(bob, "classement/bob"), ligne({ bordure: "solstice-blanc" })));
 await verifier("retirer sa bordure (null)", true, setDoc(doc(alice, "classement/alice"), ligne({ bordure: null })));
 await env.withSecurityRulesDisabled(async (serveur) => {
   await setDoc(doc(serveur.firestore(), "achats/bob"), { collections: { salamangre: { reel: false } } });

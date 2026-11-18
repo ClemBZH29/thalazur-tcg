@@ -447,12 +447,12 @@ function RemiseAZero() {
 }
 
 export default function RayonCollections() {
-  const { etat, collections, succes } = useJeu();
+  const { etat, collections, succes, dosEssais } = useJeu();
   const [ouverte, setOuverte] = useState(null);
   const origine = useRef(null);
   const classement = useClassementEssai();
-  const porte = dosChoisi(etat, collections);
-  const possedes = dosDisponibles(etat, collections);
+  const porte = dosChoisi(etat, collections, dosEssais);
+  const possedes = dosDisponibles(etat, collections, dosEssais);
 
   const fermer = useCallback(() => {
     setOuverte(null);

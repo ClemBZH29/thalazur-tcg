@@ -16,6 +16,8 @@
 @import "@fontsource/cinzel-decorative/700.css";
 @import "@fontsource/pirata-one/400.css";
 @import "@fontsource/metamorphous/400.css";
+@import "@fontsource/limelight/400.css";
+@import "@fontsource/marcellus/400.css";
 
 /* La ligne réduite à trois colonnes (rang, joueur, un chiffre) : celle des
    aperçus de la boutique. */
@@ -93,3 +95,23 @@
   text-shadow: 0 0 8px color-mix(in srgb, var(--inf-flamme) 65%, transparent), 0 1px 3px black; }
 .cl-ligne.typo-chaines-infernales .joueur-titre { font-family: "Metamorphous", Georgia, serif; font-style: normal;
   font-size: 12.5px; letter-spacing: .02em; color: var(--inf-flamme); }
+
+/* ── Solstice Noir (ensemble de saison) ──────────────────────────────
+   La carte d'hiver Art déco du dos : un filet d'argent, un fil rouge houx à
+   l'intérieur, le coin de sapin, de houx et d'étoile du dos aux quatre
+   coins, un vert sapin qui monte sous les chiffres. */
+.cl-ligne.bord-solstice-noir, .cl-ligne.bord-solstice-noir.moi {
+  --orn-marge: 4px;
+  border: 1px solid var(--sol-argent);
+  box-shadow: inset 0 0 0 3px var(--sol-nuit), inset 0 0 0 4px color-mix(in srgb, var(--sol-rouge) 80%, transparent);
+  background: linear-gradient(90deg, var(--panel) 30%, var(--sol-vert) 100%);
+  padding-left: 32px; padding-right: 34px; }
+.bord-solstice-noir .orn { width: 22px; height: 22px; }
+.bord-solstice-noir .orn.hd { transform: scaleX(-1); }
+.bord-solstice-noir .orn.bg { transform: scaleY(-1); }
+.bord-solstice-noir .orn.bd { transform: scale(-1, -1); }
+.cl-ligne.typo-solstice-noir .joueur { font-family: "Limelight", Georgia, serif; font-weight: 400; font-size: 18px;
+  letter-spacing: .04em; line-height: 1.1; color: var(--sol-argent);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--sol-sapin) 55%, transparent), 0 1px 3px black; }
+.cl-ligne.typo-solstice-noir .joueur-titre { font-family: "Marcellus", Georgia, serif; font-style: normal;
+  font-size: 13.5px; letter-spacing: .03em; color: var(--sol-rouge); }

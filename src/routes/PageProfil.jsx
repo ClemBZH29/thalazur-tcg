@@ -13,6 +13,7 @@ import ChoixCartePreferee from "../components/ChoixCartePreferee.jsx";
 import Icone from "../components/Icone.jsx";
 import { choisirDos, dosChoisi, dosDisponibles } from "../config/dos.js";
 import { COLLECTIONS } from "../config/boutique.js";
+import { COSMETIQUES } from "../config/saisons.js";
 import { BORDURES, TYPOS } from "../config/bordures.js";
 import { ligneClassement, ornementsPortes } from "../succes/classement.js";
 import { COLONNES } from "../succes/Classement.jsx";
@@ -90,11 +91,11 @@ function Invite() {
  */
 function EnTete() {
   const compte = useCompte();
-  const { etat, bourse, succes, collections } = useJeu();
+  const { etat, bourse, succes, collections, dosEssais } = useJeu();
   const u = compte.statut === "connecte" ? compte.utilisateur : null;
   const nom = etat.profil?.pseudo || u?.nom || "Aventurier";
   const titre = succes.titres.find((t) => t.id === etat.profil?.titre)?.titre;
-  const dos = dosChoisi(etat, collections);
+  const dos = dosChoisi(etat, collections, dosEssais);
   const boosters = Object.values(etat.boosters || {}).reduce((n, v) => n + v, 0);
   const cartes = Object.values(etat.collections || {}).reduce(
     (n, coll) => n + Object.values(coll).filter((e) => e.normale > 0 || e.rainbow > 0).length, 0);
@@ -222,14 +223,15 @@ function ComptesIndisponibles() {
 
 /**
  * Onglet Dos de cartes : les dos que le joueur possède, et eux seuls (gagnés
+ * (ou prêtés par la version d'essai)
  * en jeu, ou venus d'une collection de la boutique). Un dos exclusif ne
  * s'affiche pas à qui ne l'a pas : ce serait montrer une récompense qu'il ne
  * pourra jamais obtenir.
  */
 function OngletDos() {
-  const { etat, setEtat, collections } = useJeu();
-  const choisi = dosChoisi(etat, collections);
-  const possedes = dosDisponibles(etat, collections);
+  const { etat, setEtat, collections, dosEssais } = useJeu();
+  const choisi = dosChoisi(etat, collections, dosEssais);
+  const possedes = dosDisponibles(etat, collections, dosEssais);
   const choisir = (id) => setEtat((s) => choisirDos(s, id));
 
   return (
@@ -261,16 +263,20 @@ function OngletDos() {
   );
 }
 
+/** Le nom court d'une clé d'ornement : sa collection, ou son ensemble de saison. */
+const nomOrnement = (cle) => COLLECTIONS[cle]?.nom || COSMETIQUES[cle]?.nom || cle;
+
 /**
  * La bordure et la typographie portées au classement, chacune au choix parmi
- * les collections achetées. L'aperçu est la ligne du joueur telle que les
- * autres la verront. Rien ne s'affiche à qui n'a aucune collection.
+ * celles du joueur : collections achetées, ensembles de saison gagnés
+ * (`ornements`). L'aperçu est la ligne du joueur telle que les autres la
+ * verront. Rien ne s'affiche à qui n'en a aucune.
  */
 function OrnementsClassement() {
-  const { etat, setEtat, collections, succes } = useJeu();
-  if (!collections.length) return null;
+  const { etat, setEtat, ornements, succes } = useJeu();
+  if (!ornements.length) return null;
   const profil = etat.profil || {};
-  const { bordure, typo } = ornementsPortes(profil, collections);
+  const { bordure, typo } = ornementsPortes(profil, ornements);
   const maLigne = { ...ligneClassement(succes.catalogue, etat, succes.mine, succes.titres), carte: null };
   if (!maLigne.pseudo) maLigne.pseudo = "Vous";
   const poser = (champ, cle) => setEtat((s) => ({ ...s, profil: { ...(s.profil || {}), [champ]: cle } }));
@@ -280,9 +286,9 @@ function OrnementsClassement() {
       <span className="champ-titre">{titre}</span>
       <div className="orn-puces">
         <button type="button" className="orn-puce" aria-pressed={!actuel} onClick={() => poser(champ, null)}>Aucune</button>
-        {collections.map((cle) => (
+        {ornements.filter((cle) => catalogue[cle]).map((cle) => (
           <button key={cle} type="button" className="orn-puce" aria-pressed={actuel === cle}
-            title={catalogue[cle].nom} onClick={() => poser(champ, cle)}>{COLLECTIONS[cle].nom}</button>
+            title={catalogue[cle].nom} onClick={() => poser(champ, cle)}>{nomOrnement(cle)}</button>
         ))}
       </div>
     </div>
@@ -293,7 +299,7 @@ function OrnementsClassement() {
       <h3>Au classement</h3>
       <p className="muted">
         La bordure encadre votre ligne, la typographie écrit votre pseudo et votre titre. Elles viennent
-        de vos collections et se choisissent séparément.
+        de vos collections et des ensembles de saison, et se choisissent séparément.
         {!profil.classement && " Vous ne figurez pas au classement : les autres joueurs ne les verront pas."}
       </p>
       <div className="orn-apercu" aria-hidden="true">

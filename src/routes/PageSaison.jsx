@@ -166,10 +166,10 @@ function Paliers({ reussis, paliers, total, cartes }) {
 function EssaiSaison({ s, jour, saison }) {
   const [confirmer, setConfirmer] = useState(false);
   const aller = (j) => { if (j >= s.debut && j <= s.grace) saison.changerJour(j); };
-  const dos = COSMETIQUES[s.portes.find((r) => r.cosmetique)?.cosmetique]?.dos;
+  const ensemble = s.portes.some((r) => r.cosmetique);
   return (
     <section className="ssn-essai" aria-label="Version d'essai">
-      <p><b>Version d'essai</b> · jour simulé : {date(jour)}. Le calendrier d'essai n'est pas votre partie : ses récompenses ne sont pas versées.</p>
+      <p><b>Version d'essai</b> · jour simulé : {date(jour)}. Le calendrier d'essai n'est pas votre partie : ses récompenses ne sont pas versées. L'ensemble du Solstice se choisit au profil, comme s'il était gagné.</p>
       <div className="ssn-essai-actions">
         <button type="button" className="btn quiet sm" disabled={jour <= s.debut} onClick={() => aller(plusJours(jour, -1))}>Jour précédent</button>
         <button type="button" className="btn quiet sm" disabled={jour >= s.grace} onClick={() => aller(plusJours(jour, 1))}>Jour suivant</button>
@@ -183,12 +183,7 @@ function EssaiSaison({ s, jour, saison }) {
         ) : (
           <button type="button" className="btn quiet sm" onClick={() => setConfirmer(true)}>Réinitialiser le calendrier</button>
         )}
-        {dos && (
-          <button type="button" className="btn quiet sm" aria-pressed={saison.essai.dos === dos}
-            onClick={() => saison.essai.essayerDos(dos)}>
-            {saison.essai.dos === dos ? "Retirer le dos du Solstice" : "Essayer le dos du Solstice"}
-          </button>
-        )}
+        {ensemble && <Lien vers="/profil/dos" className="btn quiet sm" actif={false}>Dos, bordure et typographie du Solstice</Lien>}
       </div>
     </section>
   );

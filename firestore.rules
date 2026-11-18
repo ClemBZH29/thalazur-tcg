@@ -83,8 +83,12 @@ service cloud.firestore {
     // facultatives : portées seulement si la collection figure dans les
     // achats du joueur, que seul le serveur de la boutique écrit, et qu'elle a
     // été payée pour de vrai : un achat de test ne se montre à personne.
+    // Les ornements des ensembles de saison (src/config/saisons.js) sont gagnés
+    // en jeu : la partie est tenue par le navigateur, aucun serveur ne peut le
+    // vérifier, ils sont donc admis tels quels.
     function ornementValide(d, champ, uid) {
       return !(champ in d) || d[champ] == null
+        || d[champ] in ['solstice-noir']
         || (d[champ] is string && d[champ].size() <= 40
             && exists(/databases/$(database)/documents/achats/$(uid))
             && d[champ] in get(/databases/$(database)/documents/achats/$(uid)).data.collections

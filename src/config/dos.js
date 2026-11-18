@@ -37,11 +37,8 @@ export const DOS = [
   },
   {
     // Dernière porte du calendrier du Solstice Noir (src/config/saisons.js).
-    // Image provisoire (400 × 600, une éclipse dessinée) pour l'essai de la
-    // version d'essai : l'originale reste à livrer, `scripts/audit-saison.mjs`
-    // le signale tant que `provisoire` est posé.
+    // Dernière porte du calendrier du Solstice Noir (src/config/saisons.js).
     id: "solstice-noir",
-    provisoire: true,
     nom: "Dos du Solstice Noir",
     fichier: "dos/solstice-noir.webp",
     fond: "#050a08",
@@ -89,18 +86,20 @@ export const DOS_PAR_ID = Object.fromEntries(DOS.map((d) => [d.id, d]));
 /**
  * Les dos que le joueur peut choisir : le commun, ceux qu'il a gagnés, et
  * ceux des collections qu'il possède (`collections` : leurs clés).
+ * `essais` : des dos prêtés par la version d'essai, comme s'ils étaient
+ * gagnés (jamais enregistrés dans `dos.gagnes`).
  */
-export function dosDisponibles(etat, collections = []) {
-  const gagnes = new Set(Array.isArray(etat?.dos?.gagnes) ? etat.dos.gagnes : []);
+export function dosDisponibles(etat, collections = [], essais = []) {
+  const gagnes = new Set([...(Array.isArray(etat?.dos?.gagnes) ? etat.dos.gagnes : []), ...essais]);
   const possedees = new Set(collections);
   return DOS.filter((d) => d.id === DOS_DEFAUT
     || (d.collection ? possedees.has(d.collection) : gagnes.has(d.id)));
 }
 
 /** Le dos affiché : le choisi s'il est disponible, le commun sinon. */
-export function dosChoisi(etat, collections = []) {
+export function dosChoisi(etat, collections = [], essais = []) {
   const id = etat?.dos?.choisi;
-  return dosDisponibles(etat, collections).find((d) => d.id === id) || DOS_PAR_ID[DOS_DEFAUT];
+  return dosDisponibles(etat, collections, essais).find((d) => d.id === id) || DOS_PAR_ID[DOS_DEFAUT];
 }
 
 /** L'état avec ce dos choisi. Il ne s'affichera que s'il est disponible. */

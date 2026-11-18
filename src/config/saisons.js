@@ -28,13 +28,14 @@
  */
 
 /**
- * Les ensembles cosmétiques : dos de carte, bordure de la ligne au
- * classement, typographie du nom et du titre. Seul le dos existe déjà dans
- * le code (`src/config/dos.js`) ; la bordure et la typographie seront
- * versées le jour où le classement saura les montrer.
+ * Les ensembles cosmétiques : dos de carte (`src/config/dos.js`), bordure de
+ * la ligne au classement et typographie du nom et du titre
+ * (`src/config/bordures.js`). Le dos est versé dans `dos.gagnes` ; la
+ * bordure et la typographie se lisent dans `saisons[id].ensembles`
+ * (`ensemblesGagnes`, src/succes/classement.js).
  */
 export const COSMETIQUES = {
-  "solstice-noir": { dos: "solstice-noir", bordure: "solstice-noir", typo: "solstice-noir" },
+  "solstice-noir": { nom: "Solstice Noir", dos: "solstice-noir", bordure: "solstice-noir", typo: "solstice-noir" },
 };
 
 /** Les défis : un type de mission de Bodégué (`src/config/missions.js`) et sa cible. */

@@ -43,6 +43,11 @@
   --inf-nom:     #ffd9a0;
   --inf-suie:    #1a0d0d;
   --inf-suie2:   #1c0b09;
+  --sol-argent:  #dfe4e6;   /* Solstice Noir : argent, rouge houx, vert sapin sur nuit */
+  --sol-rouge:   #c8203a;
+  --sol-sapin:   #3f9a63;
+  --sol-nuit:    #030806;
+  --sol-vert:    #0c2818;
 
   /* Encre sur fond sombre */
   --ink:     #ece3d2;

@@ -182,15 +182,40 @@ affiche l'onglet Saison comme au premier jour de l'événement : le jour simulé
 part du 01/12/2026 (`JOUR_ESSAI`, src/jeu/saison.js) et `?saison=AAAA-MM-JJ`
 le change toujours. Un bandeau en tête de page (`EssaiSaison`,
 src/routes/PageSaison.jsx) avance ou recule d'un jour, saute au premier ou au
-dernier jour, remet le calendrier à zéro et fait essayer le dos du Solstice
-Noir comme dos des cartes, sur cet écran seulement.
+dernier jour, remet le calendrier à zéro et mène au profil.
 
 Rien de ce qui s'y joue ne rejoint la partie : la saison lit la partie (pour
 les défis) mais n'écrit que son calendrier, à part, dans
 `brume-thalazur:saison-essai` sur l'appareil (src/jeu/Jeu.jsx). Les
-récompenses (PO, boosters, cartes promo, dos) ne sont versées nulle part, et
-donc jamais synchronisées vers le compte ni visibles sur le site publié.
+récompenses (PO, boosters, cartes promo, ensemble) ne sont versées nulle
+part, et donc jamais synchronisées vers le compte ni visibles sur le site
+publié.
 
-Le dos `public/dos/solstice-noir.webp` est provisoire (une éclipse dessinée,
-400 × 600, `provisoire: true` dans src/config/dos.js) : `node scripts/audit-saison.mjs`
-le réclame tant que l'original n'a pas remplacé le fichier.
+Pour l'essayer, l'ensemble du Solstice (dos, bordure, typographie) est prêté
+au profil comme s'il était gagné (`dosEssais`, `ornements` du contexte de
+jeu). Le choix s'enregistre dans le profil, mais rien n'est versé : sur le
+site publié, un dos ou un ornement non gagné n'a rien à montrer et le site
+reprend le dos commun et une ligne sans ornement.
+
+## L'ensemble du Solstice Noir (18/11/2026)
+
+La dernière porte (25/12) verse l'ensemble `solstice-noir` (`COSMETIQUES`) :
+le dos entre dans `dos.gagnes`, l'ensemble dans `saisons[id].ensembles`.
+`ensemblesGagnes` (src/succes/classement.js) en tire la bordure et la
+typographie, qui se portent au profil comme celles d'une collection
+(`ornementsPossedes`).
+
+- Dos : `public/dos/solstice-noir.webp`, la carte d'hiver Art déco livrée le
+  18/11/2026 (1024 × 1536).
+- Bordure : filet d'argent, fil rouge houx, vert sapin sous les chiffres, et
+  aux coins le sapin, le houx et l'étoile du dos (`solstice-noir-coin.png`,
+  détouré du dos).
+- Typographie : Limelight pour le pseudo (argent), Marcellus pour le titre
+  (rouge houx), toutes deux sous licence SIL Open Font License.
+
+Règles Firestore : une bordure ou une typographie de collection n'est admise
+au classement que si `achats/{uid}` la montre payée. Un ensemble de saison est
+gagné dans la partie, que tient le navigateur : aucun serveur ne peut le
+vérifier, `ornementValide` l'admet donc tel quel (liste `['solstice-noir']`).
+Un joueur qui falsifierait sa partie pourrait le porter sans l'avoir gagné,
+comme il pourrait déjà se donner le dos.

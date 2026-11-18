@@ -35,11 +35,11 @@ export function trier(lignes, colonne) {
 
 export default function Classement() {
   const compte = useCompte();
-  const { etat, setEtat, succes, collections } = useJeu();
+  const { etat, setEtat, succes, ornements } = useJeu();
   // En version d'essai, sa propre ligne montre la bordure et la typographie
   // choisies, même venues d'un achat de test : sur cet écran seulement, rien
   // n'en est publié.
-  const ornementsEssai = PAIEMENT_DE_TEST ? ornementsPortes(etat.profil, collections) : null;
+  const ornementsEssai = PAIEMENT_DE_TEST ? ornementsPortes(etat.profil, ornements) : null;
   const { lireClassement, statut, utilisateur, sessionPrete } = compte;
   const [lignes, setLignes] = useState(null);
   const [erreur, setErreur] = useState(null);

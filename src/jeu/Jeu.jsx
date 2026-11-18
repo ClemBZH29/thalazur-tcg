@@ -27,7 +27,8 @@ import { doterApercu } from "../lib/sauvegarde/apercu.js";
 import { dosChoisi } from "../config/dos.js";
 import { poserDos } from "./dos.js";
 import { RECETTE_BOUTIQUE, achatsRetenus, memesAchats } from "./achats.js";
-import { DOS_PAR_ID } from "../config/dos.js";
+import { COSMETIQUES } from "../config/saisons.js";
+import { ornementsPossedes } from "../succes/classement.js";
 
 /**
  * La version d'essai (npm run recette:boutique) joue la saison dans un bac à
@@ -36,6 +37,11 @@ import { DOS_PAR_ID } from "../config/dos.js";
  * ce qui s'y ouvre ne rejoint la partie, ni donc le compte et le site publié.
  */
 const CLE_SAISON_ESSAI = "brume-thalazur:saison-essai";
+const AUCUN = [];
+const ESSAIS = {
+  dos: Object.values(COSMETIQUES).map((c) => c.dos).filter(Boolean),
+  ornements: Object.values(COSMETIQUES).flatMap((c) => [c.bordure, c.typo]).filter(Boolean),
+};
 const lireSaisonEssai = () => { try { return JSON.parse(localStorage.getItem(CLE_SAISON_ESSAI)) || {}; } catch { return {}; } };
 const DEFAUT = BOOSTER_DEFAUT;
 
@@ -105,12 +111,19 @@ export function Jeu({ children }) {
   // vu de tous, n'en vient jamais d'un achat de test.
   const collectionsReelles = useMemo(() => Object.keys(achats).filter((c) => achats[c].reel), [achats]);
 
+  // Version d'essai : les ensembles de saison (dos, bordure, typographie) se
+  // choisissent au profil comme s'ils étaient gagnés. Ils ne sont pas versés
+  // dans la partie : sur le site publié, le choix n'a rien à montrer.
+  const dosEssais = RECETTE_BOUTIQUE ? ESSAIS.dos : AUCUN;
+  // Les bordures et typographies proposées au profil.
+  const ornements = useMemo(
+    () => [...new Set([...ornementsPossedes(etat, collections), ...(RECETTE_BOUTIQUE ? ESSAIS.ornements : [])])],
+    [etat, collections],
+  );
+
   // Le dos choisi au profil habille toutes les cartes retournées du site.
   // (`dosChoisi` rend un objet du catalogue : stable d'un rendu à l'autre.)
-  // Version d'essai : le dos du Solstice Noir s'essaie sans être gagné, sur
-  // cet écran seulement (rien n'est enregistré).
-  const [dosEssai, setDosEssai] = useState(null);
-  const dos = (RECETTE_BOUTIQUE && dosEssai && DOS_PAR_ID[dosEssai]) || dosChoisi(etat, collections);
+  const dos = dosChoisi(etat, collections, dosEssais);
   useEffect(() => { poserDos(dos); }, [dos]);
 
   const [compteLu, setCompteLu] = useState(() => !compteSuivi());
@@ -388,12 +401,8 @@ export function Jeu({ children }) {
   const saisonBrute = useSaison(etatSaison, setEtatSaison, compteLu);
   const saison = useMemo(() => (RECETTE_BOUTIQUE ? {
     ...saisonBrute,
-    essai: {
-      reinitialiser: () => setSaisonsEssai({}),
-      dos: dosEssai,
-      essayerDos: (id) => setDosEssai((d) => (d === id ? null : id)),
-    },
-  } : saisonBrute), [saisonBrute, dosEssai]);
+    essai: { reinitialiser: () => setSaisonsEssai({}) },
+  } : saisonBrute), [saisonBrute]);
 
   /**
    * Le sachet offert que l'ouverture de cette extension consommerait : un
@@ -428,7 +437,7 @@ export function Jeu({ children }) {
     comptoirSauve: (etat.comptoir || {})[boosterId] || null, majComptoir,
     sfx, fichiers, setFichiers, nbImages, setNbImages,
     loupe, setLoupe, avis, setAvis,
-    achats, collections, collectionsReelles, poserAchats,
+    achats, collections, collectionsReelles, poserAchats, ornements, dosEssais,
   };
 
   return <Ctx.Provider value={valeur}>{children}</Ctx.Provider>;

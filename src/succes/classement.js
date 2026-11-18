@@ -9,6 +9,26 @@
 import { resumeClassement } from "./regles.js";
 import { cadrageValide } from "../lib/cadrage.js";
 import { estBordure, estTypo } from "../config/bordures.js";
+import { COSMETIQUES } from "../config/saisons.js";
+
+/**
+ * Les ornements gagnés en jeu : bordures et typographies des ensembles de
+ * saison versés dans la partie (`saisons[id].ensembles`).
+ */
+export function ensemblesGagnes(etat) {
+  const cles = new Set();
+  for (const S of Object.values(etat?.saisons || {})) {
+    for (const id of (Array.isArray(S?.ensembles) ? S.ensembles : [])) {
+      const ens = COSMETIQUES[id];
+      if (ens?.bordure) cles.add(ens.bordure);
+      if (ens?.typo) cles.add(ens.typo);
+    }
+  }
+  return [...cles];
+}
+
+/** Les clés d'ornements possédées : collections achetées et ensembles gagnés. */
+export const ornementsPossedes = (etat, collections = []) => [...new Set([...collections, ...ensemblesGagnes(etat)])];
 
 export const PSEUDO_MIN = 2;
 export const PSEUDO_MAX = 24;
@@ -28,14 +48,15 @@ export const pseudoValide = (v) => nettoyerPseudo(v).length >= PSEUDO_MIN;
 
 /**
  * La bordure et la typographie portées : celles choisies au profil, si le
- * joueur possède la collection (`collections`, lues dans `achats/{uid}`).
- * Les règles Firestore font la même vérification à l'écriture.
+ * joueur les possède (`possedes` : `ornementsPossedes`, les collections
+ * lues dans `achats/{uid}` et les ensembles gagnés). Les règles Firestore
+ * font la même vérification à l'écriture pour les collections.
  */
-export function ornementsPortes(profil, collections = []) {
+export function ornementsPortes(profil, possedes = []) {
   const p = profil || {};
   return {
-    bordure: estBordure(p.bordure) && collections.includes(p.bordure) ? p.bordure : null,
-    typo: estTypo(p.typo) && collections.includes(p.typo) ? p.typo : null,
+    bordure: estBordure(p.bordure) && possedes.includes(p.bordure) ? p.bordure : null,
+    typo: estTypo(p.typo) && possedes.includes(p.typo) ? p.typo : null,
   };
 }
 
@@ -47,7 +68,7 @@ export function ornementsPortes(profil, collections = []) {
 export function ligneClassement(catalogue, etat, mine, titres, collections = []) {
   const profil = etat.profil || {};
   const titre = titres.find((t) => t.id === profil.titre)?.titre || "";
-  const { bordure, typo } = ornementsPortes(profil, collections);
+  const { bordure, typo } = ornementsPortes(profil, ornementsPossedes(etat, collections));
   return {
     pseudo: nettoyerPseudo(profil.pseudo), titre, ...resumeClassement(catalogue, etat, mine),
     ...(bordure ? { bordure } : {}), ...(typo ? { typo } : {}),
