@@ -22,7 +22,6 @@ import * as Son from "../son/index.js";
 import { themeDonjon } from "../saison/regles.js";
 import { creerAnimationsDonjon } from "./animations.js";
 import { idPartie } from "../jeu/donjon.js";
-import { Lien } from "../lib/routeur.jsx";
 
 /**
  * Le Donjon : l'interface.
@@ -1178,12 +1177,6 @@ export default function Donjon({ jeu }) {
         {apprenti.avance < 1 && (
           <p className="dj-bandeau" title="Tant que la collection est jeune, les adversaires sont affaiblis et le butin réduit. Tout revient à la normale au fil des descentes jouées, victoires ou chutes. L'expérience est entière.">
             <b>Apprentissage</b> · adversaires {pourcent(apprenti.difficulte)} · butin {pourcent(apprenti.gain)} · encore {apprenti.restant} descente{apprenti.restant > 1 ? "s" : ""}
-          </p>
-        )}
-        {mode === "infini" && !entreeOfferte && !ticketsInfini && (
-          <p className="dj-bandeau dj-bandeau-ticket">
-            <b>Pas de ticket</b> · l'infini s'ouvre avec un ticket, 100 PO à la boutique, ou 900 PO les dix.{" "}
-            <Lien vers="/boutique" actif={false}>Acheter des tickets</Lien>
           </p>
         )}
         {avis && <p className="dj-bandeau" role="status">{avis}</p>}

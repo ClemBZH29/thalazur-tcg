@@ -731,4 +731,20 @@
 /* Les tickets de l'infini (1.1.2) : la puce montre le ticket doré et le
    nombre en poche ; sans ticket, un bandeau mène à la boutique. */
 .dj-puce-ticket img { width: 26px; height: auto; margin: -4px 0; transform: rotate(-8deg); }
-.dj-bandeau-ticket a { color: var(--lamp); font-weight: 600; }
+
+/* À droite du titre : les tickets en poche et le chemin de la boutique. */
+.dj-titre { align-items: center; }
+.dj-tickets { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 14px 4px 8px;
+  border-radius: 100px; border: 1px solid var(--edge-ui); color: var(--ink2); text-decoration: none;
+  font-size: 13.5px; font-weight: 600; white-space: nowrap; transition: border-color .15s, color .15s, background .15s; }
+.dj-tickets:hover { border-color: var(--lamp); color: var(--ink); }
+.dj-tickets img { width: 40px; height: auto; transform: rotate(-8deg); }
+.dj-tickets-n { color: var(--lamp); font-variant-numeric: tabular-nums; }
+.dj-tickets-action { padding-left: 8px; border-left: 1px solid var(--edge-hi); }
+/* Sans ticket, le bouton s'allume : c'est le chemin pour entrer dans l'infini. */
+.dj-tickets.sans-ticket { border-color: var(--lamp); color: var(--lamp); background: color-mix(in srgb, var(--lamp) 8%, transparent); }
+.dj-tickets.sans-ticket .dj-tickets-n { color: var(--ink3); }
+@media (max-width: 720px) {
+  .dj-tickets { min-height: 36px; padding: 3px 12px 3px 6px; font-size: 12.5px; }
+  .dj-tickets img { width: 32px; }
+}
