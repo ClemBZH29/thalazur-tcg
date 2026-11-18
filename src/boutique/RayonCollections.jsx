@@ -4,7 +4,8 @@ import { COLLECTIONS, CONSENTEMENT, adresseAchat, prixAffiche } from "../config/
 import { DOS_PAR_ID, choisirDos, dosChoisi, dosDisponibles } from "../config/dos.js";
 import { LEGAL } from "../config/legal.js";
 import { BOOSTERS } from "../extensions/index.js";
-import { PAIEMENT_A_COTE, PAIEMENT_DE_TEST } from "../jeu/achats.js";
+import { PAIEMENT_A_COTE, PAIEMENT_DE_TEST, oublierAchats } from "../jeu/achats.js";
+import { chargerFirebase } from "../lib/nuage/firebase.js";
 import { useCompte } from "../jeu/Compte.jsx";
 import { useJeu } from "../jeu/Jeu.jsx";
 import { CLIP_BAS, CLIP_HAUT, LIGNE_COUPE } from "../lib/dechirure.js";
@@ -395,6 +396,56 @@ function Volet({ cle, classement, onFermer }) {
   );
 }
 
+/**
+ * Version d'essai seulement : remet à zéro les collections achetées, pour
+ * rejouer un achat. Efface `achats/{uid}` (les règles Firestore laissent son
+ * propriétaire l'effacer). Les dos gratuits (commun, Éclaireur, saison) sont
+ * dans la sauvegarde et ne bougent pas ; un dos de collection équipé retombe
+ * de lui-même sur le dos commun. Refusé si un achat réel figure parmi les
+ * achats : il ne doit jamais pouvoir disparaître d'un clic.
+ */
+function RemiseAZero() {
+  const { achats, collections, poserAchats } = useJeu();
+  const { statut, utilisateur } = useCompte();
+  const [etape, setEtape] = useState("repos");
+  if (!PAIEMENT_DE_TEST || statut !== "connecte" || !utilisateur || !collections.length) return null;
+  const reel = Object.values(achats).some((a) => a.reel);
+
+  const effacer = async () => {
+    setEtape("envoi");
+    try {
+      const { F, db } = await chargerFirebase();
+      await F.deleteDoc(F.doc(db, "achats", utilisateur.uid));
+      oublierAchats();
+      poserAchats({});
+      setEtape("fait");
+    } catch {
+      setEtape("erreur");
+    }
+  };
+
+  return (
+    <div className="col-remise">
+      {reel ? (
+        <p className="col-pied">Un achat réel figure parmi vos collections : la remise à zéro d'essai est désactivée.</p>
+      ) : etape === "confirmer" ? (
+        <>
+          <span>Retirer vos {collections.length} collection{collections.length > 1 ? "s" : ""} d'essai ? Vos dos gratuits restent.</span>
+          <button type="button" className="btn quiet sm" onClick={effacer}>Oui, tout retirer</button>
+          <button type="button" className="btn quiet sm" onClick={() => setEtape("repos")}>Annuler</button>
+        </>
+      ) : (
+        <>
+          <button type="button" className="btn quiet sm" disabled={etape === "envoi"} onClick={() => setEtape("confirmer")}>
+            Réinitialiser mes collections d'essai
+          </button>
+          {etape === "erreur" && <span className="avis ko">La remise à zéro a échoué. Réessayez.</span>}
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function RayonCollections() {
   const { etat, collections, succes } = useJeu();
   const [ouverte, setOuverte] = useState(null);
@@ -467,6 +518,7 @@ export default function RayonCollections() {
         </span>
         <Lien vers="/profil/dos" actif={false}>Choisir mon dos et ma bordure au profil</Lien>
       </div>
+      <RemiseAZero />
       <p className="col-mention">
         Paiement sécurisé par Stripe. La collection est rattachée à votre compte Google et arrive dans
         la minute. <a href={CONDITIONS} target="_blank" rel="noopener">Conditions de vente</a>

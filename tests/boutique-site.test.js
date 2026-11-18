@@ -218,6 +218,16 @@ describe("le rayon dans le site", () => {
     expect(CONSENTEMENT.site.length).toBeGreaterThan(60);
   });
 
+  test("la remise à zéro des collections n'existe qu'en essai, et jamais avec un achat réel", () => {
+    const rayon = lire("../src/boutique/RayonCollections.jsx");
+    expect(rayon).toMatch(/if \(!PAIEMENT_DE_TEST \|\| statut !== "connecte"/);
+    expect(rayon).toMatch(/const reel = Object\.values\(achats\)\.some\(\(a\) => a\.reel\);/);
+    expect(rayon).toMatch(/\{reel \? \(/);
+    // Seul le document des achats est effacé : jamais la partie, où vivent les dos gratuits.
+    expect(rayon.match(/deleteDoc\(/g)).toHaveLength(1);
+    expect(rayon).toContain(`F.deleteDoc(F.doc(db, "achats", utilisateur.uid))`);
+  });
+
   test("aucun script ni adresse de Stripe dans le site, hors les liens du catalogue", () => {
     for (const [fichier, source] of sources("../src")) {
       if (fichier.replace(/\\/g, "/") === "config/boutique.js") continue;
