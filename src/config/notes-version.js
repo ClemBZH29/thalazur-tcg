@@ -8,6 +8,37 @@
  */
 export const NOTES = [
   {
+    version: "1.1.2",
+    titre: "Le Solstice Noir",
+    intro: "Du 01/12 au 25/12, Mendares ouvre le calendrier du Solstice Noir : une porte par jour, un défi par jour, des cartes promo et un dos de carte que vous ne retrouverez nulle part ailleurs. La boutique fait peau neuve, et l'infini du Donjon s'ouvre désormais avec un ticket.",
+    sections: [
+      {
+        titre: "Nouveautés",
+        lignes: [
+          ["Le Solstice Noir, du 01/12 au 25/12.", "Un nouvel onglet, Saison, le temps de l'événement : un calendrier de vingt-cinq portes, une à ouvrir chaque jour. Derrière : des PO, des boosters, et les quatre cartes promo du Solstice. La dernière porte, la nuit du 25, cache le dos du Solstice Noir."],
+          ["Une porte manquée n'est pas perdue.", "Chaque jour, en plus de celle du jour, une porte manquée se rouvre. Les portes restent ouvrables jusqu'au 31/12."],
+          ["Le défi du jour.", "Chaque jour, Mendares vous lance un défi : 50 PO à la clé. À 10 défis réussis, un booster ; à 20, une carte promo de plus."],
+          ["Quatre cartes promo.", "Kobold du Solstice, Coin du feu, Caisse de vin du Tratoë et Mendares du Solstice rejoignent la bibliothèque, dans un onglet à part, et descendent au Donjon avec vous."],
+          ["Une valse d'hiver.", "Le Solstice a son thème musical, dans l'onglet Saison, et au Donjon si vous le gardez (réglage dans votre profil)."],
+          ["La boutique en trois rayons.", "Boosters, Objets et Collections, chacun à sa place, avec un sommaire pour y aller d'un geste."],
+          ["Les tickets du Donjon infini.", "L'entrée de l'infini ne se paie plus au Donjon : elle se fait avec un ticket, acheté à la boutique. 100 PO le ticket, 900 PO les dix. Une réserve de trente tickets au plus. Au Donjon, un bouton à côté du titre mène tout droit à la boutique."],
+        ],
+      },
+      {
+        titre: "Équilibrage",
+        lignes: [
+          ["L'artificier, retravaillé.", "Passif « Ouvrage solide » : ses remparts tiennent trois tours au lieu de deux. Deux remparts rien qu'à lui : la Boule fumigène (50 % d'esquive pour toute l'équipe) et le Mur d'épines (armure +2, et qui frappe se prend les dégâts qu'il fait)."],
+        ],
+      },
+      {
+        titre: "Corrections",
+        lignes: [
+          ["Chargement plus léger :", "les pages s'ouvrent à la demande, les images ne retiennent plus la mémoire du téléphone, la musique pèse près de quatre fois moins."],
+        ],
+      },
+    ],
+  },
+  {
     version: "1.1.0",
     titre: "Mimiques et Donjon en PO",
     intro: "Première mise à jour depuis l'ouverture : des coffres qui mordent, un colporteur qui rachète vos reliques, un Donjon qui parle enfin une seule langue, la PO, et deux bugs qui coûtaient cher corrigés.",

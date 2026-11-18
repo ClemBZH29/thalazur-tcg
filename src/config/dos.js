@@ -37,8 +37,11 @@ export const DOS = [
   },
   {
     // Dernière porte du calendrier du Solstice Noir (src/config/saisons.js).
-    // L'image reste à livrer : `scripts/audit-saison.mjs` le signale.
+    // Image provisoire (400 × 600, une éclipse dessinée) pour l'essai de la
+    // version d'essai : l'originale reste à livrer, `scripts/audit-saison.mjs`
+    // le signale tant que `provisoire` est posé.
     id: "solstice-noir",
+    provisoire: true,
     nom: "Dos du Solstice Noir",
     fichier: "dos/solstice-noir.webp",
     fond: "#050a08",

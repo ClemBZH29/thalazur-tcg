@@ -91,6 +91,7 @@ for (const s of SAISONS) {
   for (const r of [...s.portes, ...s.paliers.map((p) => p.recompense)]) {
     const dos = r.cosmetique && DOS_PAR_ID[COSMETIQUES[r.cosmetique]?.dos];
     if (dos && !existsSync(new URL(`../public/${dos.fichier}`, import.meta.url))) manques.push(`image du dos « ${dos.nom} » (public/${dos.fichier})`);
+    else if (dos?.provisoire) manques.push(`image définitive du dos « ${dos.nom} » (public/${dos.fichier} est provisoire)`);
   }
   if (!existsSync(new URL(`../src/extensions/${s.promo}/roster.json`, import.meta.url))) {
     manques.push(`cartes promo : extension src/extensions/${s.promo}/ sans roster (les cartes gagnées attendront dans la partie)`);

@@ -6,6 +6,7 @@ import Icone from "../components/Icone.jsx";
 import { formatDuree } from "../lib/economie.js";
 import { DOS_PAR_ID } from "../config/dos.js";
 import { COSMETIQUES } from "../config/saisons.js";
+import { plusJours } from "../saison/regles.js";
 import { replique } from "../saison/voix.js";
 import { urlDos } from "../jeu/dos.js";
 import "../styles/saison.css";
@@ -157,6 +158,42 @@ function Paliers({ reussis, paliers, total, cartes }) {
   );
 }
 
+/**
+ * Version d'essai : le jour simulé, la remise à zéro du calendrier, l'essai
+ * du dos de la saison. Le calendrier d'essai vit à part de la partie et ses
+ * récompenses ne sont versées nulle part (src/jeu/Jeu.jsx).
+ */
+function EssaiSaison({ s, jour, saison }) {
+  const [confirmer, setConfirmer] = useState(false);
+  const aller = (j) => { if (j >= s.debut && j <= s.grace) saison.changerJour(j); };
+  const dos = COSMETIQUES[s.portes.find((r) => r.cosmetique)?.cosmetique]?.dos;
+  return (
+    <section className="ssn-essai" aria-label="Version d'essai">
+      <p><b>Version d'essai</b> · jour simulé : {date(jour)}. Le calendrier d'essai n'est pas votre partie : ses récompenses ne sont pas versées.</p>
+      <div className="ssn-essai-actions">
+        <button type="button" className="btn quiet sm" disabled={jour <= s.debut} onClick={() => aller(plusJours(jour, -1))}>Jour précédent</button>
+        <button type="button" className="btn quiet sm" disabled={jour >= s.grace} onClick={() => aller(plusJours(jour, 1))}>Jour suivant</button>
+        <button type="button" className="btn quiet sm" onClick={() => aller(s.debut)}>{date(s.debut)}</button>
+        <button type="button" className="btn quiet sm" onClick={() => aller(s.fin)}>{date(s.fin)}</button>
+        {confirmer ? (
+          <>
+            <button type="button" className="btn quiet sm" onClick={() => { saison.essai.reinitialiser(); setConfirmer(false); }}>Oui, tout refermer</button>
+            <button type="button" className="btn quiet sm" onClick={() => setConfirmer(false)}>Annuler</button>
+          </>
+        ) : (
+          <button type="button" className="btn quiet sm" onClick={() => setConfirmer(true)}>Réinitialiser le calendrier</button>
+        )}
+        {dos && (
+          <button type="button" className="btn quiet sm" aria-pressed={saison.essai.dos === dos}
+            onClick={() => saison.essai.essayerDos(dos)}>
+            {saison.essai.dos === dos ? "Retirer le dos du Solstice" : "Essayer le dos du Solstice"}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export default function PageSaison() {
   const { saison, mouvementReduit } = useJeu();
   const [neuve, setNeuve] = useState(null);
@@ -207,6 +244,8 @@ export default function PageSaison() {
           <span className="ssn-bulle">{replique(s.id, humeur, jour)}</span>
         </p>
       </header>
+
+      {saison.essai && <EssaiSaison s={s} jour={jour} saison={saison} />}
 
       <div className="ssn-corps">
         <section className="ssn-calendrier" aria-label="Calendrier">

@@ -166,3 +166,14 @@
   .ssn-date { display: none; }
   .ssn-hote { flex-direction: column; gap: 6px; }
 }
+
+/* ── Version d'essai ───────────────────────────────────────────────
+   Le bandeau des outils de test (jour simulé, remise à zéro, dos) :
+   n'existe que dans la version d'essai (npm run recette:boutique). */
+.ssn-essai {
+  margin: 0 0 20px; padding: 10px 14px; border-radius: 10px;
+  border: 1px dashed var(--edge); background: var(--panel); color: var(--ink2);
+}
+.ssn-essai p { margin: 0 0 8px; }
+.ssn-essai b { color: var(--ink); }
+.ssn-essai-actions { display: flex; flex-wrap: wrap; gap: 6px; }

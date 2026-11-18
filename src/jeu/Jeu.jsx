@@ -26,7 +26,17 @@ import { APERCU } from "../config/apercu.js";
 import { doterApercu } from "../lib/sauvegarde/apercu.js";
 import { dosChoisi } from "../config/dos.js";
 import { poserDos } from "./dos.js";
-import { achatsRetenus, memesAchats } from "./achats.js";
+import { RECETTE_BOUTIQUE, achatsRetenus, memesAchats } from "./achats.js";
+import { DOS_PAR_ID } from "../config/dos.js";
+
+/**
+ * La version d'essai (npm run recette:boutique) joue la saison dans un bac à
+ * sable : le calendrier y vit à part (`brume-thalazur:saison-essai`, sur cet
+ * appareil seulement) et ses récompenses ne sont versées nulle part. Rien de
+ * ce qui s'y ouvre ne rejoint la partie, ni donc le compte et le site publié.
+ */
+const CLE_SAISON_ESSAI = "brume-thalazur:saison-essai";
+const lireSaisonEssai = () => { try { return JSON.parse(localStorage.getItem(CLE_SAISON_ESSAI)) || {}; } catch { return {}; } };
 const DEFAUT = BOOSTER_DEFAUT;
 
 
@@ -97,7 +107,10 @@ export function Jeu({ children }) {
 
   // Le dos choisi au profil habille toutes les cartes retournées du site.
   // (`dosChoisi` rend un objet du catalogue : stable d'un rendu à l'autre.)
-  const dos = dosChoisi(etat, collections);
+  // Version d'essai : le dos du Solstice Noir s'essaie sans être gagné, sur
+  // cet écran seulement (rien n'est enregistré).
+  const [dosEssai, setDosEssai] = useState(null);
+  const dos = (RECETTE_BOUTIQUE && dosEssai && DOS_PAR_ID[dosEssai]) || dosChoisi(etat, collections);
   useEffect(() => { poserDos(dos); }, [dos]);
 
   const [compteLu, setCompteLu] = useState(() => !compteSuivi());
@@ -358,7 +371,29 @@ export function Jeu({ children }) {
   const donjon = useDonjon(etat, setEtat, test);
   const expeditions = useExpeditions(etat, setEtat, compteLu);
   const missions = useMissions(etat, setEtat, compteLu);
-  const saison = useSaison(etat, setEtat, compteLu);
+  // En essai, la saison lit la partie mais n'écrit que son calendrier, à part.
+  const [saisonsEssai, setSaisonsEssai] = useState(() => (RECETTE_BOUTIQUE ? lireSaisonEssai() : null));
+  useEffect(() => {
+    if (!RECETTE_BOUTIQUE) return;
+    try { localStorage.setItem(CLE_SAISON_ESSAI, JSON.stringify(saisonsEssai)); } catch { /* quota */ }
+  }, [saisonsEssai]);
+  const etatSaison = useMemo(() => (RECETTE_BOUTIQUE ? { ...etat, saisons: saisonsEssai } : etat), [etat, saisonsEssai]);
+  const setEtatSaison = useCallback((f) => {
+    if (!RECETTE_BOUTIQUE) { setEtat(f); return; }
+    setSaisonsEssai((avant) => {
+      const e = typeof f === "function" ? f({ ...etatCourant.current, saisons: avant }) : f;
+      return e?.saisons ?? avant;
+    });
+  }, [setEtat]);
+  const saisonBrute = useSaison(etatSaison, setEtatSaison, compteLu);
+  const saison = useMemo(() => (RECETTE_BOUTIQUE ? {
+    ...saisonBrute,
+    essai: {
+      reinitialiser: () => setSaisonsEssai({}),
+      dos: dosEssai,
+      essayerDos: (id) => setDosEssai((d) => (d === id ? null : id)),
+    },
+  } : saisonBrute), [saisonBrute, dosEssai]);
 
   /**
    * Le sachet offert que l'ouverture de cette extension consommerait : un

@@ -174,3 +174,23 @@ Jamais en production.
   mission de plus.
 - **Ajouter une saison**, c'est une entrée de plus dans `SAISONS` : dates,
   portes, défis, paliers, hôte.
+
+## La saison dans la version d'essai (18/11/2026)
+
+La version d'essai en ligne (`npm run recette:boutique`, canal `boutique`)
+affiche l'onglet Saison comme au premier jour de l'événement : le jour simulé
+part du 01/12/2026 (`JOUR_ESSAI`, src/jeu/saison.js) et `?saison=AAAA-MM-JJ`
+le change toujours. Un bandeau en tête de page (`EssaiSaison`,
+src/routes/PageSaison.jsx) avance ou recule d'un jour, saute au premier ou au
+dernier jour, remet le calendrier à zéro et fait essayer le dos du Solstice
+Noir comme dos des cartes, sur cet écran seulement.
+
+Rien de ce qui s'y joue ne rejoint la partie : la saison lit la partie (pour
+les défis) mais n'écrit que son calendrier, à part, dans
+`brume-thalazur:saison-essai` sur l'appareil (src/jeu/Jeu.jsx). Les
+récompenses (PO, boosters, cartes promo, dos) ne sont versées nulle part, et
+donc jamais synchronisées vers le compte ni visibles sur le site publié.
+
+Le dos `public/dos/solstice-noir.webp` est provisoire (une éclipse dessinée,
+400 × 600, `provisoire: true` dans src/config/dos.js) : `node scripts/audit-saison.mjs`
+le réclame tant que l'original n'a pas remplacé le fichier.

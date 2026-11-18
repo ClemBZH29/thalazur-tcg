@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { APERCU } from "../config/apercu.js";
+import { RECETTE_BOUTIQUE as RECETTE } from "./achats.js";
 import { BOOSTER_PAR_ID } from "../extensions/index.js";
 import { CATALOGUE } from "../succes/catalogue.js";
 import { construirePool, deduireGrades } from "../lib/roster.js";
@@ -29,21 +30,31 @@ function cartesPromo(ext) {
 }
 
 /**
- * Le jour simulé de l'aperçu et du développement : `?saison=2026-12-10` dans
- * l'adresse le fixe pour l'onglet (jusqu'à `?saison=` vide), de quoi essayer
- * le calendrier en novembre. Jamais en production.
+ * Le jour simulé de l'aperçu, du développement et de la version d'essai :
+ * `?saison=2026-12-10` dans l'adresse le fixe pour l'onglet (jusqu'à
+ * `?saison=` vide), de quoi essayer le calendrier en novembre. La version
+ * d'essai part du premier jour de l'événement, et se règle depuis l'onglet
+ * Saison (`fixerJourSimule`). Jamais en production.
  */
-const SIMULABLE = APERCU || import.meta.env?.DEV;
-function jourSimule() {
+const SIMULABLE = APERCU || import.meta.env?.DEV || RECETTE;
+export const JOUR_ESSAI = "2026-12-01";
+const valide = (j) => /^\d{4}-\d{2}-\d{2}$/.test(j || "");
+export function jourSimule() {
   if (!SIMULABLE || typeof window === "undefined") return null;
   try {
     const p = new URLSearchParams(window.location.search).get("saison");
     if (p !== null) {
-      if (/^\d{4}-\d{2}-\d{2}$/.test(p)) sessionStorage.setItem("saison-jour", p);
+      if (valide(p)) sessionStorage.setItem("saison-jour", p);
       else sessionStorage.removeItem("saison-jour");
     }
-    return sessionStorage.getItem("saison-jour");
-  } catch { return null; }
+    return sessionStorage.getItem("saison-jour") || (RECETTE ? JOUR_ESSAI : null);
+  } catch { return RECETTE ? JOUR_ESSAI : null; }
+}
+
+/** Version d'essai : change le jour simulé (rien en production). */
+export function fixerJourSimule(j) {
+  if (!SIMULABLE || !valide(j)) return;
+  try { sessionStorage.setItem("saison-jour", j); } catch { /* le jour reste celui d'avant */ }
 }
 
 /** L'instant du jeu : maintenant, ou le jour simulé à l'heure qu'il est. */
@@ -110,8 +121,12 @@ export function useSaison(etat, setEtat, pret = true) {
     });
   }, [pret, s, setEtat]);
 
+  /** Version d'essai : aller à un autre jour de l'événement. */
+  const changerJour = useCallback((j) => { fixerJourSimule(j); setHorloge(Date.now()); }, []);
+
   return {
     saison: s, ...(evaluation || { aReclamer: 0 }),
+    jour, changerJour,
     cartes: s ? cartesPromo(s.promo) : {},
     avantMinuit: avantMinuit(maintenant()),
     ouvrir, reclamer,
