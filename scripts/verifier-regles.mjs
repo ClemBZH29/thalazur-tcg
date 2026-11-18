@@ -4,7 +4,7 @@
  * Les règles ne se testent pas dans `npm test` : il faut l'émulateur
  * Firestore (Java). À lancer à la main, depuis le dossier du dépôt :
  *
- *   npm i --no-save firebase-tools @firebase/rules-unit-testing
+ *   npm i --no-save firebase-tools @firebase/rules-unit-testing@5   (la 6 demande firebase 13)
  *   npx firebase-tools emulators:exec --only firestore --project demo-thalazur "node scripts/verifier-regles.mjs"
  *
  * Le projet « demo-… » est un projet fictif : rien ne touche à la production.
