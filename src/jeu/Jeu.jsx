@@ -26,6 +26,7 @@ import { APERCU } from "../config/apercu.js";
 import { doterApercu } from "../lib/sauvegarde/apercu.js";
 import { dosChoisi } from "../config/dos.js";
 import { poserDos } from "./dos.js";
+import { achatsRetenus, memesAchats } from "./achats.js";
 const DEFAUT = BOOSTER_DEFAUT;
 
 
@@ -84,9 +85,16 @@ export function Jeu({ children }) {
    * réalisées sur l'ordinateur. Le gain passif, lui, continue : la fusion de
    * la bourse sait qu'il court sur l'horloge.
    */
+  // Les achats de la boutique : `{ clé de collection: { session, reel } }`.
+  // Ils ne sont pas dans `etat` : seul le serveur les écrit, dans
+  // `achats/{uid}`, et `EcouteAchats.jsx` les pose ici à mesure qu'il les lit.
+  const [achats, setAchats] = useState(achatsRetenus);
+  const poserAchats = useCallback((nouveaux) => setAchats((a) => (memesAchats(a, nouveaux) ? a : nouveaux)), []);
+  const collections = useMemo(() => Object.keys(achats), [achats]);
+
   // Le dos choisi au profil habille toutes les cartes retournées du site.
   // (`dosChoisi` rend un objet du catalogue : stable d'un rendu à l'autre.)
-  const dos = dosChoisi(etat);
+  const dos = dosChoisi(etat, collections);
   useEffect(() => { poserDos(dos); }, [dos]);
 
   const [compteLu, setCompteLu] = useState(() => !compteSuivi());
@@ -382,6 +390,7 @@ export function Jeu({ children }) {
     comptoirSauve: (etat.comptoir || {})[boosterId] || null, majComptoir,
     sfx, fichiers, setFichiers, nbImages, setNbImages,
     loupe, setLoupe, avis, setAvis,
+    achats, collections, poserAchats,
   };
 
   return <Ctx.Provider value={valeur}>{children}</Ctx.Provider>;

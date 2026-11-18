@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import Icone from "./components/Icone.jsx";
 import Brume from "./components/Brume.jsx";
 import Loupe from "./components/Loupe.jsx";
@@ -13,6 +13,9 @@ import PageOuverture from "./routes/PageOuverture.jsx";
 import PageBibliotheque from "./routes/PageBibliotheque.jsx";
 import BoutonCompte from "./components/BoutonCompte.jsx";
 import { Compte } from "./jeu/Compte.jsx";
+import EcouteAchats from "./jeu/EcouteAchats.jsx";
+import { RAYON_COLLECTIONS } from "./jeu/achats.js";
+import { sessionRetour } from "./config/boutique.js";
 import BandeauCookies from "./components/BandeauCookies.jsx";
 import ChoixPseudo from "./components/ChoixPseudo.jsx";
 /* Les feuilles du grimoire et des missions restent importées ici, à la place
@@ -63,6 +66,8 @@ const PageExpeditions = lazy(chargerExpeditions);
 const PageReliquaire = lazy(chargerReliquaire);
 const PageComptoir = lazy(chargerComptoir);
 const PageMines = lazy(chargerMines);
+// La fenêtre du retour de Stripe : seulement si l'adresse porte `?achat=…`.
+const RetourAchat = lazy(() => import("./boutique/RetourAchat.jsx"));
 
 /* Les réglages de meneur (roster, portraits, taux, mode test) ne sont plus
    une page du site : ils n'existent qu'en développement (`npm run dev`).
@@ -95,8 +100,15 @@ const PAGES = [
   ...(import.meta.env.DEV ? [{ vers: "/reglages", nom: "Réglages MJ", court: "MJ", ico: "reglages" }] : []),
 ];
 
+/**
+ * La boutique tient sur un écran tant qu'elle n'a qu'un rayon. Avec le rayon
+ * des collections (src/jeu/achats.js), elle défile et retrouve son pied, où
+ * mène le lien vers les mentions légales.
+ */
+const BOUTIQUE_PLEINE = !RAYON_COLLECTIONS;
+
 /** Pages dessinées pour tenir sur un écran, sans défilement ni pied. */
-const PLEIN = new Set(["/", "/boutique", "/mines", "/reliquaire", "/missions", "/succes"]);
+const PLEIN = new Set(["/", ...(BOUTIQUE_PLEINE ? ["/boutique"] : []), "/mines", "/reliquaire", "/missions", "/succes"]);
 
 /** Racine d'une page : « /boutique/troupe » appartient à « /boutique ». */
 const racine = (chemin) => "/" + (chemin.split("/")[1] || "");
@@ -175,6 +187,9 @@ function Coque() {
   // droite, là où tombe le pouce. Sur grand écran, rien ne change.
   const [menu, setMenu] = useState(false);
   useEffect(() => { setMenu(false); }, [chemin]);
+  // Retour de la page de paiement de Stripe (src/boutique/RetourAchat.jsx).
+  const [retourAchat, setRetourAchat] = useState(() => sessionRetour(window.location.search));
+  const fermerRetourAchat = useCallback(() => setRetourAchat(null), []);
   useEffect(() => {
     if (!menu) return;
     nav.current?.querySelector("a.on, a")?.focus();
@@ -302,7 +317,7 @@ function Coque() {
           déménagé de l'accueil vers la boutique. L'accueil est devenu une
           vitrine à quatre sections : elle défile, et le traitement pleine
           hauteur y écrasait les marges de tous les titres. */}
-      <div className={`shell${chemin === "/boutique" || chemin === "/" ? " plein" : ""}${chemin === "/mines" ? " mines-plein" : ""}`}>
+      <div className={`shell${(chemin === "/boutique" && BOUTIQUE_PLEINE) || chemin === "/" ? " plein" : ""}${chemin === "/mines" ? " mines-plein" : ""}`}>
         {/* Le bandeau et la barre d'onglets sont frères, pas imbriqués. Le
             bandeau porte un flou d'arrière-plan, et un `backdrop-filter`
             devient bloc conteneur de ses descendants en position fixe : la
@@ -412,6 +427,11 @@ function Coque() {
         </div>
       </div>
 
+      {retourAchat && (
+        <Suspense fallback={null}>
+          <RetourAchat session={retourAchat} onFermer={fermerRetourAchat} />
+        </Suspense>
+      )}
       <RetourExpeditions occupe={occupe} />
       <AnnonceReliquaire occupe={occupe} />
       <BandeauCookies />
@@ -460,6 +480,7 @@ export default function App() {
     <Routeur>
       <Jeu>
         <Compte>
+          <EcouteAchats />
           <Garde />
         </Compte>
       </Jeu>

@@ -80,6 +80,7 @@ src/
   jeu/          l'état du jeu partagé par les pages (Jeu.jsx) et le compte (Compte.jsx)
   <module>/     donjon, mines, comptoir, expeditions, reliquaire, missions, succes
                 — chacun avec ses règles pures (regles.js), testées à nu
+  boutique/     le rayon des collections (achats en euros) et le retour de paiement
   extensions/   une extension par dossier
   lib/          stockage et migrations, synchro (nuage/), tirage, routeur, audio
   routes/       une page par adresse

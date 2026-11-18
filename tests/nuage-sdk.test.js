@@ -14,7 +14,8 @@ const appeles = (source, lettre) => [...new Set(
   [...source.matchAll(new RegExp(`\\b${lettre}\\.([A-Za-z]+)`, "g"))].map((m) => m[1]))].sort();
 
 describe("réexports du SDK Firebase", () => {
-  const compte = lire("../src/jeu/Compte.jsx");
+  // Le compte, et l'écoute des achats de la boutique, qui lit Firestore de la même façon.
+  const compte = lire("../src/jeu/Compte.jsx") + lire("../src/jeu/EcouteAchats.jsx");
   const nuage = lire("../src/lib/nuage/firebase.js");
 
   test("chaque fonction Firestore lue par F.xxx est réexportée", () => {

@@ -9,6 +9,11 @@
  *
  * Dans la sauvegarde : `dos: { gagnes: [id…], choisi: id | null }`. Le dos
  * commun n'a pas à être gagné ; `choisi` nul ou inconnu le désigne.
+ *
+ * Le dos d'une collection de la boutique (`collection`) ne se gagne pas : il
+ * appartient à qui a acheté la collection, d'après `achats/{uid}`, que seul
+ * le serveur écrit. L'inscrire dans `gagnes` ne le donne donc pas. Le choix,
+ * lui, reste dans la sauvegarde comme pour les autres dos.
  */
 export const DOS_DEFAUT = "brumes";
 
@@ -41,20 +46,63 @@ export const DOS = [
     puce: "Solstice Noir 2026",
     obtention: "Dernière porte du calendrier du Solstice Noir, la nuit du 25 décembre 2026.",
   },
+  // Les dos des collections (src/config/boutique.js). Images provisoires,
+  // en 400 × 600, tirées de la maquette : à remplacer par les originaux en
+  // 1024 × 1536 avant l'ouverture de la vente.
+  {
+    id: "salamangre",
+    nom: "Dos de la Famille Salamangre",
+    fichier: "dos/salamangre.webp",
+    fond: "#223320",
+    exclusif: true,
+    collection: "salamangre",
+    puce: "Collection",
+    obtention: "Collection Famille Salamangre, à la boutique.",
+  },
+  {
+    id: "voute-celeste",
+    nom: "Dos de la Voûte Céleste",
+    fichier: "dos/voute-celeste.webp",
+    fond: "#10141b",
+    exclusif: true,
+    collection: "voute-celeste",
+    puce: "Collection",
+    obtention: "Collection Voûte Céleste, à la boutique.",
+  },
+  {
+    id: "chaines-infernales",
+    nom: "Dos des Chaînes Infernales",
+    fichier: "dos/chaines-infernales.webp",
+    fond: "#191311",
+    exclusif: true,
+    collection: "chaines-infernales",
+    puce: "Collection",
+    obtention: "Collection Chaînes Infernales, à la boutique.",
+  },
 ];
 
 export const DOS_PAR_ID = Object.fromEntries(DOS.map((d) => [d.id, d]));
 
-/** Les dos que le joueur peut choisir : le commun, plus ceux qu'il a gagnés. */
-export function dosDisponibles(etat) {
+/**
+ * Les dos que le joueur peut choisir : le commun, ceux qu'il a gagnés, et
+ * ceux des collections qu'il possède (`collections` : leurs clés).
+ */
+export function dosDisponibles(etat, collections = []) {
   const gagnes = new Set(Array.isArray(etat?.dos?.gagnes) ? etat.dos.gagnes : []);
-  return DOS.filter((d) => d.id === DOS_DEFAUT || gagnes.has(d.id));
+  const possedees = new Set(collections);
+  return DOS.filter((d) => d.id === DOS_DEFAUT
+    || (d.collection ? possedees.has(d.collection) : gagnes.has(d.id)));
 }
 
-/** Le dos affiché : le choisi s'il est gagné, le commun sinon. */
-export function dosChoisi(etat) {
+/** Le dos affiché : le choisi s'il est disponible, le commun sinon. */
+export function dosChoisi(etat, collections = []) {
   const id = etat?.dos?.choisi;
-  return dosDisponibles(etat).find((d) => d.id === id) || DOS_PAR_ID[DOS_DEFAUT];
+  return dosDisponibles(etat, collections).find((d) => d.id === id) || DOS_PAR_ID[DOS_DEFAUT];
+}
+
+/** L'état avec ce dos choisi. Il ne s'affichera que s'il est disponible. */
+export function choisirDos(etat, id) {
+  return { ...etat, dos: { gagnes: Array.isArray(etat?.dos?.gagnes) ? etat.dos.gagnes : [], choisi: id } };
 }
 
 /** Ajoute un dos gagné (sans doublon). `choisir` : il devient le dos affiché. */

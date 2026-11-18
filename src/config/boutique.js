@@ -10,7 +10,8 @@
  *
  * `prix` est en centimes d'euro. `lien` est le lien de paiement réel,
  * `lienTest` celui de l'environnement de test de Stripe, qui ne sert qu'en
- * développement. Voir docs/conception/boutique-collections.md.
+ * développement. `dos` nomme le dos de carte de la collection
+ * (src/config/dos.js). Voir docs/conception/boutique-collections.md.
  */
 
 /**
@@ -23,18 +24,24 @@ export const EN_VENTE = false;
 export const COLLECTIONS = {
   salamangre: {
     nom: "Famille Salamangre",
+    resume: "La maison de la cour enrichie par le commerce des fleurs : bouquet émaillé, or et vert profond.",
+    dos: "salamangre",
     prix: 299,
     lien: null,
     lienTest: "https://buy.stripe.com/test_fZu8wPbhQ5wH59h8qh0Jq01",
   },
   "voute-celeste": {
     nom: "Voûte Céleste",
+    resume: "La lune bleue de Thalazur au cœur d'un atlas céleste : bleu glace sur noir.",
+    dos: "voute-celeste",
     prix: 299,
     lien: null,
     lienTest: "https://buy.stripe.com/test_aFa5kDdpY0cn8lt9ul0Jq00",
   },
   "chaines-infernales": {
     nom: "Chaînes Infernales",
+    resume: "Un portail de feu et de fumée, retenu par ses chaînes : fer sombre et braise.",
+    dos: "chaines-infernales",
     prix: 299,
     lien: null,
     lienTest: "https://buy.stripe.com/test_aFa00jadMf7hatB7md0Jq02",
@@ -67,3 +74,50 @@ export const CONSENTEMENT = {
 export const estCollection = (cle) => typeof cle === "string" && Object.hasOwn(COLLECTIONS, cle);
 
 export const boutiqueOuverte = () => EN_VENTE && Object.values(COLLECTIONS).some((c) => c.lien);
+
+/** Le prix tel qu'il s'affiche : « 2,99 € ». */
+export const prixAffiche = (cle) =>
+  `${(COLLECTIONS[cle].prix / 100).toFixed(2).replace(".", ",")}\u00a0€`;
+
+/** Un UID Firebase, tel que le serveur l'accepte (worker/boutique/src/achat.js). */
+const UID = /^[A-Za-z0-9]{6,128}$/;
+
+/**
+ * L'adresse où part l'acheteur : le lien de paiement, avec l'UID du joueur
+ * que Stripe rendra au serveur (`client_reference_id`). Nulle si la collection
+ * n'a pas de lien dans cet environnement ou si le joueur n'est pas connecté :
+ * un paiement sans UID ne pourrait pas être livré.
+ */
+export function adresseAchat(cle, uid, { test = false } = {}) {
+  if (!estCollection(cle) || typeof uid !== "string" || !UID.test(uid)) return null;
+  const lien = COLLECTIONS[cle][test ? "lienTest" : "lien"];
+  return lien ? `${lien}?client_reference_id=${uid}` : null;
+}
+
+/**
+ * Au retour de Stripe, l'adresse porte `?achat=<session>` (voir `RETOUR`).
+ * Rend l'identifiant de la session, ou `null` : il sert seulement à
+ * reconnaître la livraison quand elle arrive, il ne prouve aucun paiement.
+ */
+export function sessionRetour(recherche) {
+  let valeur = null;
+  try { valeur = new URLSearchParams(recherche || "").get("achat"); } catch { /* adresse illisible */ }
+  return valeur && /^cs_(test|live)_[A-Za-z0-9]{8,200}$/.test(valeur) ? valeur : null;
+}
+
+/**
+ * Le document `achats/{uid}`, ramené à ce que le site en lit : pour chaque
+ * collection connue et livrée, la session de son paiement et s'il était réel.
+ * Dans l'ordre du catalogue, pour que deux lectures se comparent.
+ */
+export function lireAchats(document) {
+  const livrees = document?.collections;
+  const achats = {};
+  if (!livrees || typeof livrees !== "object") return achats;
+  for (const cle of Object.keys(COLLECTIONS)) {
+    const fiche = Object.hasOwn(livrees, cle) ? livrees[cle] : null;
+    if (!fiche || typeof fiche !== "object") continue;
+    achats[cle] = { session: typeof fiche.session === "string" ? fiche.session : null, reel: fiche.reel === true };
+  }
+  return achats;
+}

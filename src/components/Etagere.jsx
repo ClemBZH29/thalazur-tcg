@@ -1,9 +1,15 @@
+import { Suspense, lazy } from "react";
 import { BOOSTERS } from "../extensions/index.js";
 import { ECONOMIE, SLOTS } from "../config/tiers.js";
 import { useJeu } from "../jeu/Jeu.jsx";
 import { Lien } from "../lib/routeur.jsx";
 import AvisMouvement from "./AvisMouvement.jsx";
 import Caisse from "./Caisse.jsx";
+import { RAYON_COLLECTIONS } from "../jeu/achats.js";
+
+/* Le second rayon, en euros. Son code ne se charge que s'il se montre : vente
+   ouverte, ou développement (src/jeu/achats.js). */
+const RayonCollections = RAYON_COLLECTIONS ? lazy(() => import("../boutique/RayonCollections.jsx")) : null;
 
 function Booster({ b, ouverts, achetable, gratuit, reste, offerts }) {
   const pret = b.statut === "ouvert";
@@ -131,6 +137,8 @@ export default function Etagere() {
 
       <Caisse />
       </div>
+
+      {RayonCollections && <Suspense fallback={null}><RayonCollections /></Suspense>}
     </main>
   );
 }

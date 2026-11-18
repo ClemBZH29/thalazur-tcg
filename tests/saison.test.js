@@ -95,7 +95,11 @@ describe("les portes", () => {
     expect(ouvrirPorte(e, S, 1, { jour: jourDe(1), cartes: CARTES })).toBe(e);
   });
   test("une porte à venir reste fermée", () => {
-    expect(ouvrirPorte(joueur(), S, 2, { jour: jourDe(1) })).toEqual(joueur());
+    // Un seul état : deux appels à `joueur()` peuvent tomber sur deux
+    // millisecondes différentes (l'horloge de la bourse), et le test échouait
+    // alors une fois de temps en temps.
+    const avant = joueur();
+    expect(ouvrirPorte(avant, S, 2, { jour: jourDe(1) })).toEqual(avant);
   });
   test("une seule porte manquée par jour, en plus de celle du jour", () => {
     let e = joueur();

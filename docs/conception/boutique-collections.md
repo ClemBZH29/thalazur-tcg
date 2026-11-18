@@ -97,14 +97,38 @@ Le script demande une clé de Stripe, saisie masquée, et ne l'écrit nulle part
 
 Le premier achat de bout en bout a été joué dans l'environnement de test le 17/11/2026 : paiement par la carte de test, envoi signé accepté, fiche écrite dans `achats/{uid}` avec `reel` faux et `cgv` vrai.
 
+## Le site
+
+**Lire les achats.** `src/jeu/EcouteAchats.jsx` écoute `achats/{uid}` dès qu'un joueur est connecté, et pose ce qu'il lit dans l'état du jeu (`useJeu().achats`, et `collections` pour les seules clés). Une collection payée sur le téléphone apparaît donc d'elle-même sur l'ordinateur. Si la lecture est refusée (règles pas encore publiées) ou impossible, le joueur n'a simplement rien acheté : rien ne s'affiche, rien ne casse.
+
+**Le souvenir de l'appareil.** Sans lui, le dos d'une collection redeviendrait le dos commun à chaque ouverture du site, le temps que la session se rétablisse. L'appareil retient donc les collections lues en dernier (`brume-thalazur:achats`), pour le seul compte qu'il suit ; la première lecture du document le remplace, la déconnexion l'efface. Le modifier à la main ne donne rien d'intéressant : un dos ne se voit que sur son propre écran, et ce qui se montre aux autres (la bordure au classement) devra être vérifié par les règles Firestore contre `achats/{uid}`.
+
+**Le dos.** Chaque collection nomme son dos (`src/config/dos.js`, champ `collection`). Un tel dos ne se gagne pas : `dosDisponibles(etat, collections)` ne le propose qu'à qui possède la collection, même s'il est inscrit dans `dos.gagnes` de la sauvegarde. Le choix du dos, lui, reste dans la sauvegarde. Les trois images sont provisoires (400 × 600, tirées de la maquette) : à remplacer par les originaux en 1024 × 1536 avant l'ouverture.
+
+**Le rayon.** `src/boutique/RayonCollections.jsx`, sous l'étagère des boosters. Il se montre quand la vente est ouverte, et en développement (`RAYON_COLLECTIONS`, `src/jeu/achats.js`). Son code se charge à la demande ; dans le site publié, tant que `EN_VENTE` est faux, il n'est même pas dans les fichiers. Quand il se montre, la boutique ne tient plus sur un écran : elle défile et retrouve son pied de page.
+
+Une fenêtre par collection : le dos en grand, ce que contient la collection, le prix, puis selon le cas :
+
+| Joueur | Ce que montre la fenêtre |
+|---|---|
+| Non connecté | « Se connecter avec Google pour acheter » : sans UID, le paiement ne pourrait pas être livré |
+| Connecté | La case de demande de livraison immédiate (`CONSENTEMENT.site`), décochée à chaque ouverture, puis « Payer » : le bouton reste éteint tant qu'elle n'est pas cochée |
+| Possède la collection | « Équiper le dos », et le lien vers le profil |
+
+« Payer » ouvre le lien de paiement avec l'UID (`adresseAchat`). En production, dans le même onglet. En développement, le lien de test s'ouvre dans un autre onglet (le retour de Stripe mène au site publié, pas au poste de développement) et un bouton « Simuler la livraison » permet de voir les états sans payer.
+
+**Le retour de Stripe.** L'adresse de retour porte `?achat=<session>`. `src/boutique/RetourAchat.jsx`, chargé seulement dans ce cas, attend que la livraison arrive (une collection de `achats/{uid}` qui porte cette session), puis propose d'équiper le dos. Ce retour ne prouve rien et ne déclenche rien : fermer la fenêtre ou l'onglet ne change pas la livraison. Le paramètre est retiré de l'adresse aussitôt lu.
+
 ## Ce qui reste à construire
 
-- Le rayon « Collections », l'écoute de `achats/{uid}` par le site, le choix du dos, de la bordure et de la typographie au profil, leur affichage au classement.
-- La case de demande de livraison immédiate, avant le départ vers Stripe (son texte est prêt : `CONSENTEMENT.site`).
+- Le choix de la bordure et de la typographie au profil, leur affichage au classement (avec la règle Firestore qui les vérifie contre `achats/{uid}`), et les vues « à l'ouverture » et « au classement » de la fenêtre d'essai de la maquette.
+- Les trois dos en haute définition.
 - L'e-mail envoyé à la livraison, qui confirme l'achat et la renonciation, et le lien « Renoncer au contrat ici » avec son accusé de réception : les deux demandent un service d'envoi d'e-mails, à choisir.
 - Stripe dans la page Confidentialité, et le lien vers les conditions de vente au pied du site.
 
 ## Tests
+
+`tests/boutique-site.test.js` : l'adresse d'achat (jamais sans UID valide), la lecture du retour de Stripe et du document des achats, le dos réservé à qui possède la collection, le souvenir de l'appareil, et trois gardes sur le code : le rayon se charge à la demande, la case n'est jamais précochée et le paiement ne part pas sans elle, aucune adresse de Stripe hors du catalogue.
 
 `tests/boutique-liens.test.js` : les deux textes de consentement (mêmes termes, lien vers la page publiée), la nature d'une clé, chaque écart qu'un lien peut présenter, et le bilan par collection (lien manquant, en double, sans collection, catalogue qui pointe ailleurs).
 

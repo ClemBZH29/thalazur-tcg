@@ -20,6 +20,9 @@
   --lamp:    #e8a33d;
   --lamp-lo: #b97c26;
   --ember:   #e5774b;
+  /* Encre de brume — la couleur de ce qui se paie en euros (rayon des
+     collections). Jamais la lampe, qui reste celle des pièces d'or. */
+  --brume:   #8fb8d8;
 
   /* Encre sur fond sombre */
   --ink:     #ece3d2;

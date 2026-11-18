@@ -11,7 +11,7 @@ import { LEGAL } from "../config/legal.js";
 import { PSEUDO_MAX, nettoyerPseudo, pseudoValide } from "../succes/classement.js";
 import ChoixCartePreferee from "../components/ChoixCartePreferee.jsx";
 import Icone from "../components/Icone.jsx";
-import { dosChoisi, dosDisponibles } from "../config/dos.js";
+import { choisirDos, dosChoisi, dosDisponibles } from "../config/dos.js";
 
 const ETAT_SYNC = {
   "a-jour": ["Partie à jour sur votre compte", "ok"],
@@ -85,11 +85,11 @@ function Invite() {
  */
 function EnTete() {
   const compte = useCompte();
-  const { etat, bourse, succes } = useJeu();
+  const { etat, bourse, succes, collections } = useJeu();
   const u = compte.statut === "connecte" ? compte.utilisateur : null;
   const nom = etat.profil?.pseudo || u?.nom || "Aventurier";
   const titre = succes.titres.find((t) => t.id === etat.profil?.titre)?.titre;
-  const dos = dosChoisi(etat);
+  const dos = dosChoisi(etat, collections);
   const boosters = Object.values(etat.boosters || {}).reduce((n, v) => n + v, 0);
   const cartes = Object.values(etat.collections || {}).reduce(
     (n, coll) => n + Object.values(coll).filter((e) => e.normale > 0 || e.rainbow > 0).length, 0);
@@ -216,15 +216,16 @@ function ComptesIndisponibles() {
 }
 
 /**
- * Onglet Dos de cartes : les dos que le joueur possède, et eux seuls. Un dos
- * exclusif ne s'affiche pas à qui ne l'a pas : ce serait montrer une
- * récompense qu'il ne pourra jamais obtenir.
+ * Onglet Dos de cartes : les dos que le joueur possède, et eux seuls (gagnés
+ * en jeu, ou venus d'une collection de la boutique). Un dos exclusif ne
+ * s'affiche pas à qui ne l'a pas : ce serait montrer une récompense qu'il ne
+ * pourra jamais obtenir.
  */
 function OngletDos() {
-  const { etat, setEtat } = useJeu();
-  const choisi = dosChoisi(etat);
-  const possedes = dosDisponibles(etat);
-  const choisir = (id) => setEtat((s) => ({ ...s, dos: { gagnes: s.dos?.gagnes || [], choisi: id } }));
+  const { etat, setEtat, collections } = useJeu();
+  const choisi = dosChoisi(etat, collections);
+  const possedes = dosDisponibles(etat, collections);
+  const choisir = (id) => setEtat((s) => choisirDos(s, id));
 
   return (
     <section className="panneau">
