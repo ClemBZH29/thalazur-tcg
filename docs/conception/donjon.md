@@ -12,7 +12,7 @@ Raisonnement de conception : ce que fait cette partie du site, et pourquoi elle 
 - **le donjon infini** : une graine neuve à chaque descente, des étages sans
   fin, de plus en plus durs (les PV et l'ATQ des adversaires montent avec
   l'étage, sans plafond ; la part des élites plafonne à l'étage 12).
-  Depuis le 06/10/2026 : **100 PO l'entrée**, **ni fuite ni remontée**,
+  Depuis le 06/10/2026 : **100 PO l'entrée** (depuis la 1.1.2, sous forme d'un **ticket** acheté à la boutique), **ni fuite ni remontée**,
   l'équipe descend jusqu'à tomber et rapporte **tout le sac**, sans plafond
   quotidien ; expérience ×0,5, sans la moitié retirée à la chute. Une défaite
   n'y coûte qu'un jour de repos, et c'est elle qui borne le nombre de
@@ -761,7 +761,7 @@ dans `src/donjon/regles.js`) :
 | Levier | Valeur |
 |---|---:|
 | Donjon du jour | 1 descente par jour, composition imposée, butin ×2,5, 0,6 PO par pièce de barème, gains × étage |
-| Donjon infini | 100 PO l'entrée, jusqu'à la chute, 0,24 PO par pièce de barème, gains × √étage, expérience ×0,5 |
+| Donjon infini | un ticket à 100 PO l'entrée (acheté à la boutique), jusqu'à la chute, 0,24 PO par pièce de barème, gains × √étage, expérience ×0,5 |
 
 **Pourquoi une seule unité.** Jusqu'à la 1.1.0, le sac comptait des pièces,
 converties à la fin : 0,6 PO par pièce au donjon du jour, 1,1 × sac^0,7 à
@@ -899,3 +899,7 @@ la terminer (elle paierait un butin périmé). La page qui voit la descente
 avancer ailleurs reprend la copie la plus récente. L'entrée de l'infini se
 revérifie sur la bourse du moment.
 
+
+## Les tickets de l'infini (1.1.2)
+
+L'entrée de l'infini ne se paie plus au Donjon : on y descend avec un ticket, acheté à la boutique, sous la caisse (`src/components/TicketDonjon.jsx`), 100 PO pièce (`DONJON.modes.infini.entree`), par un ou par cinq. Le prix ne change pas ; ce qui change, c'est le moment de la dépense, séparé de celui de la descente, et un seul endroit où l'on dépense des PO. Une réserve de dix tickets au plus (`TICKETS_MAX`) évite d'y garer des PO. Les tickets sont un compteur de la sauvegarde (`tickets.donjon`), fusionné entre appareils comme les sachets : achetés ici, dépensés là, chaque mouvement compte une fois. Au Donjon, sans ticket, le bouton dit « Il faut un ticket » et un lien mène à la boutique. En mode test, l'entrée reste offerte.

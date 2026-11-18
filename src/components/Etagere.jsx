@@ -5,6 +5,7 @@ import { useJeu } from "../jeu/Jeu.jsx";
 import { Lien } from "../lib/routeur.jsx";
 import AvisMouvement from "./AvisMouvement.jsx";
 import Caisse from "./Caisse.jsx";
+import TicketDonjon from "./TicketDonjon.jsx";
 import { RAYON_COLLECTIONS } from "../jeu/achats.js";
 import { COLLECTIONS } from "../config/boutique.js";
 import "../styles/boutique-rayons.css";
@@ -202,6 +203,7 @@ export default function Etagere() {
       </div>
 
       <Caisse />
+      <TicketDonjon />
       </div>
 
       {RayonCollections && <Suspense fallback={null}><RayonCollections /></Suspense>}

@@ -398,3 +398,12 @@ a { color: inherit; text-decoration: none; }
 .reglage-son.coupe .curseur, .reglage-son.coupe output { opacity: .45; }
 @media (max-width: 480px) { .reglage-son { grid-template-columns: 64px minmax(0, 1fr) 44px; } .reglage-son .btn { grid-column: 1 / -1; justify-self: start; } }
 .reglage-son-saison { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 14px; }
+
+/* Les tickets du donjon infini, sous la caisse (src/components/TicketDonjon.jsx). */
+.ticket-donjon { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  margin-top: 12px; padding: 12px 22px; background: var(--panel); border: 1px solid var(--edge);
+  border-radius: var(--r-md); font-size: 13.5px; color: var(--ink3); }
+.ticket-texte { display: grid; gap: 2px; min-width: 0; }
+.ticket-texte > b { color: var(--ink); font-size: 15px; }
+.ticket-texte a { color: var(--ink2); }
+.ticket-achats { display: flex; gap: 8px; flex-wrap: wrap; }

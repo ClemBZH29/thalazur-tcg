@@ -22,6 +22,7 @@ import * as Son from "../son/index.js";
 import { themeDonjon } from "../saison/regles.js";
 import { creerAnimationsDonjon } from "./animations.js";
 import { idPartie } from "../jeu/donjon.js";
+import { Lien } from "../lib/routeur.jsx";
 
 /**
  * Le Donjon : l'interface.
@@ -416,7 +417,7 @@ function Plan({ partie, onEntrer, onSurvol, doigt, bulle, onBulle }) {
 
 export default function Donjon({ jeu }) {
   const { etat, cfgImage, fichiers, mouvementReduit, donjon, tentativesRestantes, illimite,
-    entreeInfini, peutPayerInfini, imposition, fixerImposition, recordInfini, commencerDonjon, sauverPartie, terminerDonjon,
+    ticketsInfini, entreeOfferte, peutPayerInfini, imposition, fixerImposition, recordInfini, commencerDonjon, sauverPartie, terminerDonjon,
     convalescence, niveauCarte, enExpedition } = jeu;
   /** La rainbow de cette carte est-elle dans la collection ? */
   const enRainbow = (c) => (etat.collections?.[c?.ext]?.[c?.id]?.rainbow || 0) > 0;
@@ -1137,11 +1138,11 @@ export default function Donjon({ jeu }) {
     const effSource = lieuSource ? effetsSource(lieuSource, niveauCarte(lieuSource), !!ficheDe(etat, lieuSource).etoiles?.source) : [];
     const etatJour = sansLieu ? "Découvrez un lieu dans un booster pour profiter du donjon du jour"
       : illimite ? "Mode test" : tentativesRestantes <= 0 ? "Déjà tenté" : imposeDuJour ? "Disponible" : "Pas assez de compagnons";
-    const bouton = mode === "infini" && !peutPayerInfini ? `Il faut ${entreeInfini} PO`
+    const bouton = mode === "infini" && !peutPayerInfini ? "Il faut un ticket"
       : !plus ? (tentativesRestantes > 0 ? "Pas assez de compagnons" : "Déjà tenté aujourd'hui")
       : n !== TAILLE_EQUIPE ? `${n} / ${TAILLE_EQUIPE}`
       : sourceManque ? { expedition: "Lieu en expédition", perdu: "Lieu indisponible", choisir: "Choisissez un lieu" }[sourceManque]
-      : mode === "infini" ? `Descendre · ${entreeInfini} PO` : "Descendre";
+      : mode === "infini" ? (entreeOfferte ? "Descendre · entrée offerte" : "Descendre · 1 ticket") : "Descendre";
     const premiere = !Object.keys(etat.xp || {}).length;
     return (
       <div className="dj dj-prep">
@@ -1161,9 +1162,9 @@ export default function Donjon({ jeu }) {
           <button type="button" role="radio" aria-checked={mode === "infini"} className={`dj-mode${mode === "infini" ? " on" : ""}`}
             onClick={() => choisirMode("infini")}
             title="Des étages sans fin, de plus en plus durs. Ni fuite ni remontée : l'équipe descend jusqu'à tomber et rapporte tout le sac. Un jour de repos ensuite ; expérience réduite.">
-            <span className="dj-mode-tete"><b>{MODES.infini.nom}</b><span className="dj-mode-etat">{peutPayerInfini ? "" : `Il faut ${entreeInfini} PO`}</span></span>
+            <span className="dj-mode-tete"><b>{MODES.infini.nom}</b><span className="dj-mode-etat">{peutPayerInfini ? "" : "Il faut un ticket"}</span></span>
             <span className="dj-puces">
-              <Puce icone="etage">∞</Puce><Puce icone="butin" or>{entreeInfini ? `entrée ${entreeInfini}` : "entrée offerte"}</Puce>
+              <Puce icone="etage">∞</Puce><Puce>{entreeOfferte ? "entrée offerte" : `${ticketsInfini} ticket${ticketsInfini > 1 ? "s" : ""}`}</Puce>
               <Puce icone="tombe">sans retour</Puce><Puce icone="gardien">record {recordInfini}</Puce>
             </span>
           </button>
@@ -1294,6 +1295,9 @@ export default function Donjon({ jeu }) {
               ) : impose && !impose.lieu ? <span className="dj-barre-source vide"><Icone nom="source" taille={16} /><small>sans source</small></span>
                 : collection.lieux.length > 0 && <span className="dj-barre-source vide"><Icone nom="source" taille={16} /><small>source à choisir</small></span>}
               <button className="btn dj-descendre" type="button" onClick={partir} disabled={n !== TAILLE_EQUIPE || !plus || sourceManque || !compoFaite}>{bouton}</button>
+              {mode === "infini" && !peutPayerInfini && (
+                <Lien vers="/boutique" className="btn quiet dj-ticket" actif={false}>Acheter un ticket</Lien>
+              )}
             </div>
           </>
         )}

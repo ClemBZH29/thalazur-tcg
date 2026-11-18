@@ -602,7 +602,7 @@ export function fusionnerComptoir(base = {}, ici = {}, la = {}) {
 
 const COMPTEURS = new Set([
   "collections", "boosters", "bourse", "mine", "tafix", "schema", "succes", "sachets", "stats", "xp", "reliquaire", "fiches",
-  "missions", "expeditions", "donjon", "comptoir", "pity", "dos", "saisons",
+  "missions", "expeditions", "donjon", "comptoir", "pity", "dos", "saisons", "tickets",
 ]);
 
 /**
@@ -621,6 +621,8 @@ export function fusionner3(base, ici, la, vide) {
   sortie.mine = fusionnerMarqueMine(ici.mine, la.mine);
   sortie.tafix = fusionnerTafix(ici.tafix, la.tafix);
   sortie.sachets = fusionnerCompteurs(b.sachets, ici.sachets, la.sachets);
+  // Les tickets aussi : achetés ici, dépensés là, chaque mouvement compte une fois.
+  sortie.tickets = fusionnerCompteurs(b.tickets, ici.tickets, la.tickets);
   sortie.stats = fusionnerCompteurs(b.stats, ici.stats, la.stats);
   sortie.xp = fusionnerXP(b.xp, ici.xp, la.xp);
   sortie.reliquaire = fusionnerReliquaire(b.reliquaire, ici.reliquaire, la.reliquaire);
