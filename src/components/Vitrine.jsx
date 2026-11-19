@@ -54,6 +54,7 @@ export function NoteVersion({ note = NOTES[0], ouverte, onFermer }) {
             </ul>
           </section>
         ))}
+        {note.nb && <p className="vt-nb"><b>N.B.</b> {note.nb}</p>}
         <div className="vt-note-pied">
           <button type="button" className="btn" onClick={onFermer}>Fermer</button>
         </div>

@@ -4,6 +4,7 @@
  * Le texte suit l'annonce Discord (C:\Dev\TCG\Discord\annonces), sans ce qui
  * n'a de sens que là-bas (heure de mise en ligne, salons). Une ligne est
  * `[gras, suite]` : le gras ouvre la ligne, la suite peut être vide.
+ * `nb` (facultatif) : un nota bene, en petit sous la note.
  * La plus récente en tête.
  */
 export const NOTES = [
@@ -37,6 +38,7 @@ export const NOTES = [
         ],
       },
     ],
+    nb: "L'image utilisée pour la note de patch n'a qu'un but d'illustration et ne représente pas une vraie éclipse de Thalazur.",
   },
   {
     version: "1.1.0",

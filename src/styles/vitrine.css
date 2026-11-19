@@ -45,3 +45,5 @@
 .vt-note li b { color: var(--ink); }
 .vt-note-pied { display: flex; justify-content: flex-end; margin-top: 22px; }
 @media (max-width: 560px) { .vt-note-corps { padding: 20px 18px 16px; } .vt-note h2 { font-size: 24px; } }
+.vt-nb { margin: 18px 0 0; font-size: 13px; line-height: 1.6; color: var(--ink3); font-style: italic; }
+.vt-nb b { font-style: normal; color: var(--ink2); }
