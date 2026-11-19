@@ -928,3 +928,24 @@ la plus forte plafonne à 12 gardiens en médiane et 17 au 9/10ᵉ, et aucune
 descente n'approche les 200 étages. Seule la Contrebande (butin, Sacoche de
 bille) n'a pas de plafond : huit sacoches feraient +80 % de butin, une fois
 sur quelques milliards de descentes.
+
+### Les épines de l'Écaille de Ver Pourpre (19/11/2026)
+
+Retour des joueurs : l'Écaille portée par les adversaires (toujours un
+gardien, une élite sur deux) finissait des runs, et un compagnon mourait de
+ses propres coups. Mesure sur 800 descentes infinies (niv. 60 et 100), par
+combat selon la relique des adversaires :
+
+| Épines | Combats perdus | Compagnons tués par le renvoi /100 combats | Renvoi subi (% des PV de l'équipe) |
+|---|---:|---:|---:|
+| Aucune relique (référence) | 4,5 % | 0 | 0 % |
+| Avant : 30 % du coup porté | 9,7 % | 68 | 41 % |
+| Coup porté plafonné aux PV de la cible | 6,9 % | 52 | 33 % |
+| **Retenu : 30 % de l'ATQ de l'attaquant** (idée de Clément) | 4,7 % | 30 | 27 % |
+| ATQ, et les épines ne peuvent pas achever | 4,3 % | 0 | 26 % |
+
+Le renvoi au coup porté punissait précisément les critiques, les coups de
+grâce et les coups qui achèvent (40 de dégâts sur une cible à 3 PV
+renvoyaient 12). À l'ATQ, il ne dépend plus que de qui frappe : simple à
+lire, et l'Écaille redevient une menace qui use l'équipe sans finir les
+runs. Le Mur d'épines de l'artificier renvoie toujours le coup porté.

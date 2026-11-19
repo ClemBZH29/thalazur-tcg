@@ -1009,8 +1009,14 @@ function frapper(partie, att, cible, mult, r, perce = false, C = null) {
   // Mur d'épines : qui frappe s'y écorche, à la mesure du coup porté.
   const ronces = cible.epines > 0 && !att.ko ? Math.max(1, Math.round(reel * (cible.epinesVal || 0))) : 0;
   renvoi += ronces;
+  // Épines (lieu, relique) : une part de l'ATQ de l'attaquant, à chaque coup
+  // (19/11/2026). Calculées sur le coup porté, elles punissaient les
+  // critiques et les coups qui achèvent (dégâts au-delà des PV de la cible),
+  // et l'Écaille des adversaires doublait les fins de run (9,7 % des combats
+  // perdus au lieu de 4,5 %) : 4,7 % ainsi. Le Mur d'épines de l'artificier,
+  // lui, renvoie toujours le coup porté.
   if (mc.epines && !att.ko) {
-    const ep = Math.max(1, Math.round(reel * mc.epines));
+    const ep = Math.max(1, Math.round(atqDe(partie, att) * mc.epines));
     renvoi += ep;
     signaler(partie, C, cible.camp, "epines", { uid: cible.uid, cible: att.uid, valeur: ep });
   }

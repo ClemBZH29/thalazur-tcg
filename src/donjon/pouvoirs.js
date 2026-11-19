@@ -41,7 +41,9 @@ export const MECANIQUES = {
   crit: { nom: "Coup critique", base: 0.1, plafond: 0.5, texte: (v) => `${pct(v)} de coups critiques (dégâts ×2)` },
   soin: { nom: "Bénédiction", base: 0.25, plafond: 1, texte: (v) => `soins +${pct(v)}` },
   drain: { nom: "Soif de sang", base: 0.06, plafond: 0.25, texte: (v) => `rend ${pct(v)} des dégâts infligés en PV` },
-  epines: { nom: "Épines", base: 0.3, plafond: 0.6, texte: (v) => `renvoie ${pct(v)} des dégâts reçus` },
+  // Le renvoi suit l'ATQ de l'attaquant, pas le coup porté (19/11/2026) :
+  // critiques, coups de grâce et coups qui achèvent ne sont plus punis.
+  epines: { nom: "Épines", base: 0.3, plafond: 0.6, texte: (v) => `qui frappe se prend ${pct(v)} de son ATQ` },
   execution: { nom: "Coup de grâce", base: 1, plafond: 2.5, texte: (v) => `+${pct(v)} de dégâts sur une cible sous 35 % de PV` },
   chasseur: { nom: "Chasse au gros", base: 0.25, plafond: 1, texte: (v) => `+${pct(v)} de dégâts sur les élites et les gardiens` },
   regen: { nom: "Régénération", base: 0.015, plafond: 0.1, texte: (v) => `rend ${pct(v)} des PV max à chaque tour` },

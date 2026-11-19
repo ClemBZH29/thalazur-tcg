@@ -156,6 +156,17 @@ describe("rôles et états", () => {
     resoudre(p, C, u, "rempart", null, tirage(2));
     expect(p.equipe.every((a) => a.rempart === 2)).toBe(true);
   });
+  test("les épines renvoient une part de l'ATQ de l'attaquant, pas du coup porté", () => {
+    const p = partieDe();
+    const C = demarrerCombat(p, "combat", tirage(1), POOLS);
+    C.mods.e = { ...C.mods.e, epines: 0.3 };
+    const u = p.equipe[0], m = C.ennemis[0];
+    for (const pvCible of [1, m.pvMax]) {
+      u.pv = u.pvMax; u.ko = false; m.pv = pvCible; m.ko = false;
+      resoudre(p, C, u, "attaque", m, tirage(7));
+      expect(u.pvMax - u.pv).toBe(Math.max(1, Math.round(atqDe(p, u) * 0.3)));
+    }
+  });
   test("les reliques s'additionnent, doublons compris, sous le plafond", () => {
     const p = partieDe();
     const pochon = POOLS.artefacts.find((x) => x.id.includes("pochon-de-kramach"));

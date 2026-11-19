@@ -28,6 +28,7 @@ export const NOTES = [
       {
         titre: "Équilibrage",
         lignes: [
+          ["Écaille de Ver Pourpre : des épines moins traîtres.", "Qui frappe un porteur d'épines se prend désormais une part de sa propre ATQ, et non plus une part du coup porté : les critiques et les coups qui achèvent ne se retournent plus contre vous."],
           ["Les reliques s'additionnent.", "Deux reliques au même pouvoir comptent toutes les deux, doublons compris, jusqu'au plafond de ce pouvoir. L'esquive monte désormais jusqu'à 60 %."],
           ["L'artificier, retravaillé.", "Passif « Ouvrage solide » : ses remparts tiennent trois tours au lieu de deux. Deux remparts rien qu'à lui : la Boule fumigène (l'esquive de toute l'équipe passe à 50 %, sans s'ajouter à une autre esquive) et le Mur d'épines (armure +2, et qui frappe se prend les dégâts qu'il fait)."],
         ],
