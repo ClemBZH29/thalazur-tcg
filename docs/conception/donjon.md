@@ -913,3 +913,18 @@ revérifie sur la bourse du moment.
 ## Les tickets de l'infini (1.1.2)
 
 L'entrée de l'infini ne se paie plus au Donjon : on y descend avec un ticket, acheté à la boutique. Le ticket est un article de l'étagère, à côté des extensions (`src/components/TicketDonjon.jsx`) : un ticket doré dessiné en SVG, qu'une image peinte peut remplacer (`IMAGE`), et deux offres (`OFFRES_TICKETS`) : le ticket à 100 PO (`DONJON.modes.infini.entree`), le lot de dix à 900 PO. Le prix d'une descente ne change pas, le lot en retire un dixième. Une réserve de trente tickets au plus (`TICKETS_MAX`) évite d'y garer des PO. Les tickets sont un compteur de la sauvegarde (`tickets.donjon`), fusionné entre appareils comme les sachets : achetés ici, dépensés là, chaque mouvement compte une fois. Au Donjon, sans ticket, le bouton dit « Il faut un ticket » et un lien mène à la boutique. En mode test, l'entrée reste offerte.
+
+### Le cumul des reliques, étudié (19/11/2026)
+
+`node scripts/audit-cumul-reliques.mjs 200` (et le même script pointé sur
+les règles d'avant pour comparer). Sur une descente à huit reliques, avoir
+deux fois la même relique arrive 7 à 9 % du temps (1,6 % pour une
+légendaire), trois fois environ 1 %, quatre fois 0,1 %. Pire cas mesuré :
+une descente infinie où **toute** relique trouvée est la même (huit
+exemplaires, que portent aussi les élites et les gardiens). Aucune ne casse
+le jeu : les meilleures (Duo de larme, Hakaihane, Vif Écaille, Tête
+Mécanique) gagnent 1 à 2 gardiens en médiane par rapport à l'ancienne règle,
+la plus forte plafonne à 12 gardiens en médiane et 17 au 9/10ᵉ, et aucune
+descente n'approche les 200 étages. Seule la Contrebande (butin, Sacoche de
+bille) n'a pas de plafond : huit sacoches feraient +80 % de butin, une fois
+sur un milliard de descentes.
