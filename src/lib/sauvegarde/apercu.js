@@ -31,3 +31,23 @@ export function doterApercu(etat, { exemplaires, vestiges } = DOTATION_APERCU, b
     apercuDote: true,
   };
 }
+
+/**
+ * Développement (Réglages MJ) : toutes les cartes de toutes les extensions,
+ * promo comprises, en `exemplaires` normales et une rainbow, pour essayer le
+ * Donjon et ses lieux sans attendre les boosters. Pure : rend un nouvel état.
+ */
+export function doterTout(etat, { exemplaires = 3, rainbow = 1 } = {}, boosters = BOOSTERS) {
+  const collections = { ...(etat.collections || {}) };
+  for (const b of boosters) {
+    if (!b.roster) continue;
+    const pool = construirePool(b.roster.lignes, deduireGrades(b.roster.lignes));
+    const coll = { ...(collections[b.id] || {}) };
+    for (const c of Object.values(pool).flat()) {
+      const a = coll[c.id] || { normale: 0, rainbow: 0 };
+      coll[c.id] = { ...a, normale: Math.max(a.normale || 0, exemplaires), rainbow: Math.max(a.rainbow || 0, rainbow), carte: a.carte || c };
+    }
+    collections[b.id] = coll;
+  }
+  return { ...etat, collections };
+}

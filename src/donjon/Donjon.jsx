@@ -1182,6 +1182,12 @@ export default function Donjon({ jeu }) {
           Apprentissage · {pourcent(partie.difficulte)}
         </span>
       )}
+      {/* Développement et mode test : arrêter une descente infinie sans la finir. */}
+      {partie.mode === "infini" && (import.meta.env.DEV || test?.actif) && (
+        <button type="button" className="btn quiet sm dj-arret-test" onClick={() => { combatRef.current = null; terminer("sortie"); }}>
+          Arrêter la descente (test)
+        </button>
+      )}
     </div>
   );
 

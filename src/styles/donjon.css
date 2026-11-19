@@ -790,3 +790,4 @@
 .dj-relique-pretee span { font-size: 11.5px; color: var(--ink3); }
 .dj-relique-pretee.calme .dj-relique-pretee-carte { animation: none; }
 @keyframes dj-flotte { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
+.dj-arret-test { margin-left: auto; }
