@@ -88,6 +88,15 @@ export const NOTES = [
         titre: "Corrections",
         rubriques: [
           {
+            titre: "Mines de Kazim", icone: "mines",
+            points: [
+              { titre: "Le contrôle des clics automatiques", large: true,
+                avant: "Tenir la cadence maximale dix secondes fermait la mine 24 h",
+                apres: "Plus de fermeture : les frappes de machine rapportent de moins en moins",
+                texte: "Une machine se reconnaît désormais à la durée de chaque appui : la barre d'espace et la souris immobile ne sont plus prises pour un autoclicker. Dès que le rythme redevient humain, le plein rendement revient en quelques secondes. Les compagnons ne sont pas touchés." },
+            ],
+          },
+          {
             titre: "Performances", icone: "horloge",
             points: [
               { titre: "Un site plus léger", large: true, liste: [
