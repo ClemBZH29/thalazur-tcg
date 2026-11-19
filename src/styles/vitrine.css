@@ -87,7 +87,7 @@
   font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--lamp);
 }
 .vt-rubrique h4 span { font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink3); }
-.vt-points { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.vt-cartes-note { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .vt-point-note {
   padding: 12px 14px; border-radius: 10px; background: var(--panel); border: 1px solid var(--edge);
   font-size: 14px; line-height: 1.5;
@@ -107,7 +107,7 @@
 .vt-avant-apres span.apres i { color: var(--lamp); }
 @media (max-width: 640px) {
   .vt-bref { grid-template-columns: repeat(2, 1fr); }
-  .vt-points { grid-template-columns: 1fr; }
+  .vt-cartes-note { grid-template-columns: 1fr; }
   .vt-note-bandeau { min-height: 140px; padding: 18px 18px 12px; }
   .vt-note-corps.illustree .vt-note-texte { padding: 16px 18px; }
   .vt-avant-apres span { flex-direction: column; gap: 0; }

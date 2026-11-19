@@ -34,9 +34,12 @@ export const NOTES = [
             points: [
               { titre: "Le calendrier", texte: "Un nouvel onglet, Saison : une porte à ouvrir chaque jour. Derrière, des PO, des boosters et les cartes promo. La porte du 25 cache le dos du Solstice Noir." },
               { titre: "Une porte manquée n'est pas perdue", texte: "Chaque jour, une porte manquée se rouvre en plus de celle du jour. Tout reste ouvrable jusqu'au 31/12." },
-              { titre: "Le défi du jour", texte: "Mendares lance un défi chaque jour : 50 PO à la clé. Dix défis réussis : un booster. Vingt : une carte promo de plus." },
+              { titre: "Le défi du jour", texte: "Mendares lance un défi chaque jour : 50 PO à la clé.", liste: [
+                ["10 défis réussis", "un booster."],
+                ["20 défis réussis", "une carte promo de plus."],
+              ] },
               { titre: "La chasse aux Kobolds", texte: "Le Kobold du Solstice peut se joindre aux combats du Donjon. Chaque Kobold vaincu, par n'importe quel joueur, remplit une jauge commune : cinq paliers à atteindre ensemble, jusqu'au coffre. Pour en profiter, dépensez 5 tickets de l'infini pendant l'événement." },
-              { titre: "Quatre cartes promo", texte: "Kobold du Solstice, Coin du feu, Caisse de vin du Tratoë et Mendares du Solstice, dans un onglet à part de la bibliothèque. Elles descendent au Donjon avec vous." },
+              { titre: "Quatre cartes promo", texte: "Agrandissez votre collection avec les quatre cartes promo du Solstice ! Elles se jouent aussi au Donjon." },
               { titre: "Une valse d'hiver", texte: "Le thème du Solstice joue dans l'onglet Saison, et au Donjon si vous le gardez (réglage du profil)." },
             ],
           },

@@ -91,7 +91,7 @@ export function NoteVersion({ note: donnee = null, ouverte, onFermer }) {
               {x.rubriques?.map((r) => (
                 <div key={r.titre} className="vt-rubrique">
                   <h4><Icone nom={r.icone} taille={16} />{r.titre}{r.sous && <span>{r.sous}</span>}</h4>
-                  <div className="vt-points">
+                  <div className="vt-cartes-note">
                     {r.points.map((pt) => (
                       <article key={pt.titre} className={`vt-point-note${pt.large ? " large" : ""}`}>
                         <b>{pt.titre}</b>
