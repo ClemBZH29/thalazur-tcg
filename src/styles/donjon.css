@@ -804,3 +804,12 @@
   100% { transform: translate(0, 0) rotate(-6deg); }
 }
 .dj-arret-test { margin-left: auto; }
+
+/* Le choix de montrer l'équipe du record au classement (1.1.2). */
+.dj-montrer-record {
+  display: flex; align-items: center; gap: 12px; margin: 14px 0 4px; padding: 12px 14px; cursor: pointer;
+  border-radius: var(--r-md, 10px); background: var(--panel2);
+  border: 1px solid color-mix(in srgb, var(--lamp) 50%, var(--edge));
+}
+.dj-montrer-record input { width: 18px; height: 18px; accent-color: var(--lamp); flex: none; }
+.dj-montrer-record > span { display: flex; flex-direction: column; gap: 2px; }

@@ -313,7 +313,7 @@ const legere = (c) => ({ id: c.id, num: c.num, nom: c.nom, type: c.type, tier: c
 
 /** Les états qu'un combat pose sur une unité, remis à zéro au suivant. */
 const ETATS = { provoque: 0, galva: 0, galvaVal: 0, rempart: 0, rempartVal: 0, fumee: 0, fumeeVal: 0, epines: 0, epinesVal: 0, epinesArm: 0, armureProvoc: 0, parade: 0, riposte: 0,
-  voile: 0, marque: 0, marqueVal: 0, saigne: 0, saigneD: 0, etourdi: 0, vengeance: 0, elan: 0 };
+  voile: 0, marque: 0, marqueVal: 0, marqueDe: -1, galvaDe: -1, saigne: 0, saigneD: 0, etourdi: 0, vengeance: 0, elan: 0 };
 
 /**
  * Un compagnon. `niveau` vient de son expérience (voir experience.js) ;
@@ -980,6 +980,18 @@ function debutDeTour(partie, C, u) {
  * À initiative égale, l'équipe passe devant : on joue chez soi. Rend null si
  * le combat s'est joué entre deux mains (un saignement achève le dernier).
  */
+/**
+ * Galvanisé et marqué se décomptent aux tours de qui les a posés (1.1.2),
+ * même s'il perd ce tour : chaque allié en profite autant de fois, qu'il
+ * joue avant ou après le meneur.
+ */
+function decompter(partie, C, u) {
+  for (const x of unites(partie, C)) {
+    if (x.galva > 0 && x.galvaDe === u.uid) x.galva--;
+    if (x.marque > 0 && x.marqueDe === u.uid) x.marque--;
+  }
+}
+
 export function prochain(partie, C) {
   C.notes = [];
   // Une première salve peut avoir fini le combat avant le premier tour.
@@ -988,7 +1000,7 @@ export function prochain(partie, C) {
     C.idx++;
     while (C.idx < C.ordre.length) {
       const u = parUid(partie, C, C.ordre[C.idx]);
-      if (!u.ko && debutDeTour(partie, C, u)) break;
+      if (!u.ko && (decompter(partie, C, u), debutDeTour(partie, C, u))) break;
       if (issue(partie, C)) { C.actif = null; return null; }
       C.idx++;
     }
@@ -1005,7 +1017,13 @@ export function prochain(partie, C) {
       if (vifs.length) C.ordre = [...vifs, ...C.ordre];
     }
     C.idx = -1;
-    for (const u of unites(partie, C)) { if (u.galva > 0) u.galva--; if (u.rempart > 0) u.rempart--; if (u.fumee > 0) u.fumee--; if (u.epines > 0) u.epines--; if (u.marque > 0) u.marque--; }
+    // Sans son lanceur debout (ou sans lanceur connu), l'effet s'use au tour de combat.
+    const debout = new Set(C.ordre);
+    for (const u of unites(partie, C)) {
+      if (u.galva > 0 && !debout.has(u.galvaDe)) u.galva--;
+      if (u.marque > 0 && !debout.has(u.marqueDe)) u.marque--;
+      if (u.rempart > 0) u.rempart--; if (u.fumee > 0) u.fumee--; if (u.epines > 0) u.epines--;
+    }
   }
   return null;
 }
@@ -1119,7 +1137,7 @@ function frapper(partie, att, cible, mult, r, perce = false, C = null) {
   // Repérage : le premier coup du camp, dans ce combat, marque sa cible.
   if (ma.marque && C && !C.marquePose?.[att.camp] && !cible.ko) {
     (C.marquePose ||= {})[att.camp] = true;
-    cible.marque = Math.max(cible.marque || 0, 2); cible.marqueVal = Math.max(cible.marqueVal || 0, ma.marque);
+    if (!(cible.marque > 2)) { cible.marque = 2; cible.marqueDe = att.uid; } cible.marqueVal = Math.max(cible.marqueVal || 0, ma.marque);
     signaler(partie, C, att.camp, "marque", { uid: att.uid, cible: cible.uid });
   }
   // `amorti` : ce que l'armure a arrêté (le son de la maille, voir src/son/).
@@ -1186,7 +1204,7 @@ export function resoudre(partie, C, u, geste, cible, r) {
     if (renvoi) note += ` (renvoi : −${renvoi})`;
     if (cible.ko) note += " — à terre";
     else if (geste === "entaille") { cible.saigne = etoile ? 3 : 2; cible.saigneD = Math.max(1, Math.round(atqDe(partie, u) * (etoile ? 0.65 : 0.4))); note += ", qui saigne"; }
-    else if (geste === "marque") { cible.marque = 2; cible.marqueVal = etoile ? 0.9 : 0.6; effets.push({ uid: cible.uid, txt: "Marqué", cls: "info" }); }
+    else if (geste === "marque") { cible.marque = 2; cible.marqueDe = u.uid; cible.marqueVal = etoile ? 0.9 : 0.6; effets.push({ uid: cible.uid, txt: "Marqué", cls: "info" }); }
     else if (geste === "piege") {
       if (cible.boss) note += " (le gardien s'en dégage)";
       else { cible.etourdi = 1; effets.push({ uid: cible.uid, txt: "Piégé", cls: "info" }); note += ", qui perdra son tour"; }
@@ -1214,9 +1232,9 @@ export function resoudre(partie, C, u, geste, cible, r) {
     effets.push({ uid: u.uid, txt: "Provocation", cls: "info" });
     note = `${nom(u)} attire les coups sur lui.`;
   } else if (geste === "galva") {
-    // Décompté à chaque nouveau tour : 3, c'est la fin de celui-ci et deux tours pleins.
+    // Décompté aux tours du meneur : chacun en profite trois fois.
     const v = etoile ? 5 : 3;
-    for (const a of siens) { a.galva = 3; a.galvaVal = v; effets.push({ uid: a.uid, txt: `+${v} ATQ`, cls: "info" }); }
+    for (const a of siens) { a.galva = 3; a.galvaVal = v; a.galvaDe = u.uid; effets.push({ uid: a.uid, txt: `+${v} ATQ`, cls: "info" }); }
     note = `${nom(u)} galvanise ${u.camp === "a" ? "l'équipe" : "les siens"}.`;
   } else if (geste === "balayage") {
     for (const a of vivants(partie.equipe)) coup(a, 0.6);
@@ -1252,12 +1270,12 @@ export function resoudre(partie, C, u, geste, cible, r) {
       note = g ? `${nom(u)} rend son souffle à ${nom(b)} : +${g}` : `${nom(u)} reprend son souffle.`;
     }
   } else if (geste === "ralliement") {
-    // Le +ATQ passe par le galvanisé (deux tours pleins), sans écraser un plus fort.
+    // Le +ATQ passe par le galvanisé (deux tours du meneur), sans écraser un plus fort.
     const v = etoile ? 3 : 2;
     for (const a of siens) {
       if (a !== u) a.cd = etoile ? 0 : Math.max(0, a.cd - 2);
       const actif = a.galva > 0 ? a.galvaVal || 3 : 0;
-      if (actif <= v) { a.galva = Math.max(a.galva, 2); a.galvaVal = v; }
+      if (actif <= v) { a.galva = Math.max(a.galva, 2); a.galvaVal = v; a.galvaDe = u.uid; }
       effets.push({ uid: a.uid, txt: `Rallié +${v}`, cls: "info" });
     }
     note = `${nom(u)} rallie ${u.camp === "a" ? "l'équipe" : "les siens"}.`;
@@ -1448,6 +1466,26 @@ export function gainsXP(partie, iss) {
   // Les recrues après la moyenne : la source apprend de la garde, pas d'elles.
   for (const u of partie.equipe) if (u.recrue) l.push({ c: u.c, xp: Math.round((u.xp || 0) * f * XP_RECRUE), recrue: true });
   return l.filter((x) => x.xp > 0);
+}
+
+/**
+ * La photo de l'équipe d'un record de profondeur (1.1.2), telle que le
+ * classement la montre : les compagnons (recrues et tombés compris), la
+ * source, les reliques gardées (pas celle que le marais prête) et les autels.
+ * Les niveaux sont ceux du départ ; la fin de descente les remet à jour
+ * après l'expérience gagnée (voir jeu/donjon.js).
+ */
+export function photoRecord(partie) {
+  const ref = (c) => ({ ext: c.ext, id: c.id });
+  return {
+    etage: partie.etage, gardiens: partie.stats?.gardiens || 0, autels: partie.benediction || 0,
+    cartes: partie.equipe.map((u) => {
+      const n = Object.values(u.etoiles || {}).filter(Boolean).length;
+      return { ...ref(u.c), niveau: u.niveau || 1, ...(n ? { etoiles: n } : {}), ...(u.recrue ? { recrue: true } : {}) };
+    }),
+    source: partie.source?.c ? { ...ref(partie.source.c), niveau: partie.source.niveau || 1, ...(partie.source.etoile ? { etoile: true } : {}) } : null,
+    reliques: (partie.reliques || []).filter((a) => !a.pretee).map(ref),
+  };
 }
 
 /** Ce qu'une fiche d'unité doit dire : rôle ou trait, compétences, et son état. */

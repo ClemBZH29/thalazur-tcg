@@ -97,7 +97,7 @@ export const sauver = (e, partie) => (enCours(e, idPartie(partie)) && pasDe(part
 /** Clôt la partie `resume.id` et crédite son butin ; rien si elle n'est plus en cours. */
 export function terminer(e0, { butin, resume, repos = [], gains = [] }) {
   if (!enCours(e0, resume.id) || !aJour(e0, resume.pas)) return e0;
-  const { id: _id, pas: _pas, ...res } = resume;
+  const { id: _id, pas: _pas, photo = null, ...res } = resume;
   const infini = res.mode === "infini";
   const po = poDuSac(butin, { mode: res.mode || "jour", taux: res.taux });
   const { etat: e, po: bonus } = crediterXP(e0, gains);
@@ -118,6 +118,17 @@ export function terminer(e0, { butin, resume, repos = [], gains = [] }) {
   }
   const suite = { ...d, partie: null, convalescence, dernier: { ...res, jour: j, butin, po, repos: repos.length } };
   if (infini) {
+    // Un nouveau record de profondeur : la photo de l'équipe, montrée au
+    // classement si le joueur le veut (il le choisit au bilan), avec les
+    // niveaux d'après l'expérience de la descente.
+    if (photo && (res.etage || 0) > (d.etageMax || 0)) {
+      const niveau = (c) => (e.xp?.[`${c.ext}:${c.id}`] ? niveauDe(e.xp[`${c.ext}:${c.id}`].xp) : c.niveau);
+      suite.equipeRecord = {
+        ...photo, jour: j, montrer: true, maj: Date.now(),
+        cartes: photo.cartes.map((c) => ({ ...c, niveau: niveau(c) })),
+        source: photo.source ? { ...photo.source, niveau: niveau(photo.source) } : null,
+      };
+    }
     suite.recordInfini = Math.max(d.recordInfini || 0, res.gardiens || 0);
     // L'étage le plus profond atteint à l'infini, pour le classement.
     suite.etageMax = Math.max(d.etageMax || 0, res.etage || 0);
@@ -170,6 +181,10 @@ export function useDonjon(etat, setEtat, test) {
 
   const sauverPartie = useCallback((partie) => setEtat((e) => sauver(e, partie)), [setEtat]);
 
+  /** Montrer ou non l'équipe de son record au classement (voir terminer). */
+  const montrerEquipeRecord = useCallback((montrer) => setEtat((e) => (e.donjon?.equipeRecord
+    ? { ...e, donjon: { ...e.donjon, equipeRecord: { ...e.donjon.equipeRecord, montrer: !!montrer, maj: Date.now() } } } : e)), [setEtat]);
+
   /**
    * Fin de descente : le butin rapporté part à la bourse, converti, et la
    * partie se referme. Rend les PO créditées. `resume.id` : l'identité de la
@@ -198,6 +213,7 @@ export function useDonjon(etat, setEtat, test) {
   return {
     donjon: brut, convalescence, niveauCarte, tentativesRestantes: restantes, tentativesParJour: MJ.tentatives, illimite,
     ticketsInfini, entreeOfferte: gratuit, peutPayerInfini, imposition, recordInfini: etat.donjon?.recordInfini || 0,
+    etageMax: etat.donjon?.etageMax || 0, equipeRecord: etat.donjon?.equipeRecord || null, montrerEquipeRecord,
     commencerDonjon, sauverPartie, terminerDonjon, fixerImposition, acheterTicketsDonjon,
   };
 }

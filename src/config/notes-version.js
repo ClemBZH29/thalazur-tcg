@@ -24,6 +24,7 @@ export const NOTES = [
           ["La boutique en trois rayons.", "Boosters, Objets et Collections, chacun à sa place, avec un sommaire pour y aller d'un geste."],
           ["Quatre lieux changent de pouvoir.", "Grand Marais : la relique d'un gardien change de camp et combat pour vous le temps du combat, même en neuvième relique (au niveau 100, celles des mimiques aussi ; étoilé, celles de tous les adversaires). Triple-Socle : un coup sur trois de l'équipe est critique, et le compteur passe d'un combat à l'autre. Observatoire Sud : la carte montre les salles qui cachent une relique (étoilé, laquelle). Grandes Ruines Centrales : une équipe de communes seulement prend une place de plus (deux, étoilées) et frappe plus fort."],
           ["La source avant l'équipe.", "Au Donjon, on choisit d'abord son lieu, puis ses compagnons."],
+          ["L'équipe de votre record, au classement.", "Battez votre record de profondeur au Donjon infini et choisissez, au bilan, de montrer votre équipe : un signet apparaît à côté de votre étage au classement. Un toucher dessus montre vos compagnons, leur niveau, votre source, vos reliques et les autels franchis."],
           ["Les recrues apprennent aussi.", "Un compagnon ramassé en route gagne désormais la moitié de l'expérience de la garde, si sa carte est dans votre collection. Il apparaît dans le bilan de fin de descente."],
           ["Les tickets du Donjon infini.", "L'entrée de l'infini ne se paie plus au Donjon : elle se fait avec un ticket, acheté à la boutique. 100 PO le ticket, 900 PO les dix. Une réserve de trente tickets au plus. Au Donjon, un bouton à côté du titre mène tout droit à la boutique."],
         ],
@@ -32,6 +33,7 @@ export const NOTES = [
         titre: "Équilibrage",
         lignes: [
           ["Écaille de Ver Pourpre : des épines moins traîtres.", "Qui frappe un porteur d'épines se prend désormais une part de sa propre ATQ, et non plus une part du coup porté : les critiques et les coups qui achèvent ne se retournent plus contre vous."],
+          ["Le meneur, à l'heure.", "Galvaniser, le Cri de ralliement et la Marque du chasseur se décomptent désormais aux tours de qui les a lancés, et non plus au tour de combat : un allié plus rapide que son meneur en profite autant que les autres (trois fois pour Galvaniser, au lieu de deux). Le meneur garde son initiative : jouer après ses alliés reste le bon moment pour un Cri de ralliement."],
           ["Les reliques s'additionnent.", "Deux reliques au même pouvoir comptent toutes les deux, doublons compris, jusqu'au plafond de ce pouvoir. L'esquive monte désormais jusqu'à 60 %."],
           ["L'artificier, retravaillé.", "Passif « Ouvrage solide » : ses remparts tiennent trois tours au lieu de deux. Deux remparts rien qu'à lui : la Boule fumigène (l'esquive de toute l'équipe passe à 50 %, sans s'ajouter à une autre esquive) et le Mur d'épines (armure +2, et qui frappe se prend les dégâts qu'il fait)."],
         ],

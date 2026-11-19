@@ -1,6 +1,11 @@
 import Artwork from "../components/Artwork.jsx";
 import { BORDURES, estBordure, estTypo } from "../config/bordures.js";
 import { carteDuCatalogue } from "./regles.js";
+import { lazy, Suspense } from "react";
+
+// Le médaillon de l'équipe du record (1.1.2) se charge à la demande : il
+// tire les rôles du Donjon, que le paquet d'entrée n'a pas à porter.
+const SignetRecord = lazy(() => import("./SignetRecord.jsx"));
 import "../styles/bordures.css";
 
 const BASE = import.meta.env.BASE_URL;
@@ -42,7 +47,13 @@ export default function LigneClassement({
         {badges.map((d) => <span key={d} className="joueur-primaute">★ {d}</span>)}
       </span>
       {colonnes.map((c) => (
-        <span key={c.id} role="cell" className={`cl-nb${c.id === colonne ? " actif" : ""}`}>{c.txt(c.val(l))}</span>
+        <span key={c.id} role="cell" className={`cl-nb${c.id === colonne ? " actif" : ""}`}>
+          {c.txt(c.val(l))}
+          {/* L'équipe du record, derrière un signet (1.1.2). */}
+          {c.id === "etage" && l.equipe && !mini && (
+            <Suspense fallback={null}><SignetRecord equipe={l.equipe} pseudo={l.pseudo} catalogue={catalogue} /></Suspense>
+          )}
+        </span>
       ))}
     </div>
   );

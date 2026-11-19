@@ -10,7 +10,7 @@ import {
   gestes, graineDuJour, issue, ouverts, parUid, prochain, rapporte, repos, resoudre,
   tresor, victoire, vivants, allie, compositionDuJour, ciblesPossibles, convalescences, fiche, peutFuir, gainsXP,
   apprentissage, descentesJouees, brume, tirage, BRUME_TOUR, COMPETENCES, techDe, unites, roleCarte, RELIQUES_MAX,
-  impositionTenable, manqueSource,
+  impositionTenable, manqueSource, photoRecord,
 } from "./regles.js";
 import { etoiles, ficheDe, fichesDe } from "./fiches.js";
 import { effetsArtefact, effetsSource, sourceDe, texteEffets } from "./pouvoirs.js";
@@ -474,7 +474,7 @@ function Plan({ partie, onEntrer, onSurvol, doigt, bulle, onBulle, cfgImage, fic
 
 export default function Donjon({ jeu }) {
   const { etat, cfgImage, fichiers, mouvementReduit, donjon, tentativesRestantes, illimite,
-    ticketsInfini, entreeOfferte, peutPayerInfini, imposition, fixerImposition, recordInfini, commencerDonjon, sauverPartie, terminerDonjon,
+    ticketsInfini, entreeOfferte, peutPayerInfini, imposition, fixerImposition, recordInfini, etageMax = 0, equipeRecord = null, montrerEquipeRecord, commencerDonjon, sauverPartie, terminerDonjon,
     convalescence, niveauCarte, enExpedition, saison, test } = jeu;
   // La chasse aux Kobolds de la saison : rien ne compte en mode test.
   const compteKobolds = !test?.actif;
@@ -760,13 +760,15 @@ export default function Donjon({ jeu }) {
     const repos = convalescences(p, iss);
     const infini = p.mode === "infini";
     const record = infini && p.stats.gardiens > recordInfini;
-    const { po, bilan, refusee } = terminerDonjon(butin, { issue: iss, etage: p.etage, gardiens: p.stats.gardiens, complete, mode: p.mode || "jour", taux: p.taux, id: idPartie(p), pas: p.pas || 0 }, repos, gainsXP(p, iss));
+    // Un record de profondeur (la colonne du classement) : l'équipe est photographiée.
+    const recordEtage = infini && !test?.actif && p.etage > etageMax;
+    const { po, bilan, refusee } = terminerDonjon(butin, { issue: iss, etage: p.etage, gardiens: p.stats.gardiens, complete, mode: p.mode || "jour", taux: p.taux, id: idPartie(p), pas: p.pas || 0, ...(recordEtage ? { photo: photoRecord(p) } : {}) }, repos, gainsXP(p, iss));
     // Close ou remplacée ailleurs entre-temps : rien n'est payé, pas de bilan.
     if (refusee) return fermerDescente();
     if (compteKobolds && p.stats.kobolds > 0) saison?.ajouterKobolds?.(p.stats.kobolds);
     const noms = new Map([...p.equipe.map((u) => u.c), ...p.perdus].map((c) => [`${c.ext}:${c.id}`, c.nom]));
     setFin({ issue: iss, butin, perdu: poDuSac(p.sac, p) - poDuSac(butin, p), po, stats: { ...p.stats }, etage: p.etage, debout: vivants(p.equipe).length,
-      mode: p.mode || "jour", record,
+      mode: p.mode || "jour", record, recordEtage,
       total: p.equipe.length, reliques: p.reliques.map((a) => a.nom), repos: repos.map((x) => ({ nom: noms.get(x.cle), cle: x.cle, jours: x.jours })), xp: bilan,
       tombes: p.equipe.filter((u) => u.ko).map((u) => `${u.c.ext}:${u.c.id}`) });
     combatRef.current = null;
@@ -1418,6 +1420,13 @@ export default function Donjon({ jeu }) {
               </span>
             )}
           </p>
+          {fin.recordEtage && equipeRecord && (
+            <label className="dj-montrer-record">
+              <input type="checkbox" checked={!!equipeRecord.montrer} onChange={(e) => montrerEquipeRecord?.(e.target.checked)} />
+              <span><b>Afficher mon équipe au classement</b>
+                <span className="muted petit">Nouveau record : étage {fin.etage}. Votre équipe, votre source et vos reliques apparaîtront derrière un signet, à côté de votre étage.</span></span>
+            </label>
+          )}
           <div className="dj-chiffres-fin">
             {chiffres.map(([v, lib, ic]) => <div key={lib}><Icone nom={ic} taille={15} /><b>{v}</b><span>{lib}</span></div>)}
           </div>

@@ -95,11 +95,26 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/achats/$(uid)).data.collections[d[champ]].reel == true);
     }
 
+    // L'équipe d'un record (1.1.2), facultative. Le langage des règles ne
+    // parcourt pas une liste : il en borne la longueur, le client assainit
+    // le contenu à la lecture (assainirEquipe, src/succes/classement.js).
+    function equipeValide(d) {
+      return !('equipe' in d) || d.equipe == null
+        || (d.equipe is map
+            && d.equipe.keys().hasOnly(['etage', 'gardiens', 'autels', 'jour', 'cartes', 'source', 'reliques'])
+            && d.equipe.cartes is list && d.equipe.cartes.size() <= 6
+            && (!('reliques' in d.equipe) || (d.equipe.reliques is list && d.equipe.reliques.size() <= 9))
+            && (!('source' in d.equipe) || d.equipe.source == null || d.equipe.source is map)
+            && optionnelBorne(d.equipe, 'etage', 100000) && optionnelBorne(d.equipe, 'gardiens', 100000)
+            && optionnelBorne(d.equipe, 'autels', 1000)
+            && (!('jour' in d.equipe) || (d.equipe.jour is string && d.equipe.jour.size() <= 10)));
+    }
+
     function ligneValide(uid) {
       let d = request.resource.data;
       let champs = ['pseudo', 'titre', 'score', 'extensions', 'boosters', 'strate',
                     'succes', 'premiers', 'maj', 'expire'];
-      let nouveaux = ['renommee', 'eclats', 'ventes', 'heures', 'etage', 'carte', 'bordure', 'typo'];
+      let nouveaux = ['renommee', 'eclats', 'ventes', 'heures', 'etage', 'carte', 'equipe', 'bordure', 'typo'];
       return d.keys().hasOnly(champs.concat(nouveaux)) && d.keys().hasAll(champs)
         && ornementValide(d, 'bordure', uid) && ornementValide(d, 'typo', uid)
         && optionnelBorne(d, 'renommee', 1000000)
@@ -108,6 +123,7 @@ service cloud.firestore {
         && optionnelBorne(d, 'heures', 10000000)
         && optionnelBorne(d, 'etage', 100000)
         && carteValide(d)
+        && equipeValide(d)
         && d.pseudo is string && d.pseudo.size() >= 2 && d.pseudo.size() <= 24
         && d.titre is string && d.titre.size() <= 80
         && entierBorne(d.score, 10000)

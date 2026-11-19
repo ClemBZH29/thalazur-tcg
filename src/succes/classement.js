@@ -81,6 +81,27 @@ const objet = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 /** Au plus 40 entrées, comme les règles Firestore. */
 const entrees = (v) => (objet(v) ? Object.entries(v).slice(0, 40) : []);
 
+const chaine = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
+const refCarte = (c) => (objet(c) && typeof c.ext === "string" && typeof c.id === "string" ? { ext: chaine(c.ext, 40), id: chaine(c.id, 80) } : null);
+
+/** L'équipe d'un record (1.1.2) telle qu'un autre joueur l'a publiée, bornée. */
+export function assainirEquipe(x) {
+  if (!objet(x)) return null;
+  const cartes = (Array.isArray(x.cartes) ? x.cartes : []).slice(0, 6).map((c) => {
+    const r = refCarte(c);
+    return r && { ...r, niveau: Math.max(1, borne(c.niveau, 100)), etoiles: borne(c.etoiles, 4), recrue: c.recrue === true };
+  }).filter(Boolean);
+  if (!cartes.length) return null;
+  const s = refCarte(x.source);
+  return {
+    etage: borne(x.etage, 100000), gardiens: borne(x.gardiens, 100000), autels: borne(x.autels, 1000),
+    jour: /^\d{4}-\d{2}-\d{2}$/.test(x.jour) ? x.jour : "",
+    cartes,
+    source: s && { ...s, niveau: Math.max(1, borne(x.source.niveau, 100)), etoile: x.source.etoile === true },
+    reliques: (Array.isArray(x.reliques) ? x.reliques : []).slice(0, 9).map(refCarte).filter(Boolean),
+  };
+}
+
 /**
  * Une ligne du classement telle qu'un autre joueur l'a écrite, ramenée à la
  * forme que la page attend.
@@ -122,6 +143,8 @@ export function assainirLigne(x) {
     carte,
     extensions,
     premiers,
+    // L'équipe d'un record (1.1.2) : présente seulement si elle tient debout.
+    ...(assainirEquipe(l.equipe) ? { equipe: assainirEquipe(l.equipe) } : {}),
     // Bordure et typographie d'une collection : une clé connue, ou rien.
     ...(estBordure(l.bordure) ? { bordure: l.bordure } : {}),
     ...(estTypo(l.typo) ? { typo: l.typo } : {}),

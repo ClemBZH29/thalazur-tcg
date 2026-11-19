@@ -395,6 +395,13 @@ export function carteDuCatalogue(catalogue, ext, id) {
  * mille : une légendaire pèse huit communes. Il récompense le collectionneur
  * plutôt que qui a ouvert le plus de sachets — les boosters ont leur colonne.
  */
+function equipePubliee(etat) {
+  const er = etat.donjon?.equipeRecord;
+  if (!er?.montrer || (er.etage || 0) < (etat.donjon?.etageMax || 0)) return {};
+  const { montrer: _m, maj: _t, ...equipe } = er;
+  return { equipe };
+}
+
 export function resumeClassement(catalogue, etat, mine) {
   const g = mesuresGlobales(etat, mine);
   const reclames = etat.succes || {};
@@ -429,6 +436,9 @@ export function resumeClassement(catalogue, etat, mine) {
     // gardiens : un gardien par étage, l'étage atteint est au moins celui-là.
     etage: Math.max(etat.donjon?.etageMax || 0, etat.donjon?.recordInfini || 0),
     carte: cartePreferee(etat),
+    // L'équipe du record (1.1.2), si le joueur la montre et qu'elle est bien
+    // celle de l'étage affiché.
+    ...equipePubliee(etat),
   };
 }
 

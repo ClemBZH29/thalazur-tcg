@@ -52,6 +52,13 @@ await verifier("carte préférée cadrée", true, setDoc(doc(alice, "classement/
 await verifier("cadrage hors borne", false, setDoc(doc(alice, "classement/alice"), ligne({ ...colonnes, carte: { ...colonnes.carte, x: 40, y: 20, z: 40 } })));
 await verifier("renommée négative", false, setDoc(doc(alice, "classement/alice"), ligne({ ...colonnes, renommee: -1 })));
 await verifier("étage non entier", false, setDoc(doc(alice, "classement/alice"), ligne({ ...colonnes, etage: 2.5 })));
+// L'équipe du record (1.1.2).
+const equipe = { etage: 42, gardiens: 42, autels: 6, jour: "2026-11-12",
+  cartes: [{ ext: "troupe-valeran", id: "037-carlin-beren", niveau: 12, recrue: true }],
+  source: { ext: "troupe-valeran", id: "119-triple-socle", niveau: 72, etoile: true }, reliques: [{ ext: "troupe-valeran", id: "004-pochon" }] };
+await verifier("équipe du record", true, setDoc(doc(alice, "classement/alice"), ligne({ ...colonnes, equipe })));
+await verifier("équipe du record : sept cartes", false, setDoc(doc(alice, "classement/alice"), ligne({ ...colonnes, equipe: { ...equipe, cartes: Array(7).fill(equipe.cartes[0]) } })));
+await verifier("équipe du record : champ inconnu", false, setDoc(doc(alice, "classement/alice"), ligne({ ...colonnes, equipe: { ...equipe, triche: 1 } })));
 await verifier("pseudo d'un caractère", false, setDoc(doc(alice, "classement/alice"), ligne({ pseudo: "a" })));
 await verifier("pseudo de 25 caractères", false, setDoc(doc(alice, "classement/alice"), ligne({ pseudo: "x".repeat(25) })));
 await verifier("score hors borne", false, setDoc(doc(alice, "classement/alice"), ligne({ score: 10001 })));

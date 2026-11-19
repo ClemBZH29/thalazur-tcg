@@ -1064,3 +1064,36 @@ Mesure (300 descentes infinies, gardiens en moyenne) :
 
 Le seul « engloutissement » (version précédente, sans changement de camp)
 ne donnait que +0,2 gardien.
+
+
+### Le meneur et le décompte de ses effets (19/11/2026)
+
+Plainte des joueurs : l'initiative du meneur (4, +2 en rare) le fait jouer
+après les frappeurs, débrouillards et tireurs, ses partenaires naturels.
+Galvaniser, Cri de ralliement et Marque se décomptaient au début de chaque
+tour de combat : un allié qui avait déjà joué perdait un des tours promis
+(Galvaniser : 2 sur 3 pour les rapides, 3 sur 3 pour les lents ; Cri de
+ralliement : 1 sur 2).
+
+Un passif « joue en premier » a été écarté : le Cri de ralliement sert
+surtout à baisser les recharges, et vaut mieux lancé après les alliés.
+
+Décision : galvanisé et marqué se décomptent **aux tours de qui les a
+posés** (`galvaDe`, `marqueDe`, `decompter` dans `prochain`), même si ce
+lanceur perd son tour. Lanceur à terre : retour au décompte par tour de
+combat. Chaque allié en profite autant de fois, quel que soit l'ordre.
+Mesure (`scripts/audit-meneur.mjs`, 400 descentes infinies par cas,
+gardiens franchis : médiane · 9/10 sous) :
+
+| Équipe (rares niv. 60, tireur peu commun) | Avant | Après |
+|---|---|---|
+| Frappeur, tireur, soigneur, garde (repère) | 7 · 10 (moy. 6,8) | 7 · 10 (moy. 6,8) |
+| Frappeur, tireur, soigneur, frappeur (repère) | 7 · 11 (moy. 7) | 7 · 11 (moy. 7) |
+| Frappeur, tireur, soigneur, meneur (Galvaniser) | 6 · 10 (moy. 6,2) | 6 · 10 (moy. 6,2) |
+| Frappeur, tireur, soigneur, meneur (Cri de ralliement) | 6 · 10 (moy. 6,3) | 7 · 10 (moy. 6,5) |
+| Frappeur, tireur, soigneur, meneur (Marque du chasseur) | 6 · 11 (moy. 6,5) | 7 · 11 (moy. 6,7) |
+| Frappeur, débrouillard, soigneur, meneur (Galvaniser) | 6 · 10 (moy. 6,3) | 7 · 10 (moy. 6,4) |
+
+L'effet est réel mais petit (+0,1 à +0,2 gardien de moyenne) : il rend au
+meneur ce qui lui était promis. Il reste en dessous d'un second frappeur au
+pilote automatique, qui joue ses techniques sans calcul.

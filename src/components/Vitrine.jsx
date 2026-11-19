@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AFFICHES } from "../config/vitrine.js";
-import { NOTES } from "../config/notes-version.js";
 import { Lien } from "../lib/routeur.jsx";
 import "../styles/vitrine.css";
 
@@ -29,8 +28,15 @@ function Affiche({ a }) {
 }
 
 /** La note de version, dans une fenêtre. */
-export function NoteVersion({ note = NOTES[0], ouverte, onFermer }) {
+export function NoteVersion({ note: donnee = null, ouverte, onFermer }) {
   const dlg = useRef(null);
+  // Les notes (toutes les versions) se chargent à la première ouverture :
+  // le paquet d'entrée n'a pas à porter leur texte (1.1.2).
+  const [notes, setNotes] = useState(null);
+  useEffect(() => {
+    if (ouverte && !notes && !donnee) import("../config/notes-version.js").then((m) => setNotes(m.NOTES));
+  }, [ouverte, notes, donnee]);
+  const note = donnee || notes?.[0];
   useEffect(() => {
     const d = dlg.current;
     if (!d) return;
@@ -42,7 +48,7 @@ export function NoteVersion({ note = NOTES[0], ouverte, onFermer }) {
       onClick={(e) => { if (e.target === e.currentTarget) onFermer(); }}>
       {/* Le focus entre en haut de la note, pas sur « Fermer » tout en bas :
           sinon la fenêtre s'ouvre déroulée jusqu'à la fin. */}
-      <div className="vt-note-corps" tabIndex={-1} autoFocus>
+      {note && <div className="vt-note-corps" tabIndex={-1} autoFocus>
         <p className="vt-etiquette">Version {note.version}</p>
         <h2 id="vt-note-titre">{note.titre}</h2>
         <p className="lede">{note.intro}</p>
@@ -58,7 +64,7 @@ export function NoteVersion({ note = NOTES[0], ouverte, onFermer }) {
         <div className="vt-note-pied">
           <button type="button" className="btn" onClick={onFermer}>Fermer</button>
         </div>
-      </div>
+      </div>}
     </dialog>
   );
 }

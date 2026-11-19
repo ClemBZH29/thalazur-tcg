@@ -520,6 +520,11 @@ export function fusionnerDonjon(base, ici, la) {
   if (record) sortie.recordInfini = record;
   const etage = Math.max(ici.etageMax || 0, la.etageMax || 0);
   if (etage) sortie.etageMax = etage;
+  // L'équipe du record : celle de l'étage le plus profond ; au même étage,
+  // le dernier choix « montrer » (maj) l'emporte.
+  const er = [ici.equipeRecord, la.equipeRecord].filter(Boolean)
+    .sort((a, b) => ((b.etage || 0) - (a.etage || 0)) || ((b.maj || 0) - (a.maj || 0)))[0];
+  if (er) sortie.equipeRecord = er;
   return sortie;
 }
 

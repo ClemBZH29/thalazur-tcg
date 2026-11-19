@@ -358,3 +358,22 @@ donc au classement que s'il le demande.
 
 Le pseudo est nettoyé (`nettoyerPseudo`) : espaces resserrés, caractères de
 contrôle et de mise en forme invisibles retirés, 24 caractères au plus.
+
+
+### L'équipe du record (1.1.2)
+
+Battre son record de profondeur à l'infini (l'étage de la colonne Donjon,
+`etageMax`) photographie l'équipe : `photoRecord` (compagnons, recrues et
+tombés compris, lignes étoilées, source, reliques gardées hors relique prêtée
+par le marais, autels), niveaux remis à jour après l'expérience de la
+descente, rangée dans `etat.donjon.equipeRecord` avec `montrer` (coché par
+défaut au bilan) et `maj`. Pas en mode test.
+
+Publiée dans la ligne du classement (`equipe`) si elle est montrée et
+qu'elle est bien celle de l'étage affiché. Les règles Firestore bornent sa
+forme (clés, six cartes, neuf reliques) ; le client l'assainit à la lecture
+(`assainirEquipe`). Au classement, un signet à côté de l'étage ouvre le
+médaillon (`SignetRecord.jsx`, option B de la maquette du 19/11/2026) :
+portraits ronds, liste, reliques regroupées, autels. La bulle passe par un
+portail, la ligne coupant ce qui déborde. Fusion de deux appareils : l'étage
+le plus profond, puis le dernier choix.
