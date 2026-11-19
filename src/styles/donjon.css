@@ -756,7 +756,567 @@
 /* Observatoire Sud : la relique vue sur la carte. */
 .dj-vue-relique circle { fill: var(--panel); stroke: var(--lamp); stroke-width: 1.5; }
 .dj-vue-relique svg { color: var(--lamp); }
-.dj-vue-texte { display: flex; align-items: center; gap: 5px; margin: 6px 0 0; font-size: 12.5px; color: var(--lamp); }
+.dj-vue-texte { display: block; margin: 6px 0 0; font-size: 12.5px; color: var(--lamp); }
+.dj-vue-carte { overflow: visible; }
+.dj-vue-carte > div { width: 30px; transform: rotate(6deg); filter: drop-shadow(0 2px 4px color-mix(in srgb, black 70%, transparent)); pointer-events: none; }
+/* Grandes Ruines Centrales : la règle de l'équipe, à côté du titre. */
+.dj-ruines { font-size: 13px; color: var(--lamp); }
+/* Triple-Socle : le compteur de l'équipe, en combat. */
+.dj-socle { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0 8px; }
+.dj-socle-nom { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); }
+.dj-socle-pas { display: inline-flex; gap: 6px; }
+.dj-socle-pas i {
+  width: 18px; height: 10px; border-radius: 3px; border: 1px solid var(--edge-ui); background: var(--ground2);
+  transition: background .2s, box-shadow .2s, transform .2s;
+}
+.dj-socle-pas i.on { background: var(--lamp); border-color: var(--lamp); box-shadow: 0 0 10px -2px var(--lamp); transform: translateY(-1px); }
+.dj-socle-coup {
+  position: absolute; left: 50%; bottom: 100%; translate: -50% -4px; pointer-events: none; white-space: nowrap;
+  font-family: var(--font-display); font-weight: 700; font-size: 18px; color: var(--lamp);
+  text-shadow: 0 0 12px var(--lamp), 0 2px 4px color-mix(in srgb, black 70%, transparent);
+  animation: dj-socle-coup 1100ms both cubic-bezier(.2, 1.4, .4, 1);
+}
+@keyframes dj-socle-coup {
+  0% { opacity: 0; transform: scale(.4) rotate(-8deg); }
+  25% { opacity: 1; transform: scale(1.25) rotate(3deg); }
+  60% { opacity: 1; transform: scale(1) rotate(0); }
+  100% { opacity: 0; transform: translateY(-14px) scale(.95); }
+}
+.dj-socle.calme .dj-socle-coup { animation: none; opacity: 0; }
+/* Grand Marais : la relique volée plane au-dessus du combat, à gauche du
+   centre, et décrit un huit. Rien d'autre qu'elle. */
+.dj-relique-pretee {
+  position: absolute; left: 26%; top: 54%; z-index: 9; width: 78px; translate: -50% -50%; pointer-events: auto;
+  filter: drop-shadow(0 10px 18px color-mix(in srgb, black 65%, transparent)) drop-shadow(0 0 14px color-mix(in srgb, var(--sol-sapin) 70%, transparent));
+  animation: dj-huit 6s linear infinite;
+}
+.telephone .dj-relique-pretee { width: 52px; left: 12%; }
+.dj-relique-pretee.calme { animation: none; }
+@keyframes dj-huit {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  12.5% { transform: translate(14px, -9px) rotate(3deg); }
+  25% { transform: translate(22px, 0) rotate(0deg); }
+  37.5% { transform: translate(14px, 9px) rotate(-3deg); }
+  50% { transform: translate(0, 0) rotate(0deg); }
+  62.5% { transform: translate(-14px, -9px) rotate(-3deg); }
+  75% { transform: translate(-22px, 0) rotate(0deg); }
+  87.5% { transform: translate(-14px, 9px) rotate(3deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+  70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -26px) scale(1); } }
+[data-mouvement="reduit"] .dj-flottant { animation-name: dj-flotte-fixe; }
+@keyframes dj-flotte-fixe { 0%, 80% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; transform: translateX(-50%); } }
+
+/* Hauteurs fixes : la consigne, le journal et les gestes changent à chaque
+   tour, et sans cela toute l'arène sautait d'une ligne à l'autre. */
+.dj-milieu { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; margin: 14px 0 18px; height: 112px; }
+.dj-consigne { font-size: 14px; line-height: 1.45; min-width: 0; }
+.dj-consigne > :first-child { min-height: 2.9em; }
+.dj-consigne b { color: var(--lamp); font-weight: 600; }
+.dj-journal { margin-top: 6px; font-size: 12px; line-height: 17px; height: 51px; overflow: hidden; color: var(--ink3); }
+.dj-journal div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dj-journal div:first-child { color: var(--ink2); }
+.dj-gestes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-content: flex-start; }
+.dj-geste { min-width: 150px; text-align: left; padding: 8px 12px; border-radius: 8px; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--edge-hi); cursor: pointer; }
+.dj-geste b { display: block; font-size: 13px; font-weight: 600; }
+.dj-geste span { display: block; font-size: 11.5px; color: var(--ink3); }
+.dj-geste.on { border-color: var(--lamp); background: #2a2416; }
+.dj-geste:hover:not(:disabled) { border-color: var(--lamp); }
+.dj-geste:disabled { opacity: .38; cursor: not-allowed; }
+.dj-pilote { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+  margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--edge); }
+.dj-pilote .groupe { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dj-pilote .lib { font-size: 12px; color: var(--ink3); }
+.dj-pilote .segments button { padding: 7px 11px; font-size: 12px; }
+.dj-arene > .petit { margin: 8px 0 0; }
+
+/* ── Scènes et bilan ─────────────────────────────────────────────────── */
+.dj-scene { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: start; max-width: 880px; }
+.dj-panneau { max-width: 720px; }
+.dj-panneau h2 { font-size: 26px; margin-bottom: 6px; }
+.dj-panneau p { color: var(--ink2); margin: 8px 0; }
+.dj-panneau .dj-mini { margin: 16px 0 6px; }
+.dj-scene-vignette { display: none; }
+.dj-butin { font-family: var(--font-display); font-variation-settings: var(--wonk); font-size: 36px; font-weight: 800; color: var(--lamp); }
+.dj-tableau { border-collapse: collapse; font-size: 13px; margin: 8px 0 4px; }
+.dj-tableau td { padding: 5px 16px 5px 0; border-bottom: 1px solid var(--edge); color: var(--ink2); }
+.dj-tableau td:last-child { text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 860px) {
+  .dj-etage { grid-template-columns: 1fr; }
+  .dj-cote { position: static; }
+  .dj-milieu { grid-template-columns: 1fr; height: auto; }
+  .dj-consigne { height: 104px; }
+  .dj-gestes { min-height: 58px; }
+  .dj-gestes { justify-content: flex-start; }
+  .dj-scene { grid-template-columns: 1fr; }
+  .dj-scene-carte { max-width: 120px; }
+}
+@media (max-width: 560px) {
+  .dj-rang { gap: 6px; }
+  .dj-u.boss { flex-basis: 150px; }
+  .dj-geste { min-width: 0; flex: 1 1 44%; }
+  .dj-grille { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+  .dj-mot { font-size: 11px; padding: 0 7px; }
+  .dj-chiffres { gap: 6px; font-size: 11px; }
+  .dj-apercu { grid-template-columns: 84px 1fr; }
+}
+
+/* ── Fiches d'unité ──────────────────────────────────────────────────── */
+.dj-fiche { position: absolute; left: 50%; z-index: 30; width: max(200px, 150%); max-width: 260px; transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; pointer-events: none;
+  background: rgba(13, 20, 23, .96); border: 1px solid var(--edge-hi); box-shadow: 0 12px 30px rgba(0,0,0,.6);
+  font-size: 12px; line-height: 1.4; color: var(--ink2); text-align: left; }
+.dj-fiche.bas { top: calc(100% + 4px); }
+.dj-fiche.haut { bottom: calc(100% + 16px); }
+.dj-fiche .t { font-family: var(--font-display); font-variation-settings: var(--wonk); font-size: 14px; color: var(--ink); }
+.dj-fiche .s { color: var(--ink3); font-variant-numeric: tabular-nums; }
+.dj-fiche .l b { color: var(--lamp); font-weight: 600; }
+.dj-u:focus-visible { outline: 2px solid var(--lamp); outline-offset: 4px; border-radius: 6px; }
+
+/* ── Effets des capacités ────────────────────────────────────────────── */
+.dj-arene { isolation: isolate; }
+.dj-proj { position: absolute; z-index: 25; pointer-events: none; }
+.dj-proj.fleche { width: 46px; height: 3px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #e8d9b8 30%, #fff 92%, var(--lamp)); box-shadow: 0 0 10px rgba(232,163,61,.7); }
+.dj-proj.orbe { width: 20px; height: 20px; border-radius: 50%;
+  background: radial-gradient(circle, #eafff7, var(--dj-soin) 45%, rgba(127,209,185,0) 72%); box-shadow: 0 0 22px rgba(127,209,185,.9); }
+.dj-vague { position: absolute; z-index: 24; pointer-events: none; border-radius: 14px; background-size: 60% 100%; background-repeat: no-repeat; }
+.dj-vague.brume { background-image: linear-gradient(90deg, transparent, rgba(190,215,235,.55), rgba(157,124,240,.35), transparent); }
+.dj-vague.sang { background-image: linear-gradient(90deg, transparent, rgba(229,119,75,.5), rgba(179,48,73,.6), transparent); }
+.dj-anneau { position: absolute; z-index: 24; width: 120px; height: 120px; border-radius: 50%; pointer-events: none; }
+.dj-anneau.garde { border: 4px solid var(--lamp); box-shadow: 0 0 24px rgba(232,163,61,.6); }
+.dj-anneau.galva { border: 3px solid #f6c979; box-shadow: 0 0 30px rgba(246,201,121,.6), inset 0 0 20px rgba(246,201,121,.4); }
+.dj-anneau.soin { border: 3px solid var(--dj-soin); box-shadow: 0 0 30px rgba(127,209,185,.7); }
+.dj-eclat.lourd { inset: -10% -10% 10%; background: radial-gradient(circle, rgba(255,236,200,.95), rgba(229,119,75,.45) 40%, transparent 72%); }
+
+/* ── Convalescence ───────────────────────────────────────────────────── */
+.dj-choix.repos .plaque { filter: grayscale(.8) brightness(.6); }
+.dj-repos { position: absolute; z-index: 9; left: 6%; right: 6%; top: 34%; padding: 5px 6px; border-radius: 6px; text-align: center;
+  font-size: 11.5px; font-weight: 600; line-height: 1.3; color: var(--ink); background: rgba(13, 20, 23, .88); border: 1px solid var(--edge-hi); }
+.dj-convalescence { color: var(--ember) !important; font-size: 13px; }
+
+/* ── Bilan d'expérience ──────────────────────────────────────────────── */
+.dj-bilan-xp { margin: 16px 0 6px; }
+.dj-bilan-xp h3 { font-size: 15px; margin-bottom: 6px; }
+.dj-bilan-xp ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink2); }
+.dj-bilan-xp .monte { color: var(--ink); }
+.dj-bilan-xp .gain { color: var(--m-rainbow); font-weight: 600; }
+
+/* ── Au doigt (téléphone) ────────────────────────────────────────────────
+   Même requête que useDoigt() dans Donjon.jsx : la carte est l'écran de base,
+   un toucher sur une salle ouvre sa bulle ; au combat, deux chiffres par carte,
+   le reste dans la fiche au toucher ; l'arène tient dans l'écran. */
+.dj-nums, .dj-etat-point { display: none; }
+.dj-plan-zone { position: relative; }
+.dj-noeud .vise { fill: none; stroke: var(--lamp); stroke-width: 2.5; stroke-dasharray: 5 4; pointer-events: none; }
+.dj-bulle { position: absolute; z-index: 20; width: 208px; max-width: calc(100% - 12px); transform: translate(-50%, calc(-100% - 30px));
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px; border-radius: 12px;
+  background: rgba(13, 20, 23, .97); border: 1px solid var(--lamp); box-shadow: 0 14px 30px rgba(0,0,0,.65);
+  font-size: 12.5px; line-height: 1.4; color: var(--ink2); }
+.dj-bulle.dessous { transform: translate(-50%, 30px); }
+.dj-bulle .genre { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--lamp);
+  text-transform: uppercase; letter-spacing: .06em; }
+.dj-bulle .lieu { font-family: var(--font-display); font-variation-settings: var(--wonk); font-size: 15px; color: var(--ink); }
+.dj-bulle .btn { margin-top: 4px; align-self: stretch; justify-content: center; }
+.dj-barre-carte { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 2px 0 4px; }
+.dj-feuille { max-height: 80vh; }
+.dj-feuille h3 { font-size: 15px; margin: 14px 0 8px; }
+
+@media (max-width: 720px), (max-width: 860px) and (max-height: 500px) {
+  .dj-cote { display: none; }
+  .dj-planbox { padding: 10px 2px 10px; }
+  .dj-planbox h2 { font-size: 19px; }
+  .dj-noeud { -webkit-tap-highlight-color: transparent; }
+
+  /* Combat : sur la carte, l'attaque en ambre et les PV en vert, rien d'autre. */
+  .dj-badges, .dj-statuts, .dj-pvtxt, .dj-u .dj-etiquette { display: none; }
+  .dj-nums { display: flex; justify-content: space-between; position: absolute; left: 3%; right: 3%; bottom: 13%;
+    font-family: var(--font-display); font-weight: 900; font-size: max(13px, 15cqw); line-height: 1;
+    text-shadow: 0 2px 0 rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.9); font-variant-numeric: tabular-nums; }
+  .dj-nums .atq { color: #ffc267; }
+  .dj-nums .pv { color: #8fe3c6; }
+  .dj-nums .pv.bas { color: #ff8f7a; }
+  .dj-etat-point { display: block; position: absolute; right: 4%; top: 4%; width: 9px; height: 9px; border-radius: 50%;
+    background: var(--lamp); box-shadow: 0 0 0 2px rgba(0,0,0,.6), 0 0 8px rgba(232,163,61,.8); }
+  .dj-fiche { pointer-events: auto; width: min(240px, 70vw); }
+  .dj-rang .dj-u:first-child:not(:last-child) .dj-fiche { left: 0; transform: none; }
+  .dj-rang .dj-u:last-child:not(:first-child) .dj-fiche { left: auto; right: 0; transform: none; }
+
+  /* L'arène d'abord : le cœur du combat remplit l'écran sous l'en-tête,
+     le pilote automatique se trouve en faisant défiler. */
+  .dj-arene { padding: 8px 6px 10px; border-radius: 12px; }
+  .dj-coeur { min-height: calc(100dvh - var(--tete-h, 56px) - 12px); display: flex; flex-direction: column; justify-content: center;
+    gap: 4px; scroll-margin-top: calc(var(--tete-h, 56px) + 6px); }
+  .dj-frise { min-height: 44px; padding: 2px 2px 6px; }
+  .dj-jeton { width: 28px; height: 28px; }
+  .dj-jeton.actif { width: 34px; height: 34px; }
+  .dj-rang { gap: 6px; }
+  .dj-u { flex-basis: 110px; }
+  .dj-u.boss { flex-basis: 130px; }
+  .dj-u.actif { transform: translateY(-6px); }
+  .dj-milieu { margin: 8px 0 10px; gap: 6px; }
+  .dj-consigne { height: auto; min-height: 76px; font-size: 13px; }
+  .dj-consigne > :first-child { min-height: 0; }
+  .dj-journal { height: 34px; }
+  .dj-journal div:nth-child(3) { display: none; }
+  .dj-gestes { min-height: 50px; }
+  .dj-geste { padding: 6px 9px; }
+  .dj-pilote { margin-top: 10px; }
+}
+
+/* Remonter se confirme : le bouton armé change de ton. */
+.dj-arme { border-color: var(--lamp) !important; color: var(--lamp) !important; }
+/* La brume qui monte, dans la frise. */
+.dj-brume { flex: 0 0 auto; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 100px; white-space: nowrap;
+  color: #cfe2ff; background: rgba(157,124,240,.18); border: 1px solid rgba(157,124,240,.45); }
+.dj-apprenti { border-left: 3px solid var(--dj-soin); }
+
+/* ── Les deux donjons ─────────────────────────────────────────────────── */
+.dj-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0 10px; }
+.dj-mode {
+  display: grid; gap: 6px; align-content: start; text-align: left; cursor: pointer;
+  padding: 14px 16px; border-radius: var(--r-lg); background: var(--panel); color: var(--ink2);
+  border: 1px solid var(--edge-ui); font: inherit; font-size: 13.5px; line-height: 1.45;
+}
+.dj-mode b { font: 600 18px/1.2 var(--font-display); font-variation-settings: var(--wonk); color: var(--ink); }
+.dj-mode:hover { border-color: var(--edge-hi); background: var(--panel2); }
+.dj-mode.on { border-color: var(--lamp); background: rgba(232, 163, 61, .07); }
+.dj-mode.on b { color: var(--lamp); }
+.dj-mode:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+.dj-mode-etat { font-size: 12.5px; color: var(--ink4); }
+/* Donjon du jour sans lieu dans la collection : grisé, avec la marche à suivre. */
+.dj-mode.ferme, .dj-mode.ferme:hover { cursor: not-allowed; border-color: var(--edge); background: var(--panel); }
+.dj-mode.ferme > b, .dj-mode.ferme > span:not(.dj-mode-etat) { opacity: .45; }
+.dj-mode.ferme .dj-mode-etat { color: var(--lamp); }
+@media (max-width: 640px) { .dj-modes { grid-template-columns: minmax(0, 1fr); } }
+
+/* Fiche de combat : ce que l'étoile laisse voir en descente.
+   Une carte STAR (au moins une ligne étoilée) porte un cadre irisé et une
+   pastille au sommet : « 2/4 », ou « STAR » aux quatre étoiles. */
+.dj-star { position: absolute; z-index: 9; top: -10px; left: 50%; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 100px; white-space: nowrap;
+  font: 800 11px/1.4 var(--font-ui); letter-spacing: .06em; color: #f6e3b0; pointer-events: none;
+  background: #1b1622; border: 1px solid #b49cf0; box-shadow: 0 2px 10px rgba(0, 0, 0, .5), 0 0 12px rgba(157, 124, 240, .4); }
+.dj-star .etoile { color: #f3d27c; }
+.dj-star.pleine { color: #241704; border-color: transparent;
+  background: linear-gradient(115deg, #f0a3c7, #f5d77e, #8fe0b4, #8fc3f0, #b49cf0); }
+.dj-star.pleine .etoile { color: #241704; }
+.dj-star.petit { top: -8px; padding: 1px 7px; font-size: 9.5px; }
+/* L'anneau irisé : un dégradé découpé en couronne par un masque. */
+.dj-choix.star .dj-choix-carte::after, .dj-carte.star::after {
+  content: ""; position: absolute; inset: -3px; z-index: 8; pointer-events: none; border-radius: 12px; padding: 2px;
+  background: linear-gradient(115deg, hsl(340 80% 70%), hsl(46 90% 68%), hsl(148 60% 62%), hsl(200 80% 68%), hsl(266 72% 74%), hsl(340 80% 70%));
+  background-size: 200% 200%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude; opacity: .75; }
+.dj-choix.star.pris .dj-choix-carte::after { inset: -8px; border-radius: 14px; }
+.dj-choix.star-pleine .dj-choix-carte::after, .dj-carte.star-pleine::after { padding: 3px; opacity: 1;
+  filter: drop-shadow(0 0 6px rgba(180, 156, 240, .7)); animation: dj-iris 6s linear infinite; }
+@keyframes dj-iris { to { background-position: 200% 0; } }
+[data-mouvement="reduit"] .dj-choix.star-pleine .dj-choix-carte::after, [data-mouvement="reduit"] .dj-carte.star-pleine::after { animation: none; }
+.dj-badges .et { background: linear-gradient(#1b1622, #1b1622) padding-box,
+  linear-gradient(115deg, #f0a3c7, #f5d77e, #8fe0b4, #8fc3f0, #b49cf0) border-box; border: 1px solid transparent; }
+.dj-geste.etoile { border-color: transparent;
+  background: linear-gradient(#1b252a, #1b252a) padding-box,
+    linear-gradient(115deg, hsl(340 80% 70%), hsl(46 90% 68%), hsl(148 60% 62%), hsl(200 80% 68%), hsl(266 72% 74%)) border-box; }
+.dj-geste.etoile b { color: #f6e3b0; }
+
+/* ── Préparation : une rangée par rôle, qui défile ───────────────────────
+   Au doigt : glissement carte par carte (scroll-snap). À la souris : les
+   bords, qui n'apparaissent que s'il reste à voir, défilent au survol. */
+.dj-rangee { margin: 0 0 18px; }
+.dj-rangee-tete { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; }
+.dj-rangee-tete h3 { margin: 0; font-size: 16px; color: var(--ink); }
+.dj-rangee-cadre { position: relative; }
+.dj-rangee-piste { display: grid; grid-auto-flow: column; grid-auto-columns: 140px; gap: 12px; overflow-x: auto;
+  padding: 12px 4px 10px; scroll-snap-type: x mandatory; scroll-padding: 0 4px; overscroll-behavior-x: contain;
+  scrollbar-width: thin; }
+.dj-rangee-piste > * { scroll-snap-align: start; }
+/* La rangée a ses bords pour défiler à la souris : sa barre reste discrète,
+   un fil sous les cartes qui s'épaissit au survol. */
+.dj-rangee-piste { scrollbar-color: rgba(232, 163, 61, .35) transparent; }
+.dj-rangee-piste::-webkit-scrollbar { height: 6px; }
+.dj-rangee-piste::-webkit-scrollbar-thumb { background: rgba(232, 163, 61, .35); border: 0; border-radius: 6px; }
+.dj-rangee-piste:hover::-webkit-scrollbar-thumb { background: rgba(232, 163, 61, .6); }
+.dj-rangee-bord { position: absolute; top: 0; bottom: 0; z-index: 12; width: 54px; border: 0; padding: 0; cursor: pointer;
+  font-size: 30px; line-height: 1; color: var(--ink); display: grid; place-items: center; }
+.dj-rangee-bord.g { left: -4px; background: linear-gradient(90deg, rgba(10, 16, 19, .95), rgba(10, 16, 19, 0)); justify-items: start; padding-left: 6px; }
+.dj-rangee-bord.d { right: -4px; background: linear-gradient(270deg, rgba(10, 16, 19, .95), rgba(10, 16, 19, 0)); justify-items: end; padding-right: 6px; }
+.dj-rangee-bord:hover, .dj-rangee-bord:focus-visible { color: var(--lamp); }
+@media (hover: none) { .dj-rangee-bord { display: none; } }
+@media (max-width: 720px) { .dj-rangee-piste { grid-auto-columns: 112px; gap: 9px; } }
+
+/* La source de pouvoir : la carte, le nom du pouvoir et ses effets. */
+.dj-rangee.r-lieu .dj-rangee-piste { grid-auto-columns: 168px; }
+@media (max-width: 720px) { .dj-rangee.r-lieu .dj-rangee-piste { grid-auto-columns: 136px; } }
+.dj-source-pied { display: grid; gap: 4px; }
+.dj-source-nom { font-size: 12.5px; color: var(--lamp); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dj-source-pied ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.dj-source-pied li { font-size: 11.5px; line-height: 1.3; color: var(--ink2); }
+.dj-source-pastille .etoile { color: #f3d27c; vertical-align: -1px; }
+.dj-source-pastille.star { border-color: #b49cf0; }
+
+/* La relique que portent les adversaires, au-dessus de leur rang. */
+.dj-relique-ennemie { margin: 0 auto 4px; max-width: 640px; text-align: center; font-size: 12.5px; color: var(--ink2);
+  padding: 5px 12px; border-radius: 100px; background: rgba(179, 48, 73, .12); border: 1px solid rgba(179, 48, 73, .45); }
+.dj-relique-ennemie b { color: #f6c979; }
+.dj-relique-ennemie b[data-palier="legendaire"] { color: #ff9fb0; }
+.dj-reliques small { font-size: 10.5px; color: var(--ink3); margin-left: 4px; }
+.dj-trouvaille-pouvoir { font-size: 13px; color: var(--ink); }
+
+/* ── Rencontre, résultat, sortie au téléphone ─────────────────────────
+   Le lieu passe en vignette à droite du titre ; les choix restent posés
+   en bas de l'écran, au-dessus du bouton du menu (comme le bilan d'un
+   booster) ; l'équipe tient sur deux colonnes. */
+@media (max-width: 720px), (max-width: 860px) and (max-height: 500px) {
+  .dj-entete { gap: 6px; margin-bottom: 10px; }
+  .dj-entete .pastille { font-size: 11px; padding: 4px 9px; }
+  .dj-entete .pastille .muted { display: none; }
+  .dj-scene { display: block; }
+  .dj-scene-carte { display: none; }
+  .dj-panneau { padding: 16px; }
+  .dj-panneau h2 { font-size: 21px; }
+  .dj-panneau p { margin: 6px 0; font-size: 14px; }
+  .dj-scene-vignette { display: block; float: right; width: 76px; margin: 0 0 8px 12px; }
+  .dj-actions-bas { position: sticky; z-index: 20; clear: both;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    margin: 12px -16px 0; padding: 12px 16px 10px;
+    background: linear-gradient(to bottom, transparent, var(--panel) 30%); }
+  .dj-actions-bas .btn { flex: 1 1 auto; }
+  .dj-panneau .dj-mini { clear: both; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin: 12px 0 4px; }
+  .dj-mini li { font-size: 12px; }
+  .dj-panneau .dj-mini-nom .muted { display: none; }
+  .dj-panneau .dj-trouvaille { clear: both; grid-template-columns: 64px 1fr; gap: 10px; padding: 10px; }
+}
+@media (max-width: 860px) and (max-height: 500px) {
+  .dj-actions-bas { bottom: calc(46px + env(safe-area-inset-bottom)); }
+}
+
+/* ══ Lisibilité (06/10/2026) : des données, pas des phrases ══════════════
+   Voir claude/audit-lisibilite-donjon.md (projet) et la maquette. */
+
+/* Pastilles et stats à icône */
+.dj-puces { display: flex; flex-wrap: wrap; gap: 5px; }
+.dj-puce { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 1; padding: 4px 9px;
+  border-radius: 100px; background: var(--panel2); border: 1px solid var(--edge); color: var(--ink2); white-space: nowrap; }
+.dj-puce.or { color: var(--lamp); border-color: rgba(232, 163, 61, .4); }
+.dj-stat { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dj-stat .icone { opacity: .8; }
+.dj-stat.s-pv .icone { color: #6fbea4; }
+.dj-stat.s-atq .icone { color: var(--ember); }
+.dj-stat.s-ini .icone { color: var(--lamp); }
+
+/* Modes : un titre, un état, des pastilles */
+.dj-prep .dj-mode { gap: 8px; }
+.dj-mode-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.dj-mode-tete .dj-mode-etat { font-size: 12px; }
+.dj-mode.on .dj-mode-tete .dj-mode-etat { color: var(--ink2); }
+.dj-mode.ferme > .dj-mode-tete b { opacity: .45; }
+.dj-bandeau { font-size: 12.5px; color: var(--ink2); margin: 0 0 8px; padding: 6px 12px; border-radius: 8px;
+  background: var(--panel); border: 1px solid var(--edge); width: fit-content; max-width: 100%; }
+.dj-bandeau b { color: var(--lamp); font-weight: 600; }
+
+/* Rangées : icône du rôle, quota, et la base commune lue une fois */
+.dj-rangee-tete h3 { display: inline-flex; align-items: center; gap: 7px; }
+.dj-rangee-icone { color: var(--ember); }
+.dj-rangee.r-lieu .dj-rangee-icone { color: var(--lamp); }
+.dj-quota { font: 600 11.5px/1 var(--font-ui); padding: 3px 8px; border-radius: 100px;
+  background: rgba(232, 163, 61, .14); color: var(--lamp); font-variant-numeric: tabular-nums; }
+.dj-quota.ok { background: rgba(95, 168, 148, .18); color: #8fd6bf; }
+.dj-rangee-aide { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dj-stats-base { display: inline-flex; gap: 9px; color: var(--ink2); }
+.dj-prep .dj-rangee-piste { grid-auto-columns: 116px; gap: 10px; }
+@media (max-width: 720px) {
+  .dj-prep .dj-rangee-piste { grid-auto-columns: 100px; gap: 8px; }
+  /* Niveau et stats ne tiennent pas sur 100 px (1.1.0) : ils débordaient sur
+     la carte voisine. Ils passent sur deux lignes. */
+  .dj-prep .dj-choix-pied { grid-template-rows: auto 3px; }
+  .dj-prep .dj-ligne1 { flex-wrap: wrap; row-gap: 1px; justify-content: flex-start; }
+  .dj-prep .dj-ecarts { gap: 5px; }
+}
+.dj-prep .dj-rangee.r-lieu .dj-rangee-piste { grid-auto-columns: 150px; }
+.dj-prep .dj-choix-pied { grid-template-rows: 18px 3px; }
+.dj-ecarts { display: inline-flex; gap: 7px; font-size: 11px; color: var(--ink); }
+.dj-repos .icone { vertical-align: -2px; }
+
+/* La barre d'équipe, collée en bas de l'écran */
+/* z-index 25 : sous la tête du site (30), qui porte le menu du téléphone ;
+   à égalité, la barre, plus loin dans la page, passait devant le menu ouvert. */
+.dj-barre-equipe { position: sticky; bottom: 0; z-index: 25; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin: 18px -12px 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, rgba(26, 39, 44, .92), var(--panel) 40%); border-top: 1px solid var(--edge-hi);
+  border-radius: 12px 12px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .45); backdrop-filter: blur(4px); }
+.dj-emplacements { display: flex; gap: 7px; }
+.dj-emp { width: 48px; aspect-ratio: 2 / 3; border-radius: 6px; border: 1.5px dashed var(--edge-hi); display: grid; place-items: center;
+  color: var(--ink4); background: rgba(13, 20, 23, .5); padding: 0; overflow: hidden; }
+.dj-emp.plein { border: 0; cursor: pointer; background: none; }
+.dj-emp.plein .dj-carte { width: 48px; pointer-events: none; }
+.dj-emp.plein:hover { outline: 2px solid var(--ember); outline-offset: 1px; }
+.dj-barre-source { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 9px; min-width: 0;
+  background: rgba(232, 163, 61, .08); border: 1px solid rgba(232, 163, 61, .35); color: var(--lamp); font-size: 12px; }
+.dj-barre-source > span { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.dj-barre-source b { font-weight: 600; white-space: nowrap; }
+.dj-barre-source small { color: var(--ink2); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.dj-barre-source.vide { border-style: dashed; background: none; color: var(--ink4); }
+.dj-descendre { margin-left: auto; min-width: 140px; }
+@media (max-width: 720px), (max-width: 860px) and (max-height: 500px) {
+  /* Au téléphone, au-dessus du bouton du menu. */
+  .dj-barre-equipe { bottom: calc(72px + env(safe-area-inset-bottom)); gap: 8px; margin: 14px -16px 0; padding: 8px 12px; border-radius: 12px; }
+  .dj-emp, .dj-emp.plein .dj-carte { width: 40px; }
+  .dj-barre-source { order: 3; flex: 1 1 100%; }
+  .dj-descendre { min-width: 0; flex: 1; }
+}
+
+/* En-tête : icônes, et le bandeau qui remplace les écrans sans décision */
+.dj-entete .pastille { display: inline-flex; align-items: center; gap: 5px; }
+.dj-toast { position: absolute; left: 50%; top: 58px; z-index: 20; transform: translateX(-50%); margin: 0;
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; padding: 6px 15px; border-radius: 100px;
+  background: var(--panel); border: 1px solid var(--lamp); color: var(--ink2); font-size: 13px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .5); pointer-events: none; animation: dj-toast 2.8s ease-out both; }
+.dj-toast b { color: var(--lamp); }
+.dj-toast .icone { color: var(--lamp); }
+@keyframes dj-toast { 0% { opacity: 0; transform: translate(-50%, -8px); } 10%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+[data-mouvement="reduit"] .dj-toast { animation: dj-toast-fixe 2.8s linear both; }
+@keyframes dj-toast-fixe { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Combat : gestes en icône et chiffre, pilotage sur une ligne */
+.dj-a-vous { display: inline-block; margin-left: 4px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 100px;
+  background: rgba(232, 163, 61, .14); color: var(--lamp); vertical-align: 1px; }
+.dj-milieu { height: 84px; }
+.dj-consigne > :first-child { min-height: 1.5em; }
+.dj-journal { height: 34px; }
+.dj-geste { min-width: 0; display: inline-flex; align-items: center; gap: 7px; padding: 9px 13px; }
+.dj-geste b { display: inline; font-size: 13.5px; }
+.dj-geste .icone { color: var(--ember); flex: 0 0 auto; }
+.dj-geste.on .icone { color: var(--lamp); }
+.dj-geste:disabled .icone { color: var(--ink3); }
+.dj-geste-n { display: inline-block !important; font: 600 13px var(--font-ui); color: var(--ink) !important; padding-left: 7px;
+  border-left: 1px solid var(--edge-hi); font-variant-numeric: tabular-nums; }
+.dj-pilote { flex-wrap: nowrap; justify-content: flex-start; gap: 8px; }
+.dj-pilote-fin { margin-left: auto; display: inline-flex; gap: 8px; }
+.dj-rond { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 100px;
+  border: 1px solid var(--edge-hi); background: var(--panel); color: var(--ink2); font: 600 12.5px var(--font-ui); cursor: pointer; white-space: nowrap; }
+.dj-rond:hover:not(:disabled) { border-color: var(--lamp); color: var(--ink); }
+.dj-rond:disabled { opacity: .4; cursor: not-allowed; }
+.dj-rond.on { border-color: var(--lamp); color: var(--lamp); background: rgba(232, 163, 61, .1); }
+.dj-strategie { height: 34px; border-radius: 100px; padding: 0 12px; border: 1px solid var(--edge-hi); background: var(--panel);
+  color: var(--ink2); font: 500 12.5px var(--font-ui); min-width: 0; max-width: 170px; }
+@media (max-width: 720px), (max-width: 860px) and (max-height: 500px) {
+  .dj-milieu { height: auto; }
+  .dj-consigne { height: auto; min-height: 0; }
+  .dj-journal { height: 17px; }
+  .dj-journal div:nth-child(2) { display: none; }
+  .dj-geste { flex: 1 1 44%; justify-content: center; }
+  .dj-pilote { gap: 6px; }
+  .dj-rond { padding: 0 10px; }
+  .dj-pilote { flex-wrap: wrap; }
+  .dj-strategie { flex: 1 1 112px; max-width: none; padding: 0 8px; }
+  .dj-pilote-fin { margin-left: 0; }
+  /* Allégé, le combat tient avec son pilotage dans l'écran : le cœur ne
+     s'étire plus sur toute la hauteur, ce qui laissait deux bandes vides. */
+  .dj-coeur { min-height: 0; justify-content: flex-start; gap: 6px; }
+  /* Le bouton du menu flotte en bas à droite : l'arène lui laisse sa place. */
+  .dj-arene.telephone { padding-bottom: 76px; }
+}
+
+/* Fin de descente : chiffres clés et portraits */
+.dj-fin { max-width: 760px; }
+.dj-fin-ambiance { margin: 0 0 6px; }
+.dj-fin-gain { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dj-chiffres-fin { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+.dj-chiffres-fin div { display: grid; justify-items: center; gap: 2px; padding: 9px 4px; border-radius: 10px; background: var(--ground2); }
+.dj-chiffres-fin .icone { color: var(--ink4); }
+.dj-chiffres-fin b { font: 600 20px/1.1 var(--font-display); color: var(--ink); }
+.dj-chiffres-fin span { font-size: 11px; color: var(--ink4); }
+.dj-portraits { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px; }
+.dj-portraits li { display: grid; gap: 4px; justify-items: start; font-size: 11.5px; color: var(--ink2); }
+.dj-portraits .dj-carte { width: 100%; }
+.dj-portraits li.tombe .dj-carte { filter: grayscale(1) brightness(.55); transform: rotate(-3deg) translateY(3px); }
+.dj-portraits li.lieu .dj-carte { outline: 1.5px solid rgba(232, 163, 61, .55); outline-offset: 2px; border-radius: 6px; }
+.dj-portraits .dj-xp { width: 100%; height: 4px; }
+.dj-portrait-l { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.dj-portrait-l .icone { color: var(--lamp); }
+.dj-portrait-l b { color: var(--lamp); font-weight: 600; margin-left: 3px; }
+.dj-portrait-l.repos, .dj-portrait-l.repos .icone { color: var(--ember); }
+.dj-portrait-l.gain { color: var(--m-rainbow); font-weight: 600; }
+@media (max-width: 560px) { .dj-chiffres-fin { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dj-portraits { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } }
+
+/* Une rencontre tenue par quelqu'un (Mirko, 1.1.0) : son portrait à la place
+   du lieu, et les reliques qu'il rachète en cartes, le prix dessous. */
+/* Le portrait dans un cadre, comme un panneau : il ne flotte pas dans le vide. */
+.dj-scene-portrait { padding: 8px; border: 1px solid var(--edge); border-radius: 14px;
+  background: linear-gradient(180deg, var(--panel2), var(--panel));
+  box-shadow: inset 0 0 0 1px rgba(232, 168, 64, .14), 0 10px 28px rgba(0, 0, 0, .45); }
+.dj-scene-portrait img { display: block; width: 100%; height: auto; border-radius: 9px;
+  background: radial-gradient(circle at 50% 40%, rgba(232, 168, 64, .16), transparent 72%); }
+.dj-scene-vignette.dj-scene-portrait { padding: 4px; border-radius: 10px; }
+.dj-scene-vignette.dj-scene-portrait img { border-radius: 7px; }
+.dj-offres { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0 4px; }
+.dj-offre { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 160px; text-align: center; }
+.dj-offre .dj-carte { width: 120px; }
+.dj-offre .btn { width: 100%; margin-top: auto; padding-inline: 8px; white-space: nowrap; }
+.dj-gardees { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--edge); }
+.dj-gardees h3 { font-size: 13px; font-family: var(--font-ui); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink4); margin-bottom: 10px; }
+.dj-gardees-cartes { display: flex; flex-wrap: wrap; gap: 10px; }
+.dj-gardee { width: 72px; }
+@media (max-width: 560px) { .dj-offre { width: calc(50% - 7px); } .dj-offre .dj-carte { width: 100px; } }
+
+/* L'écho montre la relique qu'il promet (1.1.0). */
+.dj-promesse { display: flex; gap: 14px; align-items: center; margin: 14px 0 4px; clear: both; }
+.dj-promesse-carte { width: 96px; flex: none; }
+.dj-promesse p { margin: 0; }
+
+/* La sortie d'étage (1.1.0) : deux tuiles qu'on ne confond pas. Descendre en
+   bleu froid, remonter en or ; le bouton armé se remplit d'or. */
+.dj-actions-bas:has(.dj-sortie-choix) { display: block; }
+.dj-sortie-choix { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; width: 100%; }
+.dj-sortie-btn { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px;
+  align-items: center; text-align: left; padding: 14px 16px; border-radius: 12px; cursor: pointer; font: inherit;
+  border: 2px solid; transition: background .15s, border-color .15s, transform .1s; }
+.dj-sortie-btn:active { transform: translateY(1px); }
+.dj-sortie-fleche { grid-row: 1 / 3; font-size: 30px; line-height: 1; font-weight: 700; }
+.dj-sortie-btn b { font-size: 16px; }
+.dj-sortie-btn small { font-size: 12.5px; line-height: 1.35; opacity: .85; }
+.dj-sortie-btn.bas { border-color: #6fa6cc; background: rgba(111, 166, 204, .12); color: #d7e8f4; }
+.dj-sortie-btn.bas .dj-sortie-fleche { color: #8fc3e8; }
+.dj-sortie-btn.bas:hover { background: rgba(111, 166, 204, .22); }
+.dj-sortie-btn.haut { border-color: var(--lamp); background: rgba(232, 168, 64, .1); color: #f3e2bf; }
+.dj-sortie-btn.haut .dj-sortie-fleche { color: var(--lamp); }
+.dj-sortie-btn.haut:hover { background: rgba(232, 168, 64, .2); }
+.dj-sortie-btn.haut.arme { background: var(--lamp); color: #241704; }
+.dj-sortie-btn.haut.arme .dj-sortie-fleche { color: #241704; }
+.dj-sortie-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Les tickets de l'infini (1.1.2) : la puce montre le ticket doré et le
+   nombre en poche ; sans ticket, un bandeau mène à la boutique. */
+.dj-puce-ticket img { width: 26px; height: auto; margin: -4px 0; transform: rotate(-8deg); }
+
+/* À droite du titre : les tickets en poche et le chemin de la boutique. */
+.dj-titre { align-items: center; }
+.dj-tickets { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 14px 4px 8px;
+  border-radius: 100px; border: 1px solid var(--edge-ui); color: var(--ink2); text-decoration: none;
+  font-size: 13.5px; font-weight: 600; white-space: nowrap; transition: border-color .15s, color .15s, background .15s; }
+.dj-tickets:hover { border-color: var(--lamp); color: var(--ink); }
+.dj-tickets img { width: 40px; height: auto; transform: rotate(-8deg); }
+.dj-tickets-n { color: var(--lamp); font-variant-numeric: tabular-nums; }
+.dj-tickets-action { padding-left: 8px; border-left: 1px solid var(--edge-hi); }
+/* Sans ticket, le bouton s'allume : c'est le chemin pour entrer dans l'infini. */
+.dj-tickets.sans-ticket { border-color: var(--lamp); color: var(--lamp); background: color-mix(in srgb, var(--lamp) 8%, transparent); }
+.dj-tickets.sans-ticket .dj-tickets-n { color: var(--ink3); }
+@media (max-width: 720px) {
+  .dj-tickets { min-height: 36px; padding: 3px 12px 3px 6px; font-size: 12.5px; }
+  .dj-tickets img { width: 32px; }
+}
+
+/* ── Sources à mécanique propre (19/11/2026) ─────────────────────── */
+/* Observatoire Sud : la relique vue sur la carte. */
+.dj-vue-relique circle { fill: var(--panel); stroke: var(--lamp); stroke-width: 1.5; }
+.dj-vue-relique svg { color: var(--lamp); }
+.dj-vue-texte { display: block; margin: 6px 0 0; font-size: 12.5px; color: var(--lamp); }
+.dj-vue-carte { overflow: visible; }
+.dj-vue-carte > div { width: 30px; transform: rotate(6deg); filter: drop-shadow(0 2px 4px color-mix(in srgb, black 70%, transparent)); pointer-events: none; }
 /* Grandes Ruines Centrales : la règle de l'équipe, à côté du titre. */
 .dj-ruines { font-size: 13px; color: var(--lamp); }
 /* Triple-Socle : le compteur de l'équipe, en combat. */

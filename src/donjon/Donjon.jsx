@@ -413,7 +413,7 @@ function Socle({ partie, calme }) {
   );
 }
 
-function Plan({ partie, onEntrer, onSurvol, doigt, bulle, onBulle }) {
+function Plan({ partie, onEntrer, onSurvol, doigt, bulle, onBulle, cfgImage, fichiers }) {
   const P = partie.plan;
   const dispo = new Set(ouverts(P));
   const vues = reliquesVues(partie);
@@ -448,7 +448,13 @@ function Plan({ partie, onEntrer, onSurvol, doigt, bulle, onBulle }) {
             <svg x={-ico / 2} y={-ico / 2} width={ico} height={ico} viewBox="0 0 20 20" className="dj-ico" aria-hidden="true">
               <Icone nom={etat === "fait" ? "fait" : ICONE_GENRE[n.genre]} taille={20} />
             </svg>
-            {vues[n.id] && etat !== "fait" && (
+            {vues[n.id] && etat !== "fait" && vues[n.id].nom && (
+              // Étoilé : la carte de la relique, à côté de la salle.
+              <foreignObject x={r + 2} y={-22} width={30} height={45} className="dj-vue-carte">
+                <div title={vues[n.id].relique.nom}><CarteDJ c={vues[n.id].relique} cfgImage={cfgImage} fichiers={fichiers} /></div>
+              </foreignObject>
+            )}
+            {vues[n.id] && etat !== "fait" && !vues[n.id].nom && (
               <g className="dj-vue-relique" transform={`translate(${r * 0.72},${-r * 0.72})`}>
                 <title>{vues[n.id].nom ? `Relique : ${vues[n.id].relique.nom}` : "Cache une relique"}</title>
                 <circle r={8} />
@@ -1484,7 +1490,7 @@ export default function Donjon({ jeu }) {
               </div>
             )}
             <div className="dj-plan-zone" onClick={() => setBulle(null)}>
-              <Plan partie={partie} onEntrer={entrerSalle} onSurvol={survoler} doigt={doigt} bulle={bulle} onBulle={setBulle} />
+              <Plan partie={partie} onEntrer={entrerSalle} onSurvol={survoler} doigt={doigt} bulle={bulle} onBulle={setBulle} cfgImage={cfgImage} fichiers={fichiers} />
               {doigt && nb && (
                 <div className={`dj-bulle${nb.y / H < 0.28 ? " dessous" : ""}`} role="dialog" aria-label={nb.lieu.nom}
                   style={{ left: `clamp(112px, ${(nb.x / 400) * 100}%, calc(100% - 112px))`, top: `${(nb.y / H) * 100}%` }}
@@ -1513,9 +1519,8 @@ export default function Donjon({ jeu }) {
                   <span className="genre"><Icone nom={ICONE_GENRE[vu.genre]} taille={14} /> {GENRES[vu.genre].nom}</span>
                   <h3>{vu.lieu.nom}</h3>
                   <p className="muted petit">{GENRES[vu.genre].aide}</p>
-                  {vues[vu.id] && <p className="dj-vue-texte"><Icone nom="relique" taille={13} /> {vues[vu.id].nom
-                    ? <>Relique : <b>{vues[vu.id].relique.nom}</b> ({texteEffets(effetsArtefact(vues[vu.id].relique))})</>
-                    : "L'observatoire y voit une relique."}</p>}
+                  {vues[vu.id] && <p className="dj-vue-texte">{vues[vu.id].nom
+                    ? <>Relique : <b>{vues[vu.id].relique.nom}</b></> : "L'observatoire y voit une relique."}</p>}
                   {dispo.includes(vu.id) && <button className="btn sm" type="button" onClick={() => entrerSalle(vu.id)}>Y aller</button>}
                 </div>
               </div>
@@ -1583,6 +1588,13 @@ export default function Donjon({ jeu }) {
       <div className="dj" ref={zone}>
         {entete}
         <div className={`dj-arene${doigt ? " telephone" : ""}`}>
+          {/* Grand Marais : la relique volée plane au-dessus du combat, en huit. */}
+          {C.annulee && C.relique && (
+            <div className={`dj-relique-pretee${mouvementReduit ? " calme" : ""}`}
+              title={`${C.relique.nom}, prêtée par le marais : ${texteEffets(effetsArtefact(C.relique))}`}>
+              <CarteDJ c={C.relique} cfgImage={cfgImage} fichiers={fichiers} />
+            </div>
+          )}
           <div className="dj-coeur">
           <div className="dj-frise" aria-label="Ordre d'initiative du tour">
             <span className="tour">Tour {C.round}</span>
@@ -1604,13 +1616,6 @@ export default function Donjon({ jeu }) {
           ))}
           <div className={`dj-rang ennemis${C.ennemis.some((x) => !x.ko && x.rempart > 0) ? " etat-rempart" : ""}${C.ennemis.some((x) => !x.ko && x.fumee > 0) ? " etat-fumee" : ""}${C.relique && !C.annulee ? " porte-relique" : ""}`}><span className="dj-rempart" aria-hidden="true" /><span className="dj-brouillard" aria-hidden="true" />{C.ennemis.map(unite)}</div>
           <div className="dj-milieu">
-            {/* Grand Marais : la relique engloutie flotte au centre, entre les deux camps. */}
-            {C.annulee && C.relique && (
-              <div className={`dj-relique-pretee${mouvementReduit ? " calme" : ""}`} title={`${C.relique.nom} : ${texteEffets(effetsArtefact(C.relique))}`}>
-                <div className="dj-relique-pretee-carte"><CarteDJ c={C.relique} cfgImage={cfgImage} fichiers={fichiers} /></div>
-                <span>Prêtée par le marais</span>
-              </div>
-            )}
             <div className="dj-consigne" aria-live="polite">{consigne}
               <div className="dj-journal">{journal.slice(0, 2).map((t, i) => <div key={i}>{t}</div>)}</div>
             </div>
