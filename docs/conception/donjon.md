@@ -949,3 +949,90 @@ grâce et les coups qui achèvent (40 de dégâts sur une cible à 3 PV
 renvoyaient 12). À l'ATQ, il ne dépend plus que de qui frappe : simple à
 lire, et l'Écaille redevient une menace qui use l'équipe sans finir les
 runs. Le Mur d'épines de l'artificier renvoie toujours le coup porté.
+
+### Trois lieux à mécanique propre (19/11/2026)
+
+Demandés par Clément, mesurés par `node scripts/audit-sources.mjs`
+(`SPECIALES`, src/donjon/pouvoirs.js). La source se choisit désormais avant
+l'équipe.
+
+- **Triple-Socle** (peu commune, remplace Second souffle) : un coup sur trois
+  de l'équipe est critique, au multiplicateur du lieu (×2 au niveau 1, ×3 au
+  niveau 100, ×4 étoilé). Le compteur est celui de toute l'équipe, ne compte
+  que les coups qui touchent, et court d'un combat à l'autre
+  (`partie.socle`) ; en combat, trois socles s'allument et le critique
+  s'annonce. Le multiplicateur pèse peu, la fréquence fait l'essentiel.
+- **Observatoire Sud** (peu commune, remplace Repérage) : la carte montre les
+  salles qui cachent une relique, jusqu'à 2 pas devant les salles ouvertes au
+  niveau 1, un pas de plus tous les 25 niveaux, tout l'étage au niveau 100 ;
+  étoilé, il dit laquelle. Pour cela, les reliques d'un étage (élites,
+  trésors, gardien) sont tirées à sa création (`prevoirReliques`), sur un
+  tirage à part ; la bonne fortune compte telle qu'elle est à l'arrivée sur
+  l'étage. Un trésor à relique peut toujours être une mimique.
+- **Grandes Ruines Centrales** (rare, remplace Bonne fortune et
+  Apprentissage) : une équipe de communes seulement prend une place de plus
+  (deux, étoilées), et ses compagnons +10 % d'ATQ et de PV au niveau 1, +30 %
+  au niveau 100. Choisies, elles ne laissent prendre que des communes. Jamais
+  imposées au donjon du jour.
+
+Mesure (300 descentes infinies par cas) :
+
+
+
+#### Triple-Socle — 4 Rares niv. 60
+
+| Source | Gardiens |
+|---|---|
+| Aucune source | 4 · 9 (moy. 4,5) |
+| Ruelle Sombre niv. 100 (20 % de coups critiques (dégâts ×2)) | 5 · 9 (moy. 4,9) |
+| Temple Panthéonique niv. 100 étoilé | 11 · 14 (moy. 10,1) |
+| Triple-Socle niv. 1 (×2) | 6 · 10 (moy. 5,8) |
+| Triple-Socle niv. 100 (×3) | 6 · 11 (moy. 6,1) |
+| Triple-Socle niv. 100 étoilé (×4) | 6 · 12 (moy. 6,4) |
+
+#### Triple-Socle — 4 Légendaires niv. 100
+
+| Source | Gardiens |
+|---|---|
+| Aucune source | 5 · 10 (moy. 6) |
+| Ruelle Sombre niv. 100 (20 % de coups critiques (dégâts ×2)) | 6 · 12 (moy. 6,8) |
+| Temple Panthéonique niv. 100 étoilé | 11 · 17 (moy. 11,6) |
+| Triple-Socle niv. 1 (×2) | 7 · 12 (moy. 7,3) |
+| Triple-Socle niv. 100 (×3) | 8 · 13 (moy. 7,7) |
+| Triple-Socle niv. 100 étoilé (×4) | 8 · 14 (moy. 8,3) |
+
+#### Grandes Ruines Centrales — cartes niv. 25
+
+| Équipe | Gardiens |
+|---|---|
+| 4 communes, sans source | 0 · 2 (moy. 0,9) |
+| 4 peu communes, sans source | 1 · 7 (moy. 2,5) |
+| 4 rares, sans source | 2 · 7 (moy. 3,5) |
+| 4 légendaires, sans source | 3 · 9 (moy. 3,8) |
+| 5 communes, Ruines niv. 1 (+10 %) | 1 · 5 (moy. 2,1) |
+| 5 communes, Ruines niv. 100 (+30 %) | 3 · 7 (moy. 3,5) |
+| 6 communes, Ruines niv. 100 étoilées (+30 %) | 5 · 9 (moy. 5,2) |
+
+#### Grandes Ruines Centrales — cartes niv. 60
+
+| Équipe | Gardiens |
+|---|---|
+| 4 communes, sans source | 1 · 5 (moy. 2,1) |
+| 4 peu communes, sans source | 3 · 8 (moy. 3,8) |
+| 4 rares, sans source | 4 · 9 (moy. 4,5) |
+| 4 légendaires, sans source | 4 · 10 (moy. 4,6) |
+| 5 communes, Ruines niv. 1 (+10 %) | 3 · 8 (moy. 4) |
+| 5 communes, Ruines niv. 100 (+30 %) | 5 · 9 (moy. 5,1) |
+| 6 communes, Ruines niv. 100 étoilées (+30 %) | 7 · 11 (moy. 7) |
+
+#### Grandes Ruines Centrales — cartes niv. 100
+
+| Équipe | Gardiens |
+|---|---|
+| 4 communes, sans source | 3 · 8 (moy. 3,7) |
+| 4 peu communes, sans source | 6 · 10 (moy. 6) |
+| 4 rares, sans source | 6 · 10 (moy. 5,9) |
+| 4 légendaires, sans source | 5 · 10 (moy. 6) |
+| 5 communes, Ruines niv. 1 (+10 %) | 6 · 10 (moy. 6) |
+| 5 communes, Ruines niv. 100 (+30 %) | 7 · 11 (moy. 6,9) |
+| 6 communes, Ruines niv. 100 étoilées (+30 %) | 8 · 14 (moy. 9,1) |

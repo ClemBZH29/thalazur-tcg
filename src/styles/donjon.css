@@ -751,3 +751,33 @@
   .dj-tickets { min-height: 36px; padding: 3px 12px 3px 6px; font-size: 12.5px; }
   .dj-tickets img { width: 32px; }
 }
+
+/* ── Sources à mécanique propre (19/11/2026) ─────────────────────── */
+/* Observatoire Sud : la relique vue sur la carte. */
+.dj-vue-relique circle { fill: var(--panel); stroke: var(--lamp); stroke-width: 1.5; }
+.dj-vue-relique svg { color: var(--lamp); }
+.dj-vue-texte { display: flex; align-items: center; gap: 5px; margin: 6px 0 0; font-size: 12.5px; color: var(--lamp); }
+/* Grandes Ruines Centrales : la règle de l'équipe, à côté du titre. */
+.dj-ruines { font-size: 13px; color: var(--lamp); }
+/* Triple-Socle : le compteur de l'équipe, en combat. */
+.dj-socle { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0 8px; }
+.dj-socle-nom { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); }
+.dj-socle-pas { display: inline-flex; gap: 6px; }
+.dj-socle-pas i {
+  width: 18px; height: 10px; border-radius: 3px; border: 1px solid var(--edge-ui); background: var(--ground2);
+  transition: background .2s, box-shadow .2s, transform .2s;
+}
+.dj-socle-pas i.on { background: var(--lamp); border-color: var(--lamp); box-shadow: 0 0 10px -2px var(--lamp); transform: translateY(-1px); }
+.dj-socle-coup {
+  position: absolute; left: 50%; bottom: 100%; translate: -50% -4px; pointer-events: none; white-space: nowrap;
+  font-family: var(--font-display); font-weight: 700; font-size: 18px; color: var(--lamp);
+  text-shadow: 0 0 12px var(--lamp), 0 2px 4px color-mix(in srgb, black 70%, transparent);
+  animation: dj-socle-coup 1100ms both cubic-bezier(.2, 1.4, .4, 1);
+}
+@keyframes dj-socle-coup {
+  0% { opacity: 0; transform: scale(.4) rotate(-8deg); }
+  25% { opacity: 1; transform: scale(1.25) rotate(3deg); }
+  60% { opacity: 1; transform: scale(1) rotate(0); }
+  100% { opacity: 0; transform: translateY(-14px) scale(.95); }
+}
+.dj-socle.calme .dj-socle-coup { animation: none; opacity: 0; }

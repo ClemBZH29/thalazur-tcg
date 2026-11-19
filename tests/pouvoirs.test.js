@@ -25,7 +25,8 @@ describe("les tables", () => {
     const nb = { commun: 1, peucommun: 1, rare: 2, legendaire: 3 };
     for (const l of POOLS.lieux) {
       const m = sourceDe(l).m;
-      expect(m).toHaveLength(nb[l.tier]);
+      // Une mécanique propre à son lieu (Triple-Socle, Observatoire, Ruines) vaut un pouvoir entier.
+      expect(m).toHaveLength(m.some((k) => MECANIQUES[k].special) ? 1 : nb[l.tier]);
       for (const k of m) expect(MECANIQUES[k]).toBeTruthy();
     }
   });

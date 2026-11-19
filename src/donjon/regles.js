@@ -16,7 +16,7 @@
 import { DONJON } from "../config/tiers.js";
 import { construirePool, deduireGrades } from "../lib/roster.js";
 import { bonusNiveau } from "./experience.js";
-import { cleArtefact, cumuler, effetsArtefact, effetsSource } from "./pouvoirs.js";
+import { cleArtefact, cumuler, effetsArtefact, effetsSource, sourceDe } from "./pouvoirs.js";
 import ROLES_CARTES from "./roles-cartes.json" with { type: "json" };
 
 /* ── Tirage reproductible ────────────────────────────────────────────── */
@@ -531,7 +531,17 @@ export function creerPartie({ equipe, artefact = null, source = null, graine, jo
   if (kobold?.carte) partie.kobold = { c: legere(kobold.carte), chance: kobold.chance };
   partie.equipe = equipe.map((c) => allie(partie, c, niveaux[`${c.ext}:${c.id}`] || 1, fiches[`${c.ext}:${c.id}`]));
   for (const u of partie.equipe) equiper(partie, u);
+  // Grandes Ruines Centrales : une équipe de communes seulement est plus forte.
+  const ruines = (partie.source?.effets || []).find((e) => e.mec === "ruines");
+  if (ruines && partie.equipe.length && partie.equipe.every((u) => u.c.tier === "commun")) {
+    partie.ruines = ruines.val;
+    for (const u of partie.equipe) {
+      u.pvMax = Math.round(u.pvMax * (1 + ruines.val)); u.pv = u.pvMax;
+      u.atq = Math.round(u.atq * (1 + ruines.val));
+    }
+  }
   partie.plan = genererEtage(1, tirage(graine + 1), pools.lieux);
+  prevoirReliques(partie, pools.artefacts);
   return partie;
 }
 export function entrer(partie, id) {
@@ -552,7 +562,30 @@ export function descendre(partie, pools) {
   }
   partie.etage++;
   partie.plan = genererEtage(partie.etage, tirage(partie.graine + partie.etage), pools.lieux);
+  prevoirReliques(partie, pools.artefacts);
   partie.noeud = null;
+}
+
+/**
+ * Les reliques de l'étage, tirées à sa création (19/11/2026) pour que
+ * l'Observatoire Sud puisse les montrer : élites (55 %), trésors (35 %),
+ * gardien (toujours), plus la bonne fortune du moment. Un tirage à part, qui
+ * ne dérange pas celui de la descente. `relique` : l'artéfact, ou null.
+ */
+export function prevoirReliques(partie, artefacts = []) {
+  if (!partie.plan || !artefacts.length) return;
+  const r = tirage((partie.graine >>> 0) * 13 + partie.etage * 7919 + 5);
+  const fortune = modsEquipe(partie).fortune || 0;
+  for (const n of Object.values(partie.plan.noeuds)) {
+    const chance = n.genre === "boss" ? 1 : n.genre === "elite" ? 0.55 + fortune : n.genre === "tresor" ? 0.35 + fortune : 0;
+    if (!chance) continue;
+    n.relique = r() < chance ? tirerRelique(r, artefacts) : null;
+  }
+}
+/** La relique prévue de la salle où l'on est : l'artéfact, null, ou undefined (pas prévue). */
+function reliquePrevue(partie) {
+  const n = partie.plan?.pos ? partie.plan.noeuds[partie.plan.pos] : null;
+  return n && Object.hasOwn(n, "relique") ? n.relique : undefined;
 }
 
 /** Une relique au hasard, pondérée par palier. */
@@ -605,7 +638,9 @@ export function retirerRelique(partie, a) {
 }
 export function tresor(partie, r, artefacts) {
   const po = gagner(partie, entre(r, 5, 8) * echelle(partie));
-  const relique = r() < 0.35 + (modsEquipe(partie).fortune || 0) ? trouverRelique(partie, r, artefacts) : null;
+  const prevue = reliquePrevue(partie);
+  const relique = prevue !== undefined ? (prevue ? prendreRelique(partie, { ...prevue }) : null)
+    : r() < 0.35 + (modsEquipe(partie).fortune || 0) ? trouverRelique(partie, r, artefacts) : null;
   return { titre: "Un trésor", texte: "Sous les pierres, une bourse oubliée.", po, relique };
 }
 /**
@@ -835,10 +870,18 @@ export function demarrerCombat(partie, genre, r, pools) {
   for (const u of partie.equipe) Object.assign(u, { cd: 0 }, ETATS);
   partie.stats.combats++;
   const ennemis = composer(partie, genre, r, pools);
-  const fortune = modsEquipe(partie).fortune || 0;
-  const chance = genre === "boss" ? 1 : genre === "elite" ? 0.55 + fortune
-    : genre === "mimique" ? MIMIQUES[ennemis[0].mimique].relique + fortune : 0;
-  const relique = chance && r() < chance ? tirerRelique(r, pools.artefacts || []) : null;
+  // La relique de la salle, tirée dès la création de l'étage (`prevoirReliques`,
+  // l'Observatoire la montre sur la carte). Une mimique sans relique prévue
+  // garde son propre tirage ; une partie d'avant le 19/11/2026 aussi.
+  const prevue = reliquePrevue(partie);
+  let relique;
+  if (prevue !== undefined && genre !== "combat" && !(genre === "mimique" && !prevue)) relique = prevue;
+  else {
+    const fortune = modsEquipe(partie).fortune || 0;
+    const chance = genre === "boss" ? 1 : genre === "elite" ? 0.55 + fortune
+      : genre === "mimique" ? MIMIQUES[ennemis[0].mimique].relique + fortune : 0;
+    relique = chance && r() < chance ? tirerRelique(r, pools.artefacts || []) : null;
+  }
   const C = { genre, ennemis, relique, round: 0, ordre: [], idx: -1, actif: null, compteBoss: 0, fini: null, notes: [], ouverture: [], marquePose: {} };
   if (relique) {
     const b = BONUS_ARTEFACT[relique.tier] || BONUS_ARTEFACT.commun;
@@ -980,6 +1023,18 @@ function frapper(partie, att, cible, mult, r, perce = false, C = null) {
   let crit = false;
   if (att.role === "fourbe" && r() < 0.25) { d *= 2; crit = true; }
   else if (ma.crit && r() < ma.crit) { d *= 2; crit = true; signaler(partie, C, att.camp, "crit", { uid: att.uid, cible: cible.uid }); }
+  // Triple-Socle : un coup sur trois de l'équipe est critique, au multiplicateur
+  // du lieu. Le compteur est celui de toute l'équipe et court d'un combat à
+  // l'autre (`partie.socle`). Un coup déjà critique passe à ce multiplicateur.
+  let socle = false;
+  if (att.camp === "a" && ma.socle) {
+    partie.socle = ((partie.socle || 0) + 1) % 3;
+    if (partie.socle === 0) {
+      d *= crit ? ma.socle / 2 : ma.socle; crit = true; socle = true;
+      partie.socleCoups = (partie.socleCoups || 0) + 1;
+      signaler(partie, C, att.camp, "socle", { uid: att.uid, cible: cible.uid, valeur: ma.socle });
+    }
+  }
   if (cible.marque > 0) d *= 1 + (cible.marqueVal || 0.5);
   // Les bonus de dégâts conditionnels : chacun se signale quand il joue.
   const bonus = (mec, ok) => { if (ok && ma[mec]) { d *= 1 + ma[mec]; signaler(partie, C, att.camp, mec, { uid: att.uid, cible: cible.uid }); } };
@@ -1039,7 +1094,7 @@ function frapper(partie, att, cible, mult, r, perce = false, C = null) {
     signaler(partie, C, att.camp, "marque", { uid: att.uid, cible: cible.uid });
   }
   // `amorti` : ce que l'armure a arrêté (le son de la maille, voir src/son/).
-  return { reel, crit, renvoi, ronces, draine, amorti: Math.min(armure, Math.max(0, Math.round(d) - 1)) };
+  return { reel, crit, socle, renvoi, ronces, draine, amorti: Math.min(armure, Math.max(0, Math.round(d) - 1)) };
 }
 
 /** Les compétences qui frappent une cible : multiplicateur, et l'armure qu'elles ignorent. */
@@ -1400,7 +1455,10 @@ export function compositionDuJour(jour, allies, lieux = []) {
     const k = choisir(r, varies.length ? varies : libres);
     roles[k] = (roles[k] || 0) + 1;
   }
-  const tri = [...lieux].sort((a, b) => `${a.ext}:${a.id}`.localeCompare(`${b.ext}:${b.id}`));
+  // Les Grandes Ruines Centrales ne sont jamais imposées : leur place de plus
+  // ne va qu'à une équipe de communes, que la composition du jour ne garantit pas.
+  const tri = [...lieux].filter((l) => !sourceDe(l).m.includes("ruines"))
+    .sort((a, b) => `${a.ext}:${a.id}`.localeCompare(`${b.ext}:${b.id}`));
   const lieu = tri.length ? tri[Math.floor(r() * tri.length)] : null;
   return { roles, lieu: lieu ? `${lieu.ext}:${lieu.id}` : null };
 }

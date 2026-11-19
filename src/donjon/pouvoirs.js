@@ -61,6 +61,13 @@ export const MECANIQUES = {
   recharge: { nom: "Second souffle", base: 0.5, plafond: 0.75, texte: (v) => `les recharges baissent ${pct(v)} plus vite` },
   marque: { nom: "Repérage", base: 0.6, plafond: 1, texte: (v) => `le premier coup de chaque combat marque sa cible (+${pct(v)} de dégâts, 2 tours)` },
   vengeance: { nom: "Vengeance", base: 1, entier: true, plafond: 4, texte: (v) => `+${v} ATQ aux autres chaque fois qu'un des leurs tombe` },
+  // Les mécaniques propres à un lieu (SPECIALES) : jamais d'une relique.
+  socle: { nom: "Trois appuis", pour: "a", special: true,
+    texte: (v) => `un coup sur trois de l'équipe est critique, dégâts ×${String(Math.round(v * 100) / 100).replace(".", ",")}` },
+  vue: { nom: "Longue-vue", pour: "a", special: true,
+    texte: (v, et) => `${v >= VUE_TOUT ? "toutes les salles de l'étage" : `les salles jusqu'à ${v} pas devant vous`} montrent ${et ? "la relique qu'elles cachent" : "si elles cachent une relique"}` },
+  ruines: { nom: "Mémoire des ruines", pour: "a", special: true,
+    texte: (v, et) => `équipe de communes seulement : ${et ? "deux places" : "une place"} de plus, ATQ et PV +${pct(v)}` },
   dernierRempart: { nom: "Dernier carré", base: 1.2, plafond: 3, texte: (v) => `le dernier debout frappe +${pct(v)} plus fort` },
   tempo: { nom: "Charge", base: 0.25, plafond: 1.5, texte: (v) => `+${pct(v)} de dégâts au premier tour de chaque combat` },
   fortune: { nom: "Bonne fortune", base: 0.1, pour: "a", plafond: 0.4, texte: (v) => `+${pct(v)} de chances de trouver une relique` },
@@ -95,9 +102,10 @@ export const SOURCES = {
   "troupe-valeran:025-lac-suurin": { nom: "Eaux du Süurin", m: ["soin"] },
   "troupe-valeran:026-salle-de-jeux-kobold": { nom: "Coups de dés", m: ["xp"] },
   // Peu communes : une mécanique, plus forte.
-  "troupe-valeran:117-observatoire-sud": { nom: "Lunettes de l'observatoire", m: ["marque"] },
+  // Trois lieux à mécanique propre (19/11/2026), voir SPECIALES.
+  "troupe-valeran:117-observatoire-sud": { nom: "Lunettes de l'observatoire", m: ["vue"] },
   "troupe-valeran:118-bastion-de-l-ordre": { nom: "Discipline de Vorsak", m: ["gardien"] },
-  "troupe-valeran:119-triple-socle": { nom: "Trois appuis", m: ["recharge"] },
+  "troupe-valeran:119-triple-socle": { nom: "Trois appuis", m: ["socle"] },
   "troupe-valeran:120-grand-marais": { nom: "Enfants du marais", m: ["brume"] },
   "troupe-valeran:121-foret-de-nakova": { nom: "La forêt est la forêt", m: ["esquive"] },
   "troupe-valeran:122-site-en-construction": { nom: "Fondations", m: ["dernierRempart"] },
@@ -109,7 +117,7 @@ export const SOURCES = {
   "troupe-valeran:180-prison-secrete": { nom: "Interrogatoire", m: ["saignement", "execution"] },
   "troupe-valeran:181-soldestin": { nom: "Soleil de Soldestin", m: ["regen", "soin"] },
   "troupe-valeran:182-eklenor": { nom: "Garde d'Éklénor", m: ["atq", "ini"] },
-  "troupe-valeran:183-grandes-ruines-centrales": { nom: "Mémoire des ruines", m: ["fortune", "xp"] },
+  "troupe-valeran:183-grandes-ruines-centrales": { nom: "Mémoire des ruines", m: ["ruines"] },
   "troupe-valeran:184-temple-de-la-paix": { nom: "Paix du temple", m: ["finCombat", "releve"] },
   "troupe-valeran:185-valkarth": { nom: "Remparts de Valkarth", m: ["armure", "epines"] },
   // Légendaires : trois mécaniques.
@@ -120,13 +128,35 @@ export const SOURCES = {
 };
 
 /**
+ * Les mécaniques propres à un lieu : leur valeur ne suit pas la formule
+ * commune (base × palier × niveau × étoile), elle dit ce que fait le lieu.
+ *   socle : le multiplicateur du critique, ×2 au niveau 1, ×3 au niveau
+ *     100 ; l'étoile double ce qui dépasse ×2 (×4 au niveau 100). Le
+ *     multiplicateur pèse peu (la fréquence, un coup sur trois, fait
+ *     l'essentiel) : de ×2 à ×4, +1 gardien en médiane ;
+ *   vue : la portée, en pas devant les salles ouvertes (2 au niveau 1, un de
+ *     plus tous les 25 niveaux, tout l'étage au niveau 100) ;
+ *   ruines : le bonus d'ATQ et de PV, 10 % au niveau 1, 30 % au niveau 100.
+ * Chiffres fixés par simulation (scripts/audit-sources.mjs).
+ */
+export const VUE_TOUT = 99;
+export const SOCLE = { base: 2, bonus: 1 };
+export const RUINES = { min: 0.1, max: 0.3 };
+const avance = (n) => (Math.max(1, Math.min(100, n)) - 1) / 99;
+export const SPECIALES = {
+  socle: (n, et) => Math.round((SOCLE.base + SOCLE.bonus * avance(n) * (et ? 2 : 1)) * 1000) / 1000,
+  vue: (n) => (n >= 100 ? VUE_TOUT : 2 + Math.floor((Math.max(1, n) - 1) / 25)),
+  ruines: (n) => Math.round((RUINES.min + (RUINES.max - RUINES.min) * avance(n)) * 1000) / 1000,
+};
+
+/**
  * Un lieu d'une autre extension, sans entrée : une mécanique tirée de son
  * identifiant (toujours la même pour la même carte), autant qu'il en faut
  * pour son palier.
  */
 const NB_PALIER = { commun: 1, peucommun: 1, rare: 2, legendaire: 3 };
 function sourceParDefaut(lieu) {
-  const l = Object.keys(MECANIQUES);
+  const l = Object.keys(MECANIQUES).filter((k) => !MECANIQUES[k].special);
   let h = 2166136261;
   for (const ch of `${lieu.ext}:${lieu.id}`) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
   const m = [];
@@ -156,7 +186,10 @@ export const forceNiveau = (niveau = 1) => 1 + (Math.max(1, Math.min(100, niveau
 export function effetsSource(lieu, niveau = 1, etoile = false) {
   const S = sourceDe(lieu);
   const force = (PALIER_FORCE[lieu.tier] || 1) * (S.m.length > 1 ? PARTAGE : 1) * forceNiveau(niveau) * (etoile ? ETOILE_SOURCE : 1);
-  return S.m.map((mec) => { const val = valeur(mec, force); return { mec, val, texte: MECANIQUES[mec].texte(val) }; });
+  return S.m.map((mec) => {
+    if (SPECIALES[mec]) { const val = SPECIALES[mec](niveau, etoile); return { mec, val, etoile, texte: MECANIQUES[mec].texte(val, etoile) }; }
+    const val = valeur(mec, force); return { mec, val, texte: MECANIQUES[mec].texte(val) };
+  });
 }
 
 /** L'effet d'un artéfact, au-delà de ses PV et de son ATQ. */
