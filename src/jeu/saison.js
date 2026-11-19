@@ -6,7 +6,8 @@ import { CATALOGUE } from "../succes/catalogue.js";
 import { construirePool, deduireGrades } from "../lib/roster.js";
 import { contexte, delaiControle, jourLocal, mesuresMissions } from "../missions/regles.js";
 import {
-  avantMinuit, evaluerSaison, mettreAJourSaisons, ouvrirPorte, reclamerDefi, saisonDuJour, verserAttente,
+  avantMinuit, chasseOuverte, compterKobolds, compterTicket, evaluerCommunaute, evaluerSaison, mettreAJourSaisons,
+  ouvrirPorte, reclamerCommun, reclamerDefi, saisonDuJour, verserAttente,
 } from "../saison/regles.js";
 
 const EXTENSIONS = CATALOGUE.extensions.map((e) => ({ id: e.id, roster: e.roster }));
@@ -121,12 +122,50 @@ export function useSaison(etat, setEtat, pret = true) {
     });
   }, [pret, s, setEtat]);
 
+  /**
+   * La chasse aux Kobolds. `total` : la jauge de tous les joueurs, lue par
+   * src/jeu/EcouteCommunaute.jsx (null tant qu'elle ne l'est pas).
+   */
+  const [jauge, setJauge] = useState(null);
+  // Version d'essai : une jauge simulée, pour essayer les paliers sans
+  // attendre des milliers de Kobolds (`simulerJauge`, null : la vraie).
+  const [jaugeEssai, setJaugeEssai] = useState(null);
+  const vue = (RECETTE && jaugeEssai != null) ? { total: jaugeEssai, chasseurs: 12 } : jauge;
+  const total = vue?.total ?? null;
+  const communaute = useMemo(
+    () => (s?.communaute ? evaluerCommunaute(etat, s, { jour, total }) : null),
+    [etat, s, jour, total],
+  );
+  const chasse = chasseOuverte(s, jour);
+  /** Ce que creerPartie reçoit pour une descente (null hors chasse). */
+  const koboldDonjon = useMemo(() => {
+    if (!chasse) return null;
+    const c = cartesPromo(s.promo)[s.communaute.carte];
+    return c ? { carte: { ...c, ext: s.promo }, chance: s.communaute.chance } : null;
+  }, [chasse, s]);
+  const ajouterKobolds = useCallback((n) => {
+    if (!s || !(n > 0)) return;
+    setEtat((e) => compterKobolds(e, s, n, { jour: jourLocal(maintenant()) }));
+  }, [s, setEtat]);
+  const ajouterTicket = useCallback(() => {
+    if (!s) return;
+    setEtat((e) => compterTicket(e, s, { jour: jourLocal(maintenant()) }));
+  }, [s, setEtat]);
+  const reclamerPalier = useCallback((n) => {
+    if (!pret || !s) return;
+    setEtat((e) => reclamerCommun(e, s, n, { jour: jourLocal(maintenant()), total, cartes: cartesPromo(s.promo) }));
+  }, [pret, s, setEtat, total]);
+
   /** Version d'essai : aller à un autre jour de l'événement. */
   const changerJour = useCallback((j) => { fixerJourSimule(j); setHorloge(Date.now()); }, []);
 
+  const aReclamer = (evaluation?.aReclamer || 0) + (communaute?.aReclamer || 0);
   return {
-    saison: s, ...(evaluation || { aReclamer: 0 }),
+    saison: s, ...(evaluation || {}), aReclamer,
     jour, changerJour,
+    communaute: communaute && { ...communaute, chasseurs: vue?.chasseurs ?? null },
+    simulerJauge: RECETTE ? setJaugeEssai : undefined, jaugeSimulee: jaugeEssai,
+    poserJauge: setJauge, koboldDonjon, ajouterKobolds, ajouterTicket, reclamerPalier,
     cartes: s ? cartesPromo(s.promo) : {},
     avantMinuit: avantMinuit(maintenant()),
     ouvrir, reclamer,

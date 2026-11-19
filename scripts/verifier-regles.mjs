@@ -98,6 +98,16 @@ await env.withSecurityRulesDisabled(async (serveur) => {
 });
 await verifier("porter la bordure d'un achat de test", false, setDoc(doc(bob, "classement/bob"), ligne({ bordure: "salamangre" })));
 
+// La jauge de la chasse aux Kobolds (essai : écrite à toute date).
+const jauge = (db, uid, n) => setDoc(doc(db, `communaute/essai-solstice-noir-2026/joueurs/${uid}`), { kobolds: n, maj: serverTimestamp() });
+await verifier("ouvrir sa ligne de la jauge (40 d'avance)", true, jauge(alice, "alice", 40));
+await verifier("monter trop vite", false, jauge(alice, "alice", 200));
+await verifier("redescendre", false, jauge(alice, "alice", 10));
+await verifier("écrire la ligne d'un autre", false, jauge(bob, "alice", 41));
+await verifier("lire la jauge sans compte", true, getDoc(doc(env.unauthenticatedContext().firestore(), "communaute/essai-solstice-noir-2026/joueurs/alice")));
+await verifier("écrire la vraie jauge avant la chasse", false,
+  setDoc(doc(bob, "communaute/solstice-noir-2026/joueurs/bob"), { kobolds: 1, maj: serverTimestamp() }));
+
 await env.cleanup();
 console.log(echecs ? `\n${echecs} échec(s).` : "\nToutes les règles se comportent comme prévu.");
 process.exit(echecs ? 1 : 0);

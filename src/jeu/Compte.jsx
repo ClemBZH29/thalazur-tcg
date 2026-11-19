@@ -1,7 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useJeu } from "./Jeu.jsx";
 import { CLE_COMPTE, chargerFirebase, nuageConfigure, sessionMemorisee } from "../lib/nuage/firebase.js";
-import { empreinte, fusionner3, fusionnerMine, signature } from "../lib/nuage/fusion.js";
+import { empreinte, fusionner3 as fusionnerBrut, fusionnerMine, signature } from "../lib/nuage/fusion.js";
+import { purgerAvantSaisons } from "../saison/regles.js";
+import { SAISONS } from "../config/saisons.js";
+import { jourLocal } from "../missions/regles.js";
+import { APERCU } from "../config/apercu.js";
+
+/**
+ * Une saison pas encore ouverte n'a rien dans une partie (voir
+ * `purgerAvantSaisons`) : ce qui viendrait d'un essai est retiré de chaque
+ * fusion et de ce qu'on adopte du compte, avant l'envoi. Sauf en aperçu et en
+ * développement, où l'on joue la saison en avance.
+ */
+const PURGER = !(APERCU || import.meta.env?.DEV);
+const purger = (e) => (PURGER ? purgerAvantSaisons(e, jourLocal(new Date())) : e);
+const fusionner3 = (...args) => purger(fusionnerBrut(...args));
 import { assainirLigne, ligneClassement, pseudoValide } from "../succes/classement.js";
 import {
   CLE_SECOURS, classerDonnees, effacer, ecrireMine, etatVide, lireMine, relireJeu, suivreMine, viderMine,
@@ -173,7 +187,9 @@ function expliquer(e) {
 }
 
 export function Compte({ children }) {
-  const { etat, setEtat, rechargerMine, succes, compteLu, lireCompteFait, attendreCompte, collectionsReelles: collections } = useJeu();
+  // `etatPartie` : la partie elle-même. En version d'essai, `etat` montre les
+  // cartes promo du bac à sable par-dessus ; elles ne doivent jamais partir.
+  const { etatPartie: etat, setEtat, rechargerMine, succes, compteLu, lireCompteFait, attendreCompte, collectionsReelles: collections } = useJeu();
 
   // inactif : pas de Firebase dans ce build · invite : personne n'est connecté
   // ouverture : le SDK arrive ou la session se rétablit · connecte
@@ -289,7 +305,7 @@ export function Compte({ children }) {
     const b = base.current;
     const rejouer = (cur) => fusionner3(b ? b.etat : null, cur, la, etatVide());
     if (!aChange()) {
-      adopter(la, laMine, rejouer);
+      adopter(purger(la), laMine, rejouer);
       retenir(doc.revision, la, laMine);
       return false;
     }
@@ -762,6 +778,10 @@ export function Compte({ children }) {
       // qui ouvrent `achats/{uid}` ne sont pas publiées, l'effacement est
       // refusé : il n'y a alors aucun achat, et le compte doit pouvoir partir.
       await F.deleteDoc(F.doc(fb.current.db, "achats", u.uid)).catch(() => {});
+      // Sa ligne de la jauge des saisons (chasse aux Kobolds).
+      for (const s of SAISONS.filter((x) => x.communaute)) {
+        await F.deleteDoc(F.doc(fb.current.db, "communaute", s.id, "joueurs", u.uid)).catch(() => {});
+      }
       await F.deleteDoc(refDoc());
       await A.deleteUser(u);
       oublierAppareil();

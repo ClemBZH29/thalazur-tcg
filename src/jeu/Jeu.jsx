@@ -28,6 +28,8 @@ import { dosChoisi } from "../config/dos.js";
 import { poserDos } from "./dos.js";
 import { RECETTE_BOUTIQUE, achatsRetenus, memesAchats } from "./achats.js";
 import { COSMETIQUES } from "../config/saisons.js";
+import { purgerAvantSaisons } from "../saison/regles.js";
+import { jourLocal } from "../missions/regles.js";
 import { ornementsPossedes } from "../succes/classement.js";
 
 /**
@@ -77,7 +79,9 @@ export { TEST_DEFAUT } from "./reglages.js";
 
 export function Jeu({ children }) {
   // L'aperçu des testeurs dote toute nouvelle partie (src/config/apercu.js).
-  const [etat, setEtat] = useState(() => (APERCU ? doterApercu(charger()) : charger()));
+  // Une saison pas encore ouverte n'a rien dans la partie (voir Compte.jsx).
+  const [etat, setEtat] = useState(() => (APERCU ? doterApercu(charger())
+    : import.meta.env?.DEV ? charger() : purgerAvantSaisons(charger(), jourLocal(new Date()))));
   const [boosterId, setBoosterId] = useState(DEFAUT);
   const [loupe, setLoupe] = useState(null);
   const [avis, setAvis] = useState(null);
@@ -437,7 +441,7 @@ export function Jeu({ children }) {
 
   const valeur = {
     // En essai, les cartes promo du bac à sable se voient par-dessus la partie.
-    etat: RECETTE_BOUTIQUE ? etatSaison : etat, setEtat, stockageKo, versionMine, rechargerMine, compteLu, lireCompteFait, attendreCompte,
+    etat: RECETTE_BOUTIQUE ? etatSaison : etat, etatPartie: etat, setEtat, stockageKo, versionMine, rechargerMine, compteLu, lireCompteFait, attendreCompte,
     boosterId, setBoosterId, booster,
     reglages, son, reglageSon, reventeAuto, musiqueSaison, taux, cfgImage, test, gratuit, majReglages,
     animations, sobreSysteme, mouvementReduit,

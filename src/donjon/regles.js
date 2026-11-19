@@ -516,7 +516,7 @@ export function ouverts(plan) {
 
 /* ── La partie ───────────────────────────────────────────────────────── */
 
-export function creerPartie({ equipe, artefact = null, source = null, graine, jour, pools, niveaux = {}, fiches = {}, apprenti = null, mode = "jour", gainMode = 1, xpMode = 1 }) {
+export function creerPartie({ equipe, artefact = null, source = null, graine, jour, pools, niveaux = {}, fiches = {}, apprenti = null, mode = "jour", gainMode = 1, xpMode = 1, kobold = null }) {
   // `apprenti` : l'adoucissement des débuts (voir `apprentissage`). Il est
   // figé pour toute la descente : la difficulté ne bouge pas en chemin.
   // `gainMode` et `xpMode` : ce que le mode ajoute ou retire au butin et à
@@ -529,7 +529,10 @@ export function creerPartie({ equipe, artefact = null, source = null, graine, jo
     // La source de pouvoir : un lieu, ses effets figés pour la descente (niveau et étoile du départ).
     source: source?.c ? { c: legere(source.c), niveau: source.niveau || 1, etoile: !!source.etoile,
       effets: effetsSource(source.c, source.niveau || 1, !!source.etoile) } : null,
-    stats: { salles: 0, combats: 0, ennemis: 0, gardiens: 0 } };
+    stats: { salles: 0, combats: 0, ennemis: 0, gardiens: 0, kobolds: 0 } };
+  // La chasse de la saison (src/config/saisons.js, `communaute`) : la carte
+  // qui peut se joindre aux combats, et sa chance. Figée pour la descente.
+  if (kobold?.carte) partie.kobold = { c: legere(kobold.carte), chance: kobold.chance };
   partie.equipe = equipe.map((c) => allie(partie, c, niveaux[`${c.ext}:${c.id}`] || 1, fiches[`${c.ext}:${c.id}`]));
   for (const u of partie.equipe) equiper(partie, u);
   partie.plan = genererEtage(1, tirage(graine + 1), pools.lieux);
@@ -790,8 +793,25 @@ function mimique(partie, r) {
 
 /* ── Combat ──────────────────────────────────────────────────────────── */
 
+/**
+ * Le Kobold du Solstice, pendant la chasse : il se joint au combat (au plus
+ * un), un adversaire comme les autres, à la force de l'étage. Le tirage n'a
+ * lieu que s'il chasse : hors saison, la descente reste celle d'avant.
+ */
+function avecKobold(partie, l, r) {
+  const k = partie.kobold;
+  if (!k || r() >= k.chance) return l;
+  const u = monstre(partie, k.c, partie.etage);
+  u.kobold = true;
+  return [...l, u];
+}
+
 function composer(partie, genre, r, pools) {
   if (genre === "mimique") return [mimique(partie, r)];
+  return avecKobold(partie, composerSans(partie, genre, r, pools), r);
+}
+
+function composerSans(partie, genre, r, pools) {
   const e = partie.etage;
   const poids = { commun: 72 - e * 13, peucommun: 24 + e * 7, rare: 4 + e * 6 };
   // Deux adversaires sur cinq sont des PNJ rivaux, jamais un compagnon de l'équipe.
@@ -1238,6 +1258,7 @@ export function victoire(partie, C, r, _artefacts) {
   const base = C.ennemis.reduce((s, m) => s + (m.mimique ? MIMIQUES[m.mimique].butin : m.boss ? 12 : m.elite ? 4 : 1.5) * echelle(partie) + entre(r, 0, 2), 0);
   const po = gagner(partie, Math.round(C.genre === "elite" ? base * 1.5 : base));
   partie.stats.ennemis += C.ennemis.length;
+  partie.stats.kobolds = (partie.stats.kobolds || 0) + C.ennemis.filter((m) => m.kobold).length;
   if (C.genre === "boss") partie.stats.gardiens++;
   // Expérience : un point par adversaire et par étage, trois pour une élite,
   // cinq par étage pour le gardien. Toute l'équipe la reçoit, tombés compris :

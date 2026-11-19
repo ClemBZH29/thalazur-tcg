@@ -11,6 +11,6 @@
  * sinon `F.xxx` vaudrait `undefined`, et l'erreur n'apparaîtrait qu'en jeu.
  */
 export {
-  Timestamp, collection, deleteDoc, doc, getDoc, getDocs, getFirestore, onSnapshot, runTransaction,
-  serverTimestamp, setDoc,
+  Timestamp, collection, count, deleteDoc, doc, getAggregateFromServer, getDoc, getDocs, getFirestore, onSnapshot,
+  runTransaction, serverTimestamp, setDoc, sum,
 } from "firebase/firestore";

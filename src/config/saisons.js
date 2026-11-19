@@ -24,6 +24,9 @@
  *   { sachets: n }                  n boosters au choix
  *   { carte: num }                  une carte promo de l'extension `promo`
  *   { cosmetique: id }              un ensemble cosmétique de `COSMETIQUES`
+ *   { tickets: n }                  des tickets du donjon infini
+ *   { rainbow: num }                la version rainbow d'une carte promo
+ *   { titre: "…" }                  un titre de profil (classement)
  * Une récompense peut en combiner plusieurs.
  */
 
@@ -124,6 +127,27 @@ export const SAISONS = [
       { n: 10, recompense: { sachets: 1 } },
       { n: 20, recompense: { carte: 4 } },
     ],
+    // La chasse communautaire (docs/conception/saison.md) : pendant les
+    // défis, un Kobold du Solstice peut s'ajouter aux adversaires d'un combat
+    // du Donjon (hors mimique). Ceux qu'on abat remplissent une jauge commune
+    // à tous les joueurs ; ses paliers se réclament jusqu'à la fin de la
+    // grâce, par qui a dépensé `ticketsRequis` tickets de l'infini pendant
+    // l'événement.
+    communaute: {
+      nom: "La chasse aux Kobolds",
+      // Le Kobold du Solstice : la carte promo n° 1.
+      carte: 1,
+      // Sa chance de se joindre à un combat (au plus un par combat).
+      chance: 0.2,
+      ticketsRequis: 5,
+      paliers: [
+        { n: 500, recompense: { tickets: 2 } },
+        { n: 1500, recompense: { sachets: 2 } },
+        { n: 3000, recompense: { rainbow: 1 } },
+        { n: 5000, recompense: { titre: "Fléau des Kobolds" } },
+        { n: 7500, recompense: { sachets: 3, tickets: 5 }, coffre: true },
+      ],
+    },
   },
 ];
 

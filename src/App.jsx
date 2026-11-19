@@ -14,6 +14,7 @@ import PageBibliotheque from "./routes/PageBibliotheque.jsx";
 import BoutonCompte from "./components/BoutonCompte.jsx";
 import { Compte } from "./jeu/Compte.jsx";
 import EcouteAchats from "./jeu/EcouteAchats.jsx";
+import EcouteCommunaute from "./jeu/EcouteCommunaute.jsx";
 import { sessionRetour } from "./config/boutique.js";
 import BandeauCookies from "./components/BandeauCookies.jsx";
 import ChoixPseudo from "./components/ChoixPseudo.jsx";
@@ -485,6 +486,7 @@ export default function App() {
       <Jeu>
         <Compte>
           <EcouteAchats />
+          <EcouteCommunaute />
           <Garde />
         </Compte>
       </Jeu>

@@ -245,3 +245,59 @@ sa valeur (`forceDe`, src/routes/PageSaison.jsx) :
 
 Les sons sont des recettes de synthèse, comme ceux du Donjon : à valider à
 l'oreille. Le mouvement réduit (profil) coupe rayons, éclats et secousse.
+
+## La chasse aux Kobolds (19/11/2026)
+
+Événement communautaire du Solstice, validé par Clément le 19/11/2026
+(`communaute`, src/config/saisons.js).
+
+**Au Donjon.** Du 01/12 au 25/12 (les jours de défis), un Kobold du Solstice
+(carte promo n° 1) peut se joindre à un combat : 20 % de chances par combat,
+gardiens et élites compris, jamais aux mimiques, au plus un. C'est un
+adversaire comme les autres, à la force de l'étage (décision de Clément : pas
+de Kobold affaibli). Un combat peut donc compter cinq adversaires. Le tirage
+n'a lieu que pendant la chasse : hors saison, une descente reste identique à
+celle d'avant. Les Kobolds d'une descente comptent à sa fin, victoire ou
+chute (`partie.stats.kobolds`, puis `saisons[id].kobolds`) ; jamais en mode
+test.
+
+**La jauge.** La somme des Kobolds de tous les joueurs connectés : chacun
+tient sa ligne `communaute/{saison}/joueurs/{uid}` (`EcouteCommunaute.jsx`),
+lue par une requête d'agrégation (somme et nombre de chasseurs). Ordres de
+grandeur au 19/11 (10 joueurs actifs) : environ 270 Kobolds par jour, 6 500
+à 7 000 sur l'événement.
+
+| Palier | Seuil | Récompense |
+|---|---|---|
+| 1 | 500 | 2 tickets du Donjon infini |
+| 2 | 1 500 | 2 boosters au choix |
+| 3 | 3 000 | Kobold du Solstice rainbow |
+| 4 | 5 000 | Titre « Fléau des Kobolds » |
+| 5 | 7 500 | Coffre de Mendares : 3 boosters au choix et 5 tickets |
+
+Le palier 5 dépasse volontairement la projection : c'est le défi. Un palier
+se réclame (jusqu'au 31/12) par qui a dépensé 5 tickets de l'infini pendant
+l'événement (`saisons[id].tickets`, décision de Clément : ne pas profiter du
+collectif sans y avoir pris part). Le Coffre s'ouvre en grand (`Coffre`,
+PageSaison.jsx) : chute, secousse, couvercle qui saute, halo, éclats,
+boosters et tickets qui jaillissent, sons `saison.coffre.secousse` et
+`saison.coffre.ouverture`.
+
+**Triche.** La partie est tenue par le navigateur : bloquer l'export et
+l'import ne protégerait de rien (la sauvegarde se modifie dans le navigateur,
+et Firestore s'écrit directement avec la configuration publique du site).
+Les règles bornent donc le débit : une ligne ne fait que monter, d'au plus
+40 plus 3 par minute écoulée depuis le dernier envoi, et la vraie jauge
+n'accepte d'écriture que du 01/12 (00 h, Paris) au 26/12 à minuit. Une ligne
+aberrante s'efface à la main depuis la console Firebase.
+
+**Version d'essai.** Elle lit et écrit `communaute/essai-<saison>` (à toute
+date), jamais la vraie jauge, et peut simuler la jauge (600 à 8 000),
+ajouter 5 tickets dépensés ou 25 Kobolds à son bac à sable.
+
+**Fuite de la version d'essai, corrigée le 19/11/2026.** Le compte
+synchronisait la partie vue à travers le bac à sable (cartes promo et
+calendrier d'essai). Il lit désormais la partie elle-même (`etatPartie`), et
+`purgerAvantSaisons` retire d'une partie, au chargement et à chaque fusion,
+tout ce qui appartient à une saison pas encore ouverte (hors aperçu et
+développement).

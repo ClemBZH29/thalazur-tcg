@@ -14,6 +14,7 @@
  * réclament le même palier chacun de leur côté, `fusion.js` sait ce qu'il faut
  * reprendre sans relire le barème (voir `fusionnerSucces`).
  */
+import { titresSaisons } from "../saison/regles.js";
 import { construirePool, deduireGrades } from "../lib/roster.js";
 import { PJ, specialesPour } from "../config/speciales.js";
 import { crediterGain } from "../lib/economie.js";
@@ -337,7 +338,8 @@ export function titresObtenus(catalogue, etat) {
   for (const [id, titre] of Object.entries(TITRES_ANCIENS)) {
     if (reclames[id] && !catalogue.parId.has(id)) sortie.push({ id, titre });
   }
-  return sortie;
+  // Les titres des saisons : paliers de la jauge communautaire réclamés.
+  return [...sortie, ...titresSaisons(etat)];
 }
 
 /**

@@ -315,7 +315,8 @@ function OrnementsClassement() {
 /** Onglet Compte et données : synchronisation, fichiers, suppression. */
 function OngletCompte() {
   const compte = useCompte();
-  const { etat } = useJeu();
+  // La partie elle-même : en version d'essai, `etat` montre le bac à sable.
+  const { etatPartie: etat } = useJeu();
   const { statut, sync, derniere } = compte;
   const connecte = statut === "connecte" && compte.utilisateur;
   const [suppression, setSuppression] = useState(false);
@@ -397,7 +398,7 @@ function OngletCompte() {
  * `confirm` du navigateur, où « Annuler » voulait dire « remplacer »).
  */
 function Sauvegarde() {
-  const { etat, setEtat, rechargerMine } = useJeu();
+  const { etatPartie: etat, setEtat, rechargerMine } = useJeu();
   const fichierRef = useRef(null);
   const [message, setMessage] = useState(null);
   const [fichier, setFichier] = useState(null);

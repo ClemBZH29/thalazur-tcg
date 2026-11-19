@@ -15,7 +15,7 @@ const appeles = (source, lettre) => [...new Set(
 
 describe("réexports du SDK Firebase", () => {
   // Le compte, et l'écoute des achats de la boutique, qui lit Firestore de la même façon.
-  const compte = lire("../src/jeu/Compte.jsx") + lire("../src/jeu/EcouteAchats.jsx");
+  const compte = lire("../src/jeu/Compte.jsx") + lire("../src/jeu/EcouteAchats.jsx") + lire("../src/jeu/EcouteCommunaute.jsx");
   const nuage = lire("../src/lib/nuage/firebase.js");
 
   test("chaque fonction Firestore lue par F.xxx est réexportée", () => {

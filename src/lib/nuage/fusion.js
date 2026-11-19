@@ -648,6 +648,17 @@ export function fusionner3(base, ici, la, vide) {
       sortie.collections = { ...sortie.collections, [ext]: { ...coll, [id]: { ...coll[id], normale: coll[id].normale - 1 } } };
     }
   }
+  // La rainbow d'un palier de jauge réclamé des deux côtés, et ses tickets.
+  for (const { ext, num } of sa.doublons.rainbows) {
+    const coll = sortie.collections?.[ext];
+    const id = coll && Object.keys(coll).find((k) => Number(coll[k]?.carte?.num) === Number(num));
+    if (id && (coll[id].rainbow || 0) > 1) {
+      sortie.collections = { ...sortie.collections, [ext]: { ...coll, [id]: { ...coll[id], rainbow: coll[id].rainbow - 1 } } };
+    }
+  }
+  if (sa.doublons.tickets && sortie.tickets) {
+    sortie.tickets = { ...sortie.tickets, donjon: Math.max(0, (sortie.tickets.donjon || 0) - sa.doublons.tickets) };
+  }
   const m = fusionnerMissions(b.missions, ici.missions, la.missions, base ? b : null);
   sortie.missions = m.missions;
   doublons.po += m.doublons.po;

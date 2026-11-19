@@ -264,3 +264,118 @@
 .ssn-face.ssn-dos img { display: block; object-fit: cover; border-radius: 4px;
   box-shadow: 0 6px 18px color-mix(in srgb, black 70%, transparent), 0 0 24px -6px var(--lamp); }
 @container (max-height: 80px) { .ssn-face { height: 48cqh; } }
+
+/* ── La chasse aux Kobolds ──────────────────────────────────────────
+   Sous les défis : la jauge commune, ses paliers, la part du joueur. */
+.ssn-chasse { margin: 0; padding: 16px 18px; border-radius: 10px; background: var(--panel); border: 1px solid var(--edge); }
+.ssn-chasse h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: 18px; font-weight: 600; }
+.ssn-chasse-total { margin: 0 0 10px; color: var(--ink2); }
+.ssn-chasse-total strong { font-family: var(--font-display); font-size: 22px; color: var(--sol-rouge); font-variant-numeric: tabular-nums; }
+.ssn-chasse-jauge { position: relative; height: 10px; margin: 0 0 14px; border-radius: 5px; background: var(--ground2); }
+.ssn-chasse-jauge span {
+  position: absolute; inset: 0; border-radius: 5px; transform-origin: left; transition: transform 800ms ease-out;
+  background: linear-gradient(90deg, var(--sol-sapin), var(--sol-rouge));
+}
+.ssn-chasse-jauge i {
+  position: absolute; top: -3px; width: 2px; height: 16px; margin-left: -1px; border-radius: 1px;
+  background: var(--ink4);
+}
+.ssn-chasse-jauge i.atteint { background: var(--lamp); }
+.ssn-chasse ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.ssn-chasse li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink3); min-height: 32px; }
+.ssn-chasse li.atteint { color: var(--ink); }
+.ssn-chasse li svg { color: var(--lamp); flex: none; }
+.ssn-chasse-seuil {
+  flex: none; min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink2);
+}
+.ssn-chasse li.atteint .ssn-chasse-seuil { color: var(--lamp); }
+.ssn-chasse-quoi { flex: 1; display: grid; gap: 2px; }
+.ssn-chasse-quoi em { font-size: 12.5px; color: var(--ink4); }
+.ssn-chasse-quoi b { display: block; }
+.ssn-chasse li.coffre .ssn-chasse-quoi b { color: var(--ssn-laiton); }
+.ssn-btn.petit { min-height: 32px; padding: 0 12px; font-size: 13px; }
+.ssn-chasse-moi { margin: 12px 0 4px; font-size: 13px; color: var(--ink2); }
+.ssn-chasse-moi b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.ssn-chasse-aide { margin: 0; font-size: 12.5px; color: var(--ink4); line-height: 1.5; }
+
+/* ── Le Coffre de Mendares ──────────────────────────────────────────
+   Le dernier palier, ouvert en grand : le coffre tombe et tremble
+   (0 à 1,1 s), le couvercle saute (1,1 s), lumière et éclats, puis les
+   boosters et les tickets jaillissent et se rangent. */
+.ssn-coffre-voile {
+  position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 18px; padding: 24px; background: color-mix(in srgb, var(--sol-nuit) 88%, transparent);
+  animation: ssn-voile 400ms both ease-out;
+}
+.ssn-coffre-scene { position: relative; width: min(460px, 88vw); aspect-ratio: 1; display: grid; place-items: center; }
+/* Le halo qui éclate à l'ouverture, puis reste. */
+.ssn-coffre-scene::before {
+  content: ""; position: absolute; inset: 8%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--lamp) 55%, transparent), transparent 62%);
+  animation: ssn-halo 1800ms 1100ms both ease-out;
+}
+.ssn-coffre { position: relative; width: 70%; overflow: visible; animation: ssn-coffre-chute 700ms both cubic-bezier(.3, 1.4, .5, 1), ssn-coffre-tremble 380ms 700ms 1 both; }
+.ssn-coffre .bois { fill: var(--ssn-bois); stroke: var(--ssn-bois2); stroke-width: 2; }
+.ssn-coffre .veines { fill: none; stroke: color-mix(in srgb, black 25%, transparent); stroke-width: 1; stroke-dasharray: 40 6 22 8; }
+.ssn-coffre .fer { fill: var(--ssn-fer); }
+.ssn-coffre .laiton { fill: var(--ssn-laiton); }
+.ssn-coffre .trou { fill: var(--sol-nuit); }
+.ssn-coffre-couvercle {
+  transform-box: fill-box; transform-origin: 50% 100%;
+  animation: ssn-couvercle 900ms 1100ms both cubic-bezier(.2, 1.6, .4, 1);
+}
+.ssn-coffre-faisceau {
+  position: absolute; left: 50%; bottom: 46%; width: 70%; height: 90%; translate: -50% 0; pointer-events: none;
+  background: linear-gradient(to top, color-mix(in srgb, var(--lamp) 70%, transparent), transparent);
+  clip-path: polygon(30% 100%, 70% 100%, 100% 0, 0 0); filter: blur(6px);
+  animation: ssn-faisceau 2200ms 1150ms both ease-out;
+}
+.ssn-coffre-rayons {
+  position: absolute; inset: -30%; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--m-rainbow) 35%, transparent) 0 5deg, transparent 5deg 14deg);
+  -webkit-mask-image: radial-gradient(circle, black 10%, transparent 60%); mask-image: radial-gradient(circle, black 10%, transparent 60%);
+  animation: ssn-coffre-rayons 6s 1100ms both linear;
+}
+.ssn-coffre-eclats { position: absolute; left: 50%; top: 48%; pointer-events: none; }
+.ssn-coffre-eclats i {
+  position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--lamp); box-shadow: 0 0 12px 2px var(--lamp);
+  animation: ssn-eclat 1600ms calc(1150ms + var(--d)) both cubic-bezier(.15, .7, .3, 1);
+}
+.ssn-coffre-eclats i:nth-child(3n) { background: var(--m-rainbow); box-shadow: 0 0 10px var(--m-rainbow); }
+.ssn-coffre-eclats i:nth-child(3n+1) { background: var(--sol-rouge); box-shadow: 0 0 10px var(--sol-rouge); }
+.ssn-coffre-objets {
+  position: absolute; left: 0; right: 0; bottom: -4%; margin: 0; padding: 0; list-style: none;
+  display: flex; justify-content: center; gap: 6px;
+}
+.ssn-coffre-objets li {
+  display: grid; place-items: center; width: 54px; height: 54px; color: var(--lamp);
+  filter: drop-shadow(0 4px 8px color-mix(in srgb, black 60%, transparent));
+  animation: ssn-objet 900ms calc(1400ms + var(--i) * 110ms) both cubic-bezier(.2, 1.3, .4, 1);
+}
+.ssn-coffre-objets li img { width: 54px; height: auto; transform: rotate(-8deg); }
+.ssn-coffre-objets li svg { width: 40px; height: 40px; }
+.ssn-coffre-texte { text-align: center; max-width: 420px; animation: ssn-voile 600ms 2300ms both ease-out; }
+.ssn-coffre-texte h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: 26px; color: var(--ssn-laiton); }
+.ssn-coffre-texte p { margin: 0 0 16px; color: var(--ink2); }
+@keyframes ssn-voile { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ssn-halo { 0% { opacity: 0; scale: .3; } 18% { opacity: 1; scale: 1.15; } 100% { opacity: .7; scale: 1; } }
+@keyframes ssn-coffre-chute { from { opacity: 0; transform: translateY(-120px) scale(.8); } to { opacity: 1; transform: none; } }
+@keyframes ssn-coffre-tremble {
+  0%, 100% { rotate: 0deg; } 15% { rotate: -3deg; } 30% { rotate: 3deg; } 45% { rotate: -2.5deg; }
+  60% { rotate: 2.5deg; } 75% { rotate: -1.5deg; } 90% { rotate: 1deg; }
+}
+@keyframes ssn-couvercle {
+  0% { transform: none; } 30% { transform: translateY(-14px) rotate(-6deg); } 100% { transform: translate(-18px, -34px) rotate(-24deg); }
+}
+@keyframes ssn-faisceau { 0% { opacity: 0; scale: 1 .2; } 25% { opacity: 1; } 100% { opacity: .55; scale: 1 1; } }
+@keyframes ssn-coffre-rayons { 0% { opacity: 0; rotate: 0deg; } 15% { opacity: 1; } 100% { opacity: .5; rotate: 90deg; } }
+@keyframes ssn-objet {
+  0% { opacity: 0; transform: translate(calc((var(--n) / 2 - var(--i)) * 30px), -150px) scale(.4) rotate(-40deg); }
+  55% { opacity: 1; transform: translate(0, -210px) scale(1.15) rotate(10deg); }
+  100% { opacity: 1; transform: none; }
+}
+.ssn-coffre-voile.calme *, .ssn-coffre-voile.calme { animation: none !important; }
+.ssn-coffre-voile.calme .ssn-coffre-couvercle { transform: translate(-18px, -34px) rotate(-24deg); }
+.ssn-essai-actions + .ssn-essai-actions { margin-top: 6px; }
+.ssn-essai-libelle { align-self: center; font-size: 13px; color: var(--ink3); }

@@ -136,6 +136,34 @@ service cloud.firestore {
       allow create, update: if false;
     }
 
+    // La jauge des saisons, la chasse aux Kobolds (1.1.2). Chaque joueur tient
+    // sa ligne : le nombre de Kobolds qu'il a abattus, qui ne fait que monter,
+    // et pas plus vite que 40 d'avance plus 3 par minute depuis son dernier
+    // envoi (bien au-dessus du jeu le plus assidu, bien en dessous d'une
+    // jauge falsifiée). La vraie jauge n'accepte d'écriture que pendant la
+    // chasse, du 01/12 au 26/12 à minuit, heure de Paris ; celle de la
+    // version d'essai, toujours. Lecture ouverte : la somme se lit sans compte,
+    // une ligne ne porte qu'un nombre.
+    function chasseValide(saison) {
+      let d = request.resource.data;
+      let avant = resource == null ? 0 : resource.data.kobolds;
+      let ecoule = resource == null ? 0 : (request.time - resource.data.maj).seconds();
+      return d.keys().hasOnly(['kobolds', 'maj']) && d.kobolds is int
+        && d.maj == request.time
+        && d.kobolds >= avant
+        && d.kobolds <= avant + 40 + ecoule / 20
+        && (saison == 'essai-solstice-noir-2026'
+            || (saison == 'solstice-noir-2026'
+                && request.time >= timestamp.value(1796079600000)
+                && request.time < timestamp.value(1798326000000)));
+    }
+
+    match /communaute/{saison}/joueurs/{uid} {
+      allow read: if true;
+      allow create, update: if proprietaire(uid) && chasseValide(saison);
+      allow delete: if proprietaire(uid);
+    }
+
     // Tout le reste est fermé, dont `achatsSansCompte` (paiements que le
     // serveur n'a pas pu rattacher à un joueur, à traiter depuis la console).
     match /{document=**} {

@@ -417,7 +417,9 @@ function Plan({ partie, onEntrer, onSurvol, doigt, bulle, onBulle }) {
 export default function Donjon({ jeu }) {
   const { etat, cfgImage, fichiers, mouvementReduit, donjon, tentativesRestantes, illimite,
     ticketsInfini, entreeOfferte, peutPayerInfini, imposition, fixerImposition, recordInfini, commencerDonjon, sauverPartie, terminerDonjon,
-    convalescence, niveauCarte, enExpedition } = jeu;
+    convalescence, niveauCarte, enExpedition, saison, test } = jeu;
+  // La chasse aux Kobolds de la saison : rien ne compte en mode test.
+  const compteKobolds = !test?.actif;
   /** La rainbow de cette carte est-elle dans la collection ? */
   const enRainbow = (c) => (etat.collections?.[c?.ext]?.[c?.id]?.rainbow || 0) > 0;
 
@@ -562,13 +564,16 @@ export default function Donjon({ jeu }) {
     // L'apprentissage adoucit les adversaires partout, mais ne rogne le butin qu'au
     // donjon du jour : l'infini s'ouvre avec un ticket.
     const ap = mode === "infini" ? { ...apprenti, gain: 1 } : apprenti;
-    const p = creerPartie({ equipe, source, graine, jour, pools, niveaux, fiches, apprenti: ap, mode, gainMode: M.gain, xpMode: M.xp });
+    const p = creerPartie({ equipe, source, graine, jour, pools, niveaux, fiches, apprenti: ap, mode, gainMode: M.gain, xpMode: M.xp,
+      kobold: saison?.koboldDonjon || null });
     // L'identité de la descente : la graine ne suffit pas (celle du jour est la
     // même pour toutes les descentes du jour, en mode test). C'est elle qui
     // empêche un autre onglet de la sauver par-dessus une autre, ou de se la
     // faire payer deux fois (voir jeu/donjon.js).
     p.id = `${graine.toString(36)}-${Date.now().toString(36)}-${nouvelleGraine().toString(36)}`;
     if (!commencerDonjon(structuredClone(p))) { setAvis("Une descente est déjà en cours dans un autre onglet."); return; }
+    // Un ticket de l'infini dépensé pendant la chasse ouvre les paliers de la jauge.
+    if (mode === "infini" && !entreeOfferte) saison?.ajouterTicket?.();
     partieRef.current = p;
     setAvis(null);
     setEcran("carte");
@@ -635,7 +640,8 @@ export default function Donjon({ jeu }) {
       ...CC.ouverture.map((o) => o.note).reverse(),
       ...(CC.relique ? [`Ils portent ${CC.relique.nom} : battez-les pour la prendre.`] : []),
       reprise ? "Le combat reprend à son premier tour." : p.combat.genre === "boss" ? "Le gardien de l'étage se dresse."
-        : p.combat.genre === "mimique" ? `Le coffre ouvre un œil : ${CC.ennemis[0].c.nom} !` : `${CC.ennemis.length} adversaires.`,
+        : p.combat.genre === "mimique" ? `Le coffre ouvre un œil : ${CC.ennemis[0].c.nom} !`
+          : `${CC.ennemis.length} adversaires.${CC.ennemis.some((m) => m.kobold) ? " Un Kobold du Solstice s'est glissé parmi eux !" : ""}`,
     ]);
     setGeste(null); setOccupe(true);
     setEcran("combat");
@@ -686,6 +692,7 @@ export default function Donjon({ jeu }) {
     const { po, bilan, refusee } = terminerDonjon(butin, { issue: iss, etage: p.etage, gardiens: p.stats.gardiens, complete, mode: p.mode || "jour", taux: p.taux, id: idPartie(p), pas: p.pas || 0 }, repos, gainsXP(p, iss));
     // Close ou remplacée ailleurs entre-temps : rien n'est payé, pas de bilan.
     if (refusee) return fermerDescente();
+    if (compteKobolds && p.stats.kobolds > 0) saison?.ajouterKobolds?.(p.stats.kobolds);
     const noms = new Map([...p.equipe.map((u) => u.c), ...p.perdus].map((c) => [`${c.ext}:${c.id}`, c.nom]));
     setFin({ issue: iss, butin, perdu: poDuSac(p.sac, p) - poDuSac(butin, p), po, stats: { ...p.stats }, etage: p.etage, debout: vivants(p.equipe).length,
       mode: p.mode || "jour", record,
@@ -1325,6 +1332,11 @@ export default function Donjon({ jeu }) {
             {fin.perdu > 0 && <span className="dj-puce" title={`${fin.po} PO rapportées`}>{fin.perdu} PO perdues en bas</span>}
             {fin.mode === "infini" && <span className="dj-puce">1 ticket</span>}
             {fin.record && <span className="dj-puce or"><Icone nom="gardien" taille={13} /> record : {fin.stats.gardiens}</span>}
+            {fin.stats.kobolds > 0 && (
+              <span className="dj-puce or" title="Ajoutés à la jauge de la chasse, onglet Saison">
+                {fin.stats.kobolds} Kobold{fin.stats.kobolds > 1 ? "s" : ""} du Solstice {compteKobolds ? "pour la chasse" : "(mode test, non comptés)"}
+              </span>
+            )}
           </p>
           <div className="dj-chiffres-fin">
             {chiffres.map(([v, lib, ic]) => <div key={lib}><Icone nom={ic} taille={15} /><b>{v}</b><span>{lib}</span></div>)}
@@ -1458,10 +1470,10 @@ export default function Donjon({ jeu }) {
       const ciblable = def && !u.ko && ((def.cible === "e") ? frappables.has(u.uid) : u.camp === "a");
       const f = inspecte === u.uid ? fiche(partie, u) : null;
       const R = ROLES[u.role];
-      const etiquette = u.boss ? "Gardien · Balayage" : R ? `${R.nom} · ${COMPETENCES[techDe(u)].nom}${u.etoiles?.tech ? " ★" : ""}` : `${u.elite ? "Élite · " : ""}${TRAITS[u.role].nom}`;
+      const etiquette = `${u.kobold ? "Solstice · " : ""}${u.boss ? "Gardien · Balayage" : R ? `${R.nom} · ${COMPETENCES[techDe(u)].nom}${u.etoiles?.tech ? " ★" : ""}` : `${u.elite ? "Élite · " : ""}${TRAITS[u.role].nom}`}`;
       return (
         <div key={u.uid} data-uid={u.uid}
-          className={`dj-u${u.uid === C.actif ? " actif" : ""}${koAffiche(u) ? " ko" : ""}${etatsDe(u)}${ciblable ? ` ciblable${u.camp === "a" ? " allie" : ""}` : ""}${u.boss ? " boss" : ""}`}
+          className={`dj-u${u.uid === C.actif ? " actif" : ""}${koAffiche(u) ? " ko" : ""}${etatsDe(u)}${ciblable ? ` ciblable${u.camp === "a" ? " allie" : ""}` : ""}${u.boss ? " boss" : ""}${u.kobold ? " kobold" : ""}`}
           {...(doigt ? {} : { onMouseEnter: () => setInspecte(u.uid), onMouseLeave: () => setInspecte((x) => (x === u.uid ? null : x)) })}
           {...(ciblable ? { role: "button", tabIndex: 0, "aria-label": `Cibler ${u.nomAffiche || u.c.nom}`,
             onClick: () => cibler(u), onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cibler(u); } } }

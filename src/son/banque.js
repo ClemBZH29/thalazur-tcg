@@ -261,6 +261,25 @@ export const BANQUE = {
     { k: 'ton', forme: 'sine', f: 293.7, t: .3, d: 1.6, a: .5, g: .06, env: 'tenu', vib: [3, 14], seq: [[0, 0], [4, 0], [7, 0]] },
     { k: 'ton', forme: 'sine', f: 73.4, t: 0, d: 1.8, a: .1, g: .14 }] },
 
+  // Le Coffre de Mendares : il tombe et tremble (le bois et le fer qui
+  // cognent, de plus en plus serrés), puis le verrou saute et le couvercle
+  // s'ouvre sur un accord qui monte et une pluie de pièces.
+  'saison.coffre.secousse': { prio: 3, rev: .4, chaud: true, couches: [
+    { k: 'peau', f: 70, f2: 45, t: 0, d: .3, g: .9 },
+    { k: 'bruit', filtre: 'lowpass', f: 400, t: 0, d: .2, g: .35 },
+    { k: 'peau', f: 140, f2: 95, t: .35, d: .07, g: .32, rep: [7, .095, 2, .3] },
+    { k: 'bruit', filtre: 'bandpass', f: 1800, q: 4, t: .35, d: .03, g: .12, rep: [7, .095, 0, .3] },
+    { k: 'cloche', f: 1760, t: .38, d: .12, g: .02, rep: [5, .12, 3, .4] }] },
+  'saison.coffre.ouverture': { prio: 3, rev: .9, chaud: true, duck: true, couches: [
+    { k: 'bruit', filtre: 'highpass', f: 2500, t: 0, d: .05, g: .4 },
+    { k: 'peau', f: 220, f2: 140, t: 0, d: .08, g: .45 },
+    { k: 'ton', forme: 'sawtooth', f: 150, f2: 210, t: .02, d: .35, a: .03, g: .04, env: 'tenu', pb: 1200, vib: [26, 80] },
+    { k: 'corde', forme: 'triangle', f: 146.8, eclat: 10, t: .25, d: 1.4, g: .18, seq: [[0, 0], [7, .08], [12, .16], [16, .24], [19, .32], [24, .4]] },
+    { k: 'ton', forme: 'sine', f: 293.7, t: .3, d: 2.2, a: .6, g: .07, env: 'tenu', vib: [3, 14], seq: [[0, 0], [4, 0], [7, 0], [12, 0]] },
+    { k: 'cloche', f: 587.3, t: .35, d: 1.8, g: .05, seq: [[0, 0], [4, .13], [7, .26], [12, .39], [16, .55], [19, .7]] },
+    { k: 'cloche', ...piece, f: 2100, t: .5, d: .1, g: .035, rep: [22, .05, 3, .5] },
+    { k: 'ton', forme: 'sine', f: 73.4, t: .25, d: 2.2, a: .1, g: .16 }] },
+
   // 5.8 Interface
   'donjon.ui.pilote': { prio: 0, rev: .2, couches: [
     { k: 'bruit', filtre: 'bandpass', f: 800, q: 3, t: 0, d: .05, g: .4 },

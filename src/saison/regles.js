@@ -72,6 +72,9 @@ export function themeDonjon({ saison = null, source = null, musiqueSaison = true
 
 export const saisonVide = () => ({
   portes: [], rattrape: null, defi: null, reussis: [], paliers: [], ensembles: [], attente: [],
+  // La chasse communautaire : Kobolds abattus, tickets de l'infini dépensés
+  // pendant l'événement, paliers de la jauge réclamés.
+  kobolds: 0, tickets: 0, communs: [],
 });
 
 export const lireSaison = (etat, s) => ({ ...saisonVide(), ...(etat?.saisons?.[s.id] || {}) });
@@ -191,6 +194,18 @@ export function verser(etat, s, recompense, { cartes = {} } = {}) {
       e = ecrire(e, s, { ...S, attente: [...S.attente, recompense.carte] });
     }
   }
+  if (recompense.tickets) {
+    e = { ...e, tickets: { ...(e.tickets || {}), donjon: Math.max(0, Math.floor(Number(e.tickets?.donjon) || 0)) + recompense.tickets } };
+  }
+  if (recompense.rainbow != null) {
+    const carte = cartes[recompense.rainbow];
+    if (carte) {
+      const coll = { ...(e.collections?.[s.promo] || {}) };
+      const a = coll[carte.id] || { normale: 0, rainbow: 0 };
+      coll[carte.id] = { ...a, rainbow: (a.rainbow || 0) + 1, carte: a.carte || carte };
+      e = { ...e, collections: { ...(e.collections || {}), [s.promo]: coll } };
+    }
+  }
   if (recompense.cosmetique) {
     const ens = COSMETIQUES[recompense.cosmetique];
     if (ens?.dos) e = gagnerDos(e, ens.dos);
@@ -290,10 +305,98 @@ export function mettreAJourSaisons(etat, { mesures, ctx, maintenant = new Date()
 
 export { SAISON_PAR_ID };
 
+/* ── La chasse communautaire ─────────────────────────────────────────────── */
+
+/** Les Kobolds se joignent aux combats pendant les défis (01/12 au 25/12). */
+export const chasseOuverte = (s, jour) => !!s?.communaute && enDefis(s, jour);
+
+/** Ajoute les Kobolds abattus d'une descente (pendant la chasse seulement). */
+export function compterKobolds(etat, s, n, { jour = jourLocal() } = {}) {
+  if (!chasseOuverte(s, jour) || !(n > 0)) return etat;
+  const S = lireSaison(etat, s);
+  return ecrire(etat, s, { ...S, kobolds: (S.kobolds || 0) + Math.floor(n) });
+}
+
+/** Un ticket de l'infini dépensé pendant la chasse. */
+export function compterTicket(etat, s, { jour = jourLocal() } = {}) {
+  if (!chasseOuverte(s, jour)) return etat;
+  const S = lireSaison(etat, s);
+  return ecrire(etat, s, { ...S, tickets: (S.tickets || 0) + 1 });
+}
+
+/**
+ * La jauge vue par le joueur. `total` : la somme de tous les joueurs (null
+ * tant qu'elle n'est pas lue). Un palier se réclame quand la jauge l'a
+ * franchi, que le joueur a dépensé ses tickets, et jusqu'à la fin de la grâce.
+ */
+export function evaluerCommunaute(etat, s, { jour, total = null }) {
+  const c = s.communaute;
+  if (!c) return null;
+  const S = lireSaison(etat, s);
+  const eligible = (S.tickets || 0) >= c.ticketsRequis;
+  const ouverte = jour >= s.debut && jour <= s.grace;
+  const paliers = c.paliers.map((p) => {
+    const atteint = total != null && total >= p.n;
+    const reclame = S.communs.includes(p.n);
+    return { ...p, atteint, reclame, reclamable: atteint && !reclame && eligible && ouverte };
+  });
+  return {
+    nom: c.nom, total, kobolds: S.kobolds || 0, tickets: S.tickets || 0, ticketsRequis: c.ticketsRequis,
+    eligible, chasse: chasseOuverte(s, jour), paliers, aReclamer: paliers.filter((p) => p.reclamable).length,
+  };
+}
+
+/** Réclame un palier de la jauge ; revérifié sur la partie du moment. */
+export function reclamerCommun(etat, s, n, { jour = jourLocal(), total, cartes = {} }) {
+  const ev = evaluerCommunaute(etat, s, { jour, total });
+  const p = ev?.paliers.find((x) => x.n === n);
+  if (!p?.reclamable) return etat;
+  const S = lireSaison(etat, s);
+  const e = ecrire(etat, s, { ...S, communs: [...S.communs, n].sort((a, b) => a - b) });
+  return verser(e, s, p.recompense, { cartes });
+}
+
+/** Les titres gagnés aux saisons : ceux des paliers de jauge réclamés. */
+export function titresSaisons(etat, saisons = SAISONS) {
+  const sortie = [];
+  for (const s of saisons) {
+    const S = etat?.saisons?.[s.id];
+    for (const p of s.communaute?.paliers || []) {
+      if (p.recompense.titre && Array.isArray(S?.communs) && S.communs.includes(p.n)) {
+        sortie.push({ id: `saison:${s.id}:${p.n}`, titre: p.recompense.titre });
+      }
+    }
+  }
+  return sortie;
+}
+
+/**
+ * Avant l'ouverture d'une saison, rien d'elle n'existe dans une partie : ni
+ * calendrier, ni carte promo de son extension. Ce qui s'y trouverait vient
+ * d'un essai (la version d'essai l'a laissé fuir le 19/11/2026) : on le retire,
+ * ici et dans la fusion, pour que le compte et le site publié restent propres.
+ * Jamais en aperçu ni en développement, où l'on joue la saison en avance.
+ */
+export function purgerAvantSaisons(etat, jour, saisons = SAISONS) {
+  if (!etat) return etat;
+  const avant = saisons.filter((s) => jour < s.debut);
+  if (!avant.length) return etat;
+  let change = false;
+  const sais = { ...(etat.saisons || {}) };
+  for (const s of avant) if (sais[s.id]) { delete sais[s.id]; change = true; }
+  const coll = { ...(etat.collections || {}) };
+  for (const ext of new Set(saisons.map((s) => s.promo))) {
+    if (coll[ext] && saisons.filter((s) => s.promo === ext).every((s) => jour < s.debut)) { delete coll[ext]; change = true; }
+  }
+  return change ? { ...etat, saisons: sais, collections: coll } : etat;
+}
+
 /* ── Deux appareils ──────────────────────────────────────────────────────── */
 
 const union = (...listes) => [...new Set(listes.flatMap((l) => (Array.isArray(l) ? l : [])))].sort((a, b) => a - b);
 const nouveaux = (l, base) => (Array.isArray(l) ? l : []).filter((x) => !(base || []).includes(x));
+const entier = (v) => Math.max(0, Math.floor(Number(v) || 0));
+const additionner = (b, i, l) => Math.max(0, entier(b) + (entier(i) - entier(b)) + (entier(l) - entier(b)));
 
 /**
  * Fusion à trois voies des saisons (voir src/lib/nuage/fusion.js). Portes,
@@ -303,10 +406,12 @@ const nouveaux = (l, base) => (Array.isArray(l) ? l : []).filter((x) => !(base |
  */
 export function fusionnerSaisons(base = {}, ici = {}, la = {}, saisons = SAISON_PAR_ID) {
   const sortie = {};
-  const doublons = { po: 0, sachets: 0, cartes: [] };
+  const doublons = { po: 0, sachets: 0, cartes: [], tickets: 0, rainbows: [] };
   const reprendre = (s, r) => {
     if (r.po) doublons.po += r.po;
     if (r.sachets) doublons.sachets += r.sachets;
+    if (r.tickets) doublons.tickets += r.tickets;
+    if (r.rainbow != null) doublons.rainbows.push({ ext: s.promo, num: r.rainbow });
     // Les cartes promo de la collection sont des compteurs : l'exemplaire
     // compté deux fois est retiré. Les ensembles, eux, sont une union.
     if (r.carte != null) doublons.cartes.push({ ext: s.promo, num: r.carte });
@@ -322,6 +427,9 @@ export function fusionnerSaisons(base = {}, ici = {}, la = {}, saisons = SAISON_
       for (const k of nouveaux(i.reussis, b.reussis)) if (nouveaux(l.reussis, b.reussis).includes(k)) reprendre(s, s.defi);
       for (const n of nouveaux(i.paliers, b.paliers)) {
         if (nouveaux(l.paliers, b.paliers).includes(n)) reprendre(s, s.paliers.find((p) => p.n === n)?.recompense || {});
+      }
+      for (const n of nouveaux(i.communs, b.communs)) {
+        if (nouveaux(l.communs, b.communs).includes(n)) reprendre(s, s.communaute?.paliers.find((p) => p.n === n)?.recompense || {});
       }
     }
     // Le rattrapage du jour : le plus consommé des deux, pour ne pas en rendre.
@@ -344,6 +452,10 @@ export function fusionnerSaisons(base = {}, ici = {}, la = {}, saisons = SAISON_
       paliers: union(i.paliers, l.paliers),
       ensembles: [...new Set([...(i.ensembles || []), ...(l.ensembles || [])])],
       attente: [...new Set([...(i.attente || []), ...(l.attente || [])])],
+      // Compteurs : ce que chaque côté a ajouté depuis la base s'additionne.
+      kobolds: additionner(b.kobolds, i.kobolds, l.kobolds),
+      tickets: additionner(b.tickets, i.tickets, l.tickets),
+      communs: union(i.communs, l.communs),
     };
   }
   return { saisons: sortie, doublons };
