@@ -1196,6 +1196,40 @@ export default function Donjon({ jeu }) {
             <p className="muted">Il faut au moins {TAILLE_EQUIPE} PNJ alliés dans votre collection pour descendre. Les créatures, les animaux et les criminels sont dans l'autre camp.</p></section>
         ) : (
           <>
+            {/* La source d'abord (19/11/2026) : elle oriente le choix de l'équipe.
+                Choisie à l'infini ; au donjon du jour, elle est imposée et se
+                lit dans la barre d'équipe. */}
+            {!impose && collection.lieux.length > 0 && (
+              <>
+                <div className="section-titre sous-titre"><h2>Source de pouvoir</h2></div>
+                <Rangee titre="Lieux" icone="source" nb={lieuxRangee.length} pris={cleSource ? 1 : 0} quota={`${cleSource ? 1 : 0} / 1`} complet={!!cleSource} classe="r-lieu"
+                  aide="Un pouvoir pour toute l'équipe, selon la rareté, le niveau et l'étoile du lieu">
+                  {lieuxRangee.map((l) => {
+                    const cle = `${l.ext}:${l.id}`, pris = cleSource === cle;
+                    const niv = niveauCarte(l), et = !!ficheDe(etat, l).etoiles?.source;
+                    const S = sourceDe(l), eff = effetsSource(l, niv, et);
+                    const route = enExpedition?.(l);
+                    return (
+                      <div key={cle} className={`dj-choix dj-source${et ? " star star-pleine" : ""}${pris ? " pris" : ""}${route ? " grise repos" : ""}`}>
+                        <button type="button" className="dj-choix-carte" aria-pressed={pris} disabled={route && !pris}
+                          aria-label={`${l.nom} : ${S.nom}, ${texteEffets(eff)}${route ? ", en expédition" : ""}`}
+                          onClick={() => setSourceCle((x) => (x === cle ? null : cle))}>
+                          {pris && <span className="dj-coche" aria-hidden="true">✓</span>}
+                          {et && <EtoilesCarte n={4} />}
+                          {route && <span className="dj-repos">En expédition</span>}
+                          <CarteDJ c={l} rainbow={enRainbow(l)} cfgImage={cfgImage} fichiers={fichiers} />
+                        </button>
+                        <div className="dj-source-pied">
+                          <span className="dj-ligne1"><b className="dj-source-nom">{S.nom}</b><span className="dj-niv">Niv. {niv}</span></span>
+                          <ul>{eff.map((e) => <li key={e.mec}>{e.texte}</li>)}</ul>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </Rangee>
+              </>
+            )}
+
             <div className="section-titre sous-titre">
               <h2>Compagnons</h2>
               <button type="button" className="dj-lex-bouton" onClick={() => { Son.jouer("donjon.ui.dialogue"); setLexique(""); }}><Icone nom="lexique" taille={16} /> Lexique</button>
@@ -1252,39 +1286,6 @@ export default function Donjon({ jeu }) {
                 </Rangee>
               );
             })}
-            {/* La source : choisie à l'infini ; au donjon du jour, elle est imposée
-                et se lit dans la barre d'équipe. */}
-            {!impose && collection.lieux.length > 0 && (
-              <>
-                <div className="section-titre sous-titre"><h2>Source de pouvoir</h2></div>
-                <Rangee titre="Lieux" icone="source" nb={lieuxRangee.length} pris={cleSource ? 1 : 0} quota={`${cleSource ? 1 : 0} / 1`} complet={!!cleSource} classe="r-lieu"
-                  aide="Un pouvoir pour toute l'équipe, selon la rareté, le niveau et l'étoile du lieu">
-                  {lieuxRangee.map((l) => {
-                    const cle = `${l.ext}:${l.id}`, pris = cleSource === cle;
-                    const niv = niveauCarte(l), et = !!ficheDe(etat, l).etoiles?.source;
-                    const S = sourceDe(l), eff = effetsSource(l, niv, et);
-                    const route = enExpedition?.(l);
-                    return (
-                      <div key={cle} className={`dj-choix dj-source${et ? " star star-pleine" : ""}${pris ? " pris" : ""}${route ? " grise repos" : ""}`}>
-                        <button type="button" className="dj-choix-carte" aria-pressed={pris} disabled={route && !pris}
-                          aria-label={`${l.nom} : ${S.nom}, ${texteEffets(eff)}${route ? ", en expédition" : ""}`}
-                          onClick={() => setSourceCle((x) => (x === cle ? null : cle))}>
-                          {pris && <span className="dj-coche" aria-hidden="true">✓</span>}
-                          {et && <EtoilesCarte n={4} />}
-                          {route && <span className="dj-repos">En expédition</span>}
-                          <CarteDJ c={l} rainbow={enRainbow(l)} cfgImage={cfgImage} fichiers={fichiers} />
-                        </button>
-                        <div className="dj-source-pied">
-                          <span className="dj-ligne1"><b className="dj-source-nom">{S.nom}</b><span className="dj-niv">Niv. {niv}</span></span>
-                          <ul>{eff.map((e) => <li key={e.mec}>{e.texte}</li>)}</ul>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </Rangee>
-              </>
-            )}
-
             {/* La barre d'équipe : toujours en vue, elle dit ce qui manque et lance la descente. */}
             <div className="dj-barre-equipe" role="group" aria-label="Votre équipe">
               <div className="dj-emplacements">
