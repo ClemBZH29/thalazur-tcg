@@ -218,7 +218,7 @@ export const COMPETENCES = {
   /* Les remparts de l'artificier (1.1.1), réservés à son rôle : l'armure
      (Rempart, ci-dessus), l'esquive et le renvoi. Chiffres : REMPARTS. */
   fumigene: { place: "tech", nom: "Boule fumigène", cd: 2, cible: null, roles: ["artificier"], reservee: true,
-    aide: "Toute l'équipe a 50 % de chances d'esquiver chaque coup pendant deux tours", etoile: "60 % d'esquive, recharge 1" },
+    aide: "L'esquive de toute l'équipe passe à 50 % pendant deux tours (sans s'ajouter à une autre esquive)", etoile: "60 % d'esquive, recharge 1" },
   epines: { place: "tech", nom: "Mur d'épines", cd: 3, cible: null, roles: ["artificier"], reservee: true,
     aide: "Armure +2 à toute l'équipe pendant deux tours, et qui la frappe se prend autant de dégâts qu'il en fait", etoile: "Armure +3, renvoie 150 % des dégâts, recharge 2" },
   drain: { place: "tech", nom: "Lame vampire", cd: 2, cible: "e", roles: ["frappeur", "mage"],
@@ -968,13 +968,19 @@ export const brume = (C) => {
 function frapper(partie, att, cible, mult, r, perce = false, C = null) {
   if (cible.voile) return { reel: 0, crit: false, voile: true, renvoi: 0 };
   const ma = mods(partie, C, att.camp), mc = mods(partie, C, cible.camp);
-  // Les pouvoirs ne tirent au sort que s'ils existent : sans eux, les dés tombent comme avant.
-  if (mc.esquive && r() < mc.esquive) {
+  // L'esquive : celle des pouvoirs (Mirage : lieu, reliques, au plus 30 %),
+  // ou, sous la fumée, celle de la boule fumigène, qui la **fixe** à sa valeur
+  // au lieu de s'y ajouter (19/11/2026) : fumée étoilée, Forêt de Nakova et
+  // pochons de Kramach montaient sinon à 72 % (deux dés de suite), et
+  // l'équipe ne se faisait presque plus toucher. Un seul dé, la plus forte des
+  // deux ; il ne roule que s'il y a une esquive.
+  const fumee = cible.fumee > 0 ? cible.fumeeVal || 0 : 0;
+  const esquive = Math.max(mc.esquive || 0, fumee);
+  if (esquive && r() < esquive) {
+    if (fumee >= (mc.esquive || 0)) return { reel: 0, crit: false, voile: true, esquive: true, fumee: true, renvoi: 0 };
     signaler(partie, C, cible.camp, "esquive", { uid: cible.uid, cible: att.uid });
     return { reel: 0, crit: false, voile: true, esquive: true, renvoi: 0 };
   }
-  // Boule fumigène : le coup se perd dans la fumée. Le dé ne roule que sous la fumée.
-  if (cible.fumee > 0 && r() < (cible.fumeeVal || 0)) return { reel: 0, crit: false, voile: true, esquive: true, fumee: true, renvoi: 0 };
   let d = atqDe(partie, att) * mult * brume(C) * (0.85 + r() * 0.3);
   let crit = false;
   if (att.role === "fourbe" && r() < 0.25) { d *= 2; crit = true; }
@@ -1361,7 +1367,7 @@ export function fiche(partie, u) {
   if (u.provoque) lignes.push({ t: "Provocation", d: `Attire tous les coups, armure +${u.armureProvoc || 2}.` });
   if (u.galva > 0) lignes.push({ t: "Galvanisé", d: `+${u.galvaVal || 3} ATQ.` });
   if (u.rempart > 0) lignes.push({ t: "Rempart", d: `Armure +${u.rempartVal || 3}.` });
-  if (u.fumee > 0) lignes.push({ t: "Fumée", d: `${Math.round((u.fumeeVal || 0) * 100)} % de chances d'esquiver un coup.` });
+  if (u.fumee > 0) lignes.push({ t: "Fumée", d: `${Math.round((u.fumeeVal || 0) * 100)} % de chances d'esquiver un coup, à la place de toute autre esquive.` });
   if (u.epines > 0) lignes.push({ t: "Épines", d: `Armure +${u.epinesArm || 0}, renvoie ${Math.round((u.epinesVal || 0) * 100)} % des dégâts reçus.` });
   if (u.parade > 0) lignes.push({ t: "Bouclier levé", d: `Armure +${u.parade}.` });
   if (u.riposte > 0) lignes.push({ t: "Garde haute", d: "Rend une partie des coups reçus." });

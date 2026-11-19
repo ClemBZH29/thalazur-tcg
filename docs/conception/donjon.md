@@ -240,7 +240,11 @@ dernier à l'infini (1,8 gardien en communes niveau 60, contre 2,2).
 - **Deux remparts nouveaux, réservés à l'artificier** (`REMPARTS`) :
   - *Boule fumigène* : 50 % d'esquive pour toute l'équipe, recharge 2 ;
     étoilée, 60 % et recharge 1. L'esquive ne s'use pas en profondeur :
-    c'est le rempart de l'infini ;
+    c'est le rempart de l'infini. Elle **fixe** l'esquive à sa valeur, elle
+    ne s'ajoute pas au Mirage (19/11/2026, Clément) : fumée étoilée, Forêt
+    de Nakova et pochon de Kramach faisaient deux dés de suite, 72 %
+    d'esquive (1 − 0,7 × 0,4), et l'équipe ne se faisait presque plus
+    toucher. Un seul dé, la plus forte des deux : 60 % au plus ;
   - *Mur d'épines* : armure +2, et qui frappe se prend 100 % des dégâts qu'il
     fait, recharge 3 ; étoilé, armure +3, 150 %, recharge 2. Sans l'armure,
     le renvoi seul ne tenait pas (7 à 12 %) : les combats sont trop courts

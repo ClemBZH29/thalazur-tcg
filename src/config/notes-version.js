@@ -27,7 +27,7 @@ export const NOTES = [
       {
         titre: "Équilibrage",
         lignes: [
-          ["L'artificier, retravaillé.", "Passif « Ouvrage solide » : ses remparts tiennent trois tours au lieu de deux. Deux remparts rien qu'à lui : la Boule fumigène (50 % d'esquive pour toute l'équipe) et le Mur d'épines (armure +2, et qui frappe se prend les dégâts qu'il fait)."],
+          ["L'artificier, retravaillé.", "Passif « Ouvrage solide » : ses remparts tiennent trois tours au lieu de deux. Deux remparts rien qu'à lui : la Boule fumigène (l'esquive de toute l'équipe passe à 50 %, sans s'ajouter à une autre esquive) et le Mur d'épines (armure +2, et qui frappe se prend les dégâts qu'il fait)."],
         ],
       },
       {

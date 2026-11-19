@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";
 import extension from "../src/extensions/troupe-valeran/extension.js";
 import {
-  RANGS, RENCONTRES, cartesDonjon, choixAuto, choixIA, ciblesPossibles, convalescences, creerPartie, demarrerCombat,
+  RANGS, RENCONTRES, modsEquipe, cartesDonjon, choixAuto, choixIA, ciblesPossibles, convalescences, creerPartie, demarrerCombat,
   descendre, entrer, fuir, gainsXP, genererEtage, monstre, peutFuir, apprentissage, descentesJouees, brume, BRUME_TOUR, atqDe, allie,
   graineDuJour, issue, ouverts, parUid, prochain, rapporte, repos, resoudre, roleDe, tirage, tresor, trouverRelique, victoire,
 } from "../src/donjon/regles.js";
@@ -155,6 +155,26 @@ describe("rôles et états", () => {
     const u = allie(p, POOLS.allies.find((c) => roleDe(c.rep1) === "intendant")); p.equipe[0] = u;
     resoudre(p, C, u, "rempart", null, tirage(2));
     expect(p.equipe.every((a) => a.rempart === 2)).toBe(true);
+  });
+  test("la boule fumigène fixe l'esquive, elle ne s'ajoute pas au Mirage", () => {
+    const p = partieDe();
+    const C = demarrerCombat(p, "combat", tirage(1), POOLS);
+    const u = allie(p, POOLS.allies.find((c) => roleDe(c.rep1) === "artificier")); p.equipe[0] = u;
+    resoudre(p, C, u, "fumigene", null, tirage(2));
+    // Le Mirage au plafond (30 %), comme Forêt de Nakova et pochon de Kramach.
+    p.source = { c: { id: "121-foret-de-nakova" }, effets: [{ mec: "esquive", val: 0.3 }] };
+    expect(modsEquipe(p).esquive).toBeCloseTo(0.3);
+    for (const a of p.equipe) a.fumeeVal = 0.6;
+    const cible = p.equipe[1], m = C.ennemis[0];
+    let rates = 0;
+    for (let i = 0; i < 1000; i++) {
+      cible.pv = cible.pvMax;
+      const res = resoudre(p, C, m, "attaque", cible, tirage(500 + i));
+      if (res.effets.some((e) => e.uid === cible.uid && e.txt === "Esquive")) rates++;
+    }
+    // 60 %, et non 72 % (1 − 0,7 × 0,4).
+    expect(rates / 1000).toBeGreaterThan(0.54);
+    expect(rates / 1000).toBeLessThan(0.66);
   });
   test("la boule fumigène fait esquiver l'équipe, la moitié des coups environ", () => {
     const p = partieDe();
