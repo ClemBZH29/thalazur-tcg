@@ -48,6 +48,11 @@
   --sol-sapin:   #3f9a63;
   --sol-nuit:    #030806;
   --sol-vert:    #0c2818;
+  --ssn-bois:    #1d3a2a;   /* Calendrier : portes de bois peint, gonds de fer, poignée de laiton */
+  --ssn-bois2:   #11251b;
+  --ssn-moulure: #2f5541;
+  --ssn-fer:     #59636a;
+  --ssn-laiton:  #d2a94e;
 
   /* Encre sur fond sombre */
   --ink:     #ece3d2;

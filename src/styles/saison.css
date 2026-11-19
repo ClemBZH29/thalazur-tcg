@@ -60,19 +60,36 @@
 .ssn-quoi-niche { font-size: clamp(11px, 11cqmin, 17px); line-height: 1.2; color: var(--ink); font-weight: 600; }
 @container (max-height: 80px) { .ssn-objet.carte > img { height: 48cqh; } }
 
-/* Le battant : la face de la porte, son numéro, sa poignée. */
+/* Le battant : une petite porte de bois peint, son panneau mouluré, ses
+   deux gonds de fer à gauche (la charnière), sa poignée de laiton, son
+   numéro. */
 .ssn-battant {
   position: absolute; inset: 0; box-sizing: border-box; margin: 0; padding: 0;
-  border-radius: 6px; border: 1px solid var(--edge-hi); font: inherit; color: var(--ink); text-align: left; cursor: default;
+  border-radius: 5px; border: 1px solid var(--ssn-bois2); font: inherit; color: var(--ink); text-align: left; cursor: default;
   background:
-    linear-gradient(160deg, rgba(255, 255, 255, .045), transparent 40%),
-    linear-gradient(var(--panel2), var(--panel));
-  box-shadow: inset 0 0 0 4px rgba(0, 0, 0, .14), inset 0 0 0 5px rgba(255, 255, 255, .03), 0 3px 8px rgba(0, 0, 0, .45);
+    linear-gradient(160deg, color-mix(in srgb, white 7%, transparent), transparent 45%),
+    repeating-linear-gradient(90deg, transparent 0 7px, color-mix(in srgb, black 9%, transparent) 7px 8px, transparent 8px 19px),
+    linear-gradient(var(--ssn-bois), var(--ssn-bois2));
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, black 18%, transparent), 0 3px 8px color-mix(in srgb, black 45%, transparent);
   transform-origin: left center; backface-visibility: hidden;
-  transition: transform 900ms cubic-bezier(.3, .05, .2, 1), opacity 260ms 640ms ease-in;
+  transition: transform 1000ms cubic-bezier(.55, .02, .25, 1), opacity 280ms 720ms ease-in;
+}
+/* Le panneau mouluré. */
+.ssn-battant::before {
+  content: ""; position: absolute; inset: 11% 11% 11% 15%; border-radius: 3px; pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--ssn-moulure), inset 2px 2px 0 color-mix(in srgb, black 30%, transparent),
+    inset -1px -1px 0 color-mix(in srgb, white 6%, transparent);
+}
+/* Les gonds. */
+.ssn-battant::after {
+  content: ""; position: absolute; left: -1px; top: 0; bottom: 0; width: clamp(8px, 16cqmin, 22px); pointer-events: none;
+  background:
+    linear-gradient(var(--ssn-fer), var(--ssn-fer)) 0 18% / 100% clamp(3px, 4cqmin, 6px) no-repeat,
+    linear-gradient(var(--ssn-fer), var(--ssn-fer)) 0 82% / 100% clamp(3px, 4cqmin, 6px) no-repeat;
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, black 60%, transparent));
 }
 .ssn-num {
-  position: absolute; left: 10cqmin; top: 50%; transform: translateY(-50%);
+  position: absolute; left: 22cqmin; top: 50%; transform: translateY(-50%);
   font-family: var(--font-display); font-variation-settings: var(--wonk); font-weight: 700;
   font-size: clamp(18px, 44cqmin, 120px); line-height: 1; font-variant-numeric: lining-nums;
   color: var(--ink2);
@@ -82,13 +99,15 @@
 }
 .ssn-poignee {
   position: absolute; right: 8cqmin; top: 50%; width: clamp(5px, 7cqmin, 12px); aspect-ratio: 1; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #8a959a, #3b474c); box-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, white 45%, var(--ssn-laiton)), var(--ssn-laiton) 45%, color-mix(in srgb, black 55%, var(--ssn-laiton)));
+  box-shadow: 0 1px 2px color-mix(in srgb, black 60%, transparent);
 }
 
 /* Les portes qui cachent mieux que des PO : un liseré de l'accent rainbow. */
 .ssn-case.marquante .ssn-battant {
-  border-color: color-mix(in srgb, var(--m-rainbow) 60%, var(--edge-hi));
-  box-shadow: inset 0 0 0 4px rgba(0, 0, 0, .14), inset 0 0 18px -6px color-mix(in srgb, var(--m-rainbow) 60%, transparent), 0 3px 8px rgba(0, 0, 0, .45);
+  border-color: color-mix(in srgb, var(--m-rainbow) 60%, var(--ssn-bois2));
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, black 18%, transparent), inset 0 0 18px -6px color-mix(in srgb, var(--m-rainbow) 60%, transparent),
+    0 3px 8px color-mix(in srgb, black 45%, transparent);
 }
 
 .ssn-case.avenir .ssn-battant { filter: brightness(.72); }
@@ -98,21 +117,72 @@
 /* Ce qui attend un geste : la seule lumière chaude du calendrier. */
 .ssn-case.ouvrable .ssn-battant {
   cursor: pointer; border-color: var(--lamp);
-  box-shadow: inset 0 0 0 4px rgba(0, 0, 0, .14), 0 0 0 1px color-mix(in srgb, var(--lamp) 45%, transparent), 0 0 24px -6px var(--lamp);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, black 18%, transparent), 0 0 0 1px color-mix(in srgb, var(--lamp) 45%, transparent), 0 0 24px -6px var(--lamp);
 }
 .ssn-case.ouvrable .ssn-num { color: var(--lamp); }
-.ssn-case.ouvrable .ssn-battant:hover { transform: rotateY(-9deg); }
+.ssn-case.ouvrable .ssn-battant:hover { transform: rotateY(-12deg); transition-duration: 450ms; }
+/* La lumière qui filtre par l'entrebâillement, au survol. */
+.ssn-case.ouvrable:hover .ssn-niche { box-shadow: inset 0 3px 10px color-mix(in srgb, black 80%, transparent), inset -8px 0 22px -10px var(--lamp); }
 .ssn-case.ouvrable .ssn-battant:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* Ouverte : le battant a pivoté hors de la niche. */
 .ssn-case.ouverte .ssn-battant { transform: rotateY(-104deg); opacity: 0; pointer-events: none; }
-.ssn-case.neuve .ssn-tresor { animation: ssn-tresor 700ms 520ms both cubic-bezier(.2, .9, .3, 1.2); }
-.ssn-case.neuve .ssn-niche { animation: ssn-lueur 1400ms 400ms both ease-out; }
+.ssn-tresor { position: relative; }
+.ssn-case.neuve .ssn-tresor { animation: ssn-tresor 700ms 560ms both cubic-bezier(.2, .9, .3, 1.2); }
+.ssn-case.neuve .ssn-niche { animation: ssn-lueur 1400ms 450ms both ease-out; }
+
+/* L'éclat de l'ouverture, à la mesure de la récompense (`forceDe`) :
+   1 des PO, une lueur ; 2 des boosters, quelques éclats ; 3 une carte, des
+   rayons qui tournent ; 4 l'ensemble, plus d'éclats, irisés, un éclair et la
+   case qui tremble. */
+.ssn-case.neuve.f3 .ssn-tresor, .ssn-case.neuve.f4 .ssn-tresor { animation-name: ssn-tresor-fort; animation-duration: 900ms; }
+.ssn-case.neuve.f4 { animation: ssn-secousse 420ms 560ms both; }
+.ssn-case.neuve.f4 .ssn-niche { animation: ssn-eclair 1600ms 500ms both ease-out; }
+.ssn-rayons {
+  position: absolute; left: 50%; top: 50%; width: 180cqmax; aspect-ratio: 1; translate: -50% -50%; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--lamp) 30%, transparent) 0 7deg, transparent 7deg 22deg);
+  -webkit-mask-image: radial-gradient(circle, black 8%, transparent 55%); mask-image: radial-gradient(circle, black 8%, transparent 55%);
+  animation: ssn-rayons 2400ms 500ms both ease-out;
+}
+.ssn-case.f4 .ssn-rayons {
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--m-rainbow) 40%, transparent) 0 6deg, transparent 6deg 15deg);
+}
+.ssn-eclats { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.ssn-eclats i {
+  position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; border-radius: 50%;
+  background: var(--lamp); box-shadow: 0 0 6px var(--lamp);
+  animation: ssn-eclat 1100ms calc(600ms + var(--d)) both cubic-bezier(.15, .7, .3, 1);
+}
+.ssn-case.f4 .ssn-eclats i:nth-child(3n) { background: var(--m-rainbow); box-shadow: 0 0 8px var(--m-rainbow); }
+.ssn-case.f4 .ssn-eclats i:nth-child(3n+1) { background: var(--ink); box-shadow: 0 0 8px var(--ink); }
+@keyframes ssn-tresor-fort {
+  0% { opacity: 0; transform: scale(.5) translateY(14px); }
+  60% { opacity: 1; transform: scale(1.12); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ssn-rayons {
+  0% { opacity: 0; rotate: 0deg; scale: .6; }
+  25% { opacity: 1; }
+  100% { opacity: 0; rotate: 70deg; scale: 1.1; }
+}
+@keyframes ssn-eclat {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(.6); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--r))) scale(1); }
+}
+@keyframes ssn-secousse {
+  0%, 100% { translate: 0 0; }
+  20% { translate: -2px 1px; } 40% { translate: 2px -1px; } 60% { translate: -1px -1px; } 80% { translate: 1px 1px; }
+}
+@keyframes ssn-eclair {
+  0% { box-shadow: inset 0 3px 10px color-mix(in srgb, black 80%, transparent), 0 0 0 0 var(--m-rainbow); }
+  20% { box-shadow: inset 0 0 40px 6px color-mix(in srgb, var(--ink) 55%, transparent), 0 0 40px 4px color-mix(in srgb, var(--m-rainbow) 60%, transparent); }
+}
 @keyframes ssn-tresor { from { opacity: 0; transform: scale(.7) translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes ssn-lueur { 0% { box-shadow: inset 0 3px 10px rgba(0, 0, 0, .8), 0 0 0 0 var(--lamp); } 35% { box-shadow: inset 0 3px 10px rgba(0, 0, 0, .8), 0 0 30px 2px color-mix(in srgb, var(--lamp) 55%, transparent); } }
 
 .ssn-page.calme .ssn-battant { transition: none; }
-.ssn-page.calme .ssn-tresor, .ssn-page.calme .ssn-niche { animation: none !important; }
+.ssn-page.calme .ssn-tresor, .ssn-page.calme .ssn-niche, .ssn-page.calme .ssn-case { animation: none !important; }
+.ssn-page.calme .ssn-rayons, .ssn-page.calme .ssn-eclats { display: none; }
 
 .ssn-note { margin: 12px 0 0; font-size: 14px; color: var(--ink3); }
 

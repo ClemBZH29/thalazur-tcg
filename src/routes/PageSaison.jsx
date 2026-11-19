@@ -42,6 +42,30 @@ function libelle(r, cartes) {
 }
 /** Une porte sort de l'ordinaire : boosters, carte promo, ensemble. */
 const marquante = (r) => !!(r.sachets || r.carte != null || r.cosmetique);
+
+/**
+ * La force d'une récompense, de 1 à 4 : elle règle l'éclat de l'ouverture
+ * (lueur, éclats, rayons, secousse) et le son qui suit le grincement.
+ */
+const forceDe = (r) => (r.cosmetique ? 4 : r.carte != null ? 3 : r.sachets ? 2 : 1);
+const SON_FORCE = { 1: "saison.porte.po", 2: "saison.porte.sachets", 3: "saison.porte.carte", 4: "saison.porte.ensemble" };
+/** Combien d'éclats jaillissent, selon la force. */
+const ECLATS = { 1: 0, 2: 6, 3: 10, 4: 18 };
+
+/** Les éclats de l'ouverture, répartis en couronne autour de la récompense. */
+function Eclats({ n }) {
+  return (
+    <span className="ssn-eclats" aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => (
+        <i key={i} style={{
+          "--a": `${Math.round((360 / n) * i + (i % 2) * 11)}deg`,
+          "--r": `${30 + (i % 3) * 9}cqmin`,
+          "--d": `${(i % 4) * 40}ms`,
+        }} />
+      ))}
+    </span>
+  );
+}
 const date = (jour) => `${jour.slice(8, 10)}/${jour.slice(5, 7)}`;
 
 /** La disposition en `grid-template-areas` : « 25 25 3 » devient « "p25 p25 p3" ». */
@@ -122,7 +146,8 @@ function Niche({ r, cartes, promo }) {
  */
 function Porte({ p, cartes, promo, neuve, onOuvrir }) {
   const etat = p.ouverte ? "ouverte" : p.ouvrable ? "ouvrable" : p.avenir ? "avenir" : "manquee";
-  const classe = `ssn-case ${etat}${marquante(p.recompense) ? " marquante" : ""}${p.aujourdhui ? " jour" : ""}${neuve ? " neuve" : ""}`;
+  const force = forceDe(p.recompense);
+  const classe = `ssn-case ${etat}${marquante(p.recompense) ? " marquante" : ""}${p.aujourdhui ? " jour" : ""}${neuve ? ` neuve f${force}` : ""}`;
   const face = (
     <>
       <span className="ssn-num">{p.k}</span>
@@ -134,6 +159,8 @@ function Porte({ p, cartes, promo, neuve, onOuvrir }) {
   return (
     <div className={classe} style={{ gridArea: `p${p.k}` }}>
       <span className="ssn-niche" aria-hidden={!p.ouverte}>
+        {neuve && force >= 3 && <span className="ssn-rayons" aria-hidden="true" />}
+        {neuve && ECLATS[force] > 0 && <Eclats n={ECLATS[force]} />}
         {p.ouverte && <Niche r={p.recompense} cartes={cartes} promo={promo} />}
       </span>
       {/* Toujours le même bouton, ouvrable ou non : un élément remplacé à
@@ -234,7 +261,7 @@ export default function PageSaison() {
   const [neuve, setNeuve] = useState(null);
   useEffect(() => {
     if (neuve == null) return undefined;
-    const t = setTimeout(() => setNeuve(null), 1600);
+    const t = setTimeout(() => setNeuve(null), 2600);
     return () => clearTimeout(t);
   }, [neuve]);
 
@@ -268,7 +295,18 @@ export default function PageSaison() {
   const { portes, defi, jour, reussis, paliers, rattrapages, defisFinis, cartes, avantMinuit } = saison;
   const manquees = portes.filter((p) => !p.ouverte && !p.avenir && !p.aujourdhui).length;
   const humeur = defisFinis ? "grace" : jour === s.fin ? "nuit" : defi?.reclame ? "defiFait" : defi?.atteint ? "defiPret" : "accueil";
-  const ouvrir = (k) => { saison.ouvrir(k); if (!mouvementReduit) setNeuve(k); };
+  // Le grincement au geste, puis, quand le battant s'est écarté, le son de
+  // ce qu'il y avait derrière.
+  const ouvrir = (k) => {
+    const r = portes.find((p) => p.k === k)?.recompense || {};
+    const f = forceDe(r);
+    Son.activer();
+    Son.jouer("saison.porte.grincement");
+    const tier = r.carte != null ? cartes[r.carte]?.tier : null;
+    setTimeout(() => Son.jouer(SON_FORCE[f], { rarete: tier ? Son.rareteDe(tier) : "commune" }), 620);
+    saison.ouvrir(k);
+    if (!mouvementReduit) setNeuve(k);
+  };
 
   return (
     <main className={`view ssn-page${mouvementReduit ? " calme" : ""}`} id="contenu">

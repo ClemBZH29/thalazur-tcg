@@ -225,3 +225,23 @@ gagné dans la partie, que tient le navigateur : aucun serveur ne peut le
 vérifier, `ornementValide` l'admet donc tel quel (liste `['solstice-noir']`).
 Un joueur qui falsifierait sa partie pourrait le porter sans l'avoir gagné,
 comme il pourrait déjà se donner le dos.
+
+## Les portes du calendrier (19/11/2026)
+
+Chaque case est une petite porte de bois peint (`--ssn-bois`) : panneau
+mouluré, deux gonds de fer côté charnière, poignée de laiton. Au survol d'une
+porte ouvrable, le battant s'entrouvre et la lumière filtre par la fente.
+
+À l'ouverture, un grincement (`saison.porte.grincement`, src/son/banque.js),
+puis, quand le battant s'est écarté, le son de la récompense. Son éclat suit
+sa valeur (`forceDe`, src/routes/PageSaison.jsx) :
+
+| Force | Récompense | Animation | Son |
+|---|---|---|---|
+| 1 | PO | lueur | `saison.porte.po` |
+| 2 | boosters | lueur, 6 éclats | `saison.porte.sachets` |
+| 3 | carte promo | rayons, 10 éclats, la carte jaillit | `saison.porte.carte` (sa rareté s'entend) |
+| 4 | ensemble | rayons irisés, 18 éclats, éclair, la case tremble | `saison.porte.ensemble` |
+
+Les sons sont des recettes de synthèse, comme ceux du Donjon : à valider à
+l'oreille. Le mouvement réduit (profil) coupe rayons, éclats et secousse.
