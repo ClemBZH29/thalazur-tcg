@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as Son from "../son/index.js";
 import { useJeu } from "../jeu/Jeu.jsx";
 import { Lien } from "../lib/routeur.jsx";
 import Icone from "../components/Icone.jsx";
-import FaceCarte from "../components/FaceCarte.jsx";
+import Carte from "../components/Carte.jsx";
 import { formatDuree } from "../lib/economie.js";
 import { DOS_PAR_ID } from "../config/dos.js";
 import { COSMETIQUES } from "../config/saisons.js";
@@ -53,6 +53,37 @@ function Image({ src, className }) {
   return ko ? null : <img src={src} alt="" className={className} draggable="false" onError={() => setKo(true)} />;
 }
 
+/**
+ * Une carte de la bibliothèque, telle quelle, réduite à la taille de la
+ * niche : elle se compose à sa taille de bibliothèque (textes, cadre,
+ * illustration à leur place) puis se réduit d'un bloc, comme une image.
+ * Composée directement à quelques dizaines de pixels, ses textes se
+ * chevauchaient.
+ */
+function Reduite({ children }) {
+  const boite = useRef(null);
+  const carte = useRef(null);
+  const [k, setK] = useState(0);
+  useEffect(() => {
+    const b = boite.current;
+    const c = carte.current;
+    if (!b || !c) return undefined;
+    const mesurer = () => { if (c.offsetHeight) setK(b.clientHeight / c.offsetHeight); };
+    mesurer();
+    const o = new ResizeObserver(mesurer);
+    o.observe(b);
+    o.observe(c);
+    return () => o.disconnect();
+  }, []);
+  return (
+    <span ref={boite} className="ssn-reduite">
+      <span ref={carte} className="ssn-reduite-carte" style={{ transform: `scale(${k})`, opacity: k ? 1 : 0 }}>
+        {children}
+      </span>
+    </span>
+  );
+}
+
 /** Ce qu'il y a derrière la porte : la récompense, en image plutôt qu'en phrase. */
 function Niche({ r, cartes, promo }) {
   const { cfgImage, fichiers } = useJeu();
@@ -69,7 +100,7 @@ function Niche({ r, cartes, promo }) {
       ) : r.carte != null ? (
         <span className="ssn-objet carte">
           {cartes[r.carte]
-            ? <span className="ssn-face"><FaceCarte c={cartes[r.carte]} cfgImage={cfg} fichiers={fichiers} vignette /></span>
+            ? <Reduite><Carte c={cartes[r.carte]} taille="petit" vivant={false} cfgImage={cfg} fichiers={fichiers} /></Reduite>
             : <img src={urlDos()} alt="" draggable="false" />}
         </span>
       ) : r.sachets ? (

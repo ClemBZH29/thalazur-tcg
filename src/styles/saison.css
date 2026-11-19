@@ -53,12 +53,12 @@
 .ssn-objet { display: flex; justify-content: center; color: var(--lamp); filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .6)); }
 .ssn-objet svg { width: clamp(18px, 32cqmin, 64px); height: clamp(18px, 32cqmin, 64px); }
 .ssn-objet.sachets svg + svg { margin-left: -12cqmin; }
-.ssn-objet.carte img {
+.ssn-objet.carte > img {
   height: 58cqh; aspect-ratio: 5 / 7; object-fit: cover; border-radius: 4px;
   transform: rotate(-5deg); box-shadow: 0 6px 18px rgba(0, 0, 0, .7), 0 0 24px -6px var(--lamp);
 }
 .ssn-quoi-niche { font-size: clamp(11px, 11cqmin, 17px); line-height: 1.2; color: var(--ink); font-weight: 600; }
-@container (max-height: 80px) { .ssn-objet.carte img { height: 48cqh; } }
+@container (max-height: 80px) { .ssn-objet.carte > img { height: 48cqh; } }
 
 /* Le battant : la face de la porte, son numéro, sa poignée. */
 .ssn-battant {
@@ -177,9 +177,16 @@
 .ssn-essai b { color: var(--ink); }
 .ssn-essai-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
-/* La carte promo dans sa niche : la face, comme elle entrera dans la
-   bibliothèque (le dos ne disait pas laquelle). */
-.ssn-face { display: block; height: 64cqh; aspect-ratio: 2 / 3; transform: rotate(-3deg); }
+/* La carte promo dans sa niche : la carte de la bibliothèque, composée à sa
+   taille (186 px de large) puis réduite d'un bloc à la hauteur de la niche
+   (`Reduite`). */
+.ssn-reduite { position: relative; display: block; height: 64cqh; aspect-ratio: 186 / 301;
+  transform: rotate(-3deg); filter: drop-shadow(0 6px 14px color-mix(in srgb, black 70%, transparent)); }
+.ssn-reduite-carte { position: absolute; top: 0; left: 0; transform-origin: 0 0; --carte-petit: 186px; }
+.ssn-reduite-carte .cardbox { pointer-events: none; }
+@container (max-height: 80px) { .ssn-reduite { height: 48cqh; } }
+/* Le dos gagné, dans une boîte à la proportion d'une carte. */
+.ssn-face { display: block; height: 64cqh; aspect-ratio: 2 / 3; }
 .ssn-face > * { width: 100%; height: 100%; }
 /* Le dos gagné, dans la même boîte que la face d'une carte. Pas de classe
    `dos` : celle du retournement des cartes (cards.css) le cachait. */

@@ -7,6 +7,10 @@ import Volets from "./VoletsCarte.jsx";
 import VoletCombat, { VoletSource } from "./VoletCombat.jsx";
 
 export default function Loupe({ c, cfgImage, fichiers, onFermer }) {
+  // L'illustration se cherche dans l'extension de la carte, pas dans
+  // l'extension courante : une carte promo (Saison) montrait sinon le
+  // portrait de la carte de même numéro de la Troupe.
+  const cfg = c.ext ? { ...cfgImage, extension: c.ext } : cfgImage;
   const boite = useRef(null);
   const bouton = useRef(null);
 
@@ -45,7 +49,7 @@ export default function Loupe({ c, cfgImage, fichiers, onFermer }) {
       aria-label={`Carte de ${c.nom}, ${TIER_INFO[c.tier]?.nom}${c.rainbow ? ", version Rainbow" : ""}`}
     >
       <div className="loupe-boite" onClick={(e) => e.stopPropagation()}>
-        <Carte c={c} taille="zoom" cfgImage={cfgImage} fichiers={fichiers} />
+        <Carte c={c} taille="zoom" cfgImage={cfg} fichiers={fichiers} />
         {/* Hors du flux sur grand écran : la carte garde sa place au centre.
             La fiche de combat vaut pour la carte entière, rainbow comprise. */}
         {c.volets && <VoletCombat c={c} onFermer={onFermer} />}
