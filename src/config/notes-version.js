@@ -28,6 +28,7 @@ export const NOTES = [
       {
         titre: "Équilibrage",
         lignes: [
+          ["Les reliques s'additionnent.", "Deux reliques au même pouvoir comptent toutes les deux, doublons compris, jusqu'au plafond de ce pouvoir. L'esquive monte désormais jusqu'à 60 %."],
           ["L'artificier, retravaillé.", "Passif « Ouvrage solide » : ses remparts tiennent trois tours au lieu de deux. Deux remparts rien qu'à lui : la Boule fumigène (l'esquive de toute l'équipe passe à 50 %, sans s'ajouter à une autre esquive) et le Mur d'épines (armure +2, et qui frappe se prend les dégâts qu'il fait)."],
         ],
       },

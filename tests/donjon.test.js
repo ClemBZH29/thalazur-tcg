@@ -156,6 +156,15 @@ describe("rôles et états", () => {
     resoudre(p, C, u, "rempart", null, tirage(2));
     expect(p.equipe.every((a) => a.rempart === 2)).toBe(true);
   });
+  test("les reliques s'additionnent, doublons compris, sous le plafond", () => {
+    const p = partieDe();
+    const pochon = POOLS.artefacts.find((x) => x.id.includes("pochon-de-kramach"));
+    p.reliques.push({ ...pochon }, { ...pochon });
+    expect(modsEquipe(p).esquive).toBeCloseTo(0.16);
+    for (let i = 0; i < 6; i++) p.reliques.push({ ...pochon });
+    p.source = { c: { id: "121-foret-de-nakova" }, effets: [{ mec: "esquive", val: 0.3 }] };
+    expect(modsEquipe(p).esquive).toBeCloseTo(0.6);
+  });
   test("la boule fumigène fixe l'esquive, elle ne s'ajoute pas au Mirage", () => {
     const p = partieDe();
     const C = demarrerCombat(p, "combat", tirage(1), POOLS);

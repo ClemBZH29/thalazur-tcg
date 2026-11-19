@@ -53,7 +53,9 @@ export const MECANIQUES = {
   rempartDebut: { nom: "Retranchement", base: 1.4, entier: true, plafond: 8, texte: (v) => `armure +${v} au premier tour de chaque combat` },
   brume: { nom: "Brume familière", base: 3, entier: true, pour: "a", plafond: 6, texte: (v) => `la brume se referme ${v} tour${v > 1 ? "s" : ""} plus tard` },
   saignement: { nom: "Lames ébréchées", base: 0.2, plafond: 0.6, texte: (v) => `${pct(v)} de chances de faire saigner (2 tours)` },
-  esquive: { nom: "Mirage", base: 0.08, plafond: 0.3, texte: (v) => `${pct(v)} de chances d'esquiver un coup` },
+  // 60 % au plus, comme la boule fumigène étoilée : Forêt de Nakova étoilée
+  // et quatre pochons de Kramach (0,1 % des descentes) l'atteignent.
+  esquive: { nom: "Mirage", base: 0.08, plafond: 0.6, texte: (v) => `${pct(v)} de chances d'esquiver un coup` },
   recharge: { nom: "Second souffle", base: 0.5, plafond: 0.75, texte: (v) => `les recharges baissent ${pct(v)} plus vite` },
   marque: { nom: "Repérage", base: 0.6, plafond: 1, texte: (v) => `le premier coup de chaque combat marque sa cible (+${pct(v)} de dégâts, 2 tours)` },
   vengeance: { nom: "Vengeance", base: 1, entier: true, plafond: 4, texte: (v) => `+${v} ATQ aux autres chaque fois qu'un des leurs tombe` },

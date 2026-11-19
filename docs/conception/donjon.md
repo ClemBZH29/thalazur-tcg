@@ -594,8 +594,14 @@ journal. Les trésors et l'écho en donnent encore, sans combat.
 
 **Ce qui borne l'empilement.**
 
-- Entre reliques, **une même mécanique ne compte qu'une fois**, la plus forte
-  (la source, elle, s'y ajoute) ;
+- ~~Entre reliques, une même mécanique ne compte qu'une fois~~ : depuis le
+  19/11/2026, les reliques **s'additionnent**, doublons compris (décision de
+  Clément : les doublons étaient gâchés). Mesure à 120 descentes infinies :
+  un gardien de plus en médiane chez les profils avancé et fort, 5 à 12 %
+  de PO en plus, Donjon du jour inchangé. Le plafond de l'esquive passe de
+  30 à 60 %, celui de la boule fumigène étoilée : Forêt de Nakova étoilée
+  niveau 100 (30 %) et quatre pochons de Kramach l'atteignent, soit 0,1 %
+  des descentes à huit reliques (un pochon a 6,4 % de chances par relique) ;
 - **huit reliques au plus** (`RELIQUES_MAX`) : au-delà, elles partent au sac,
   en pièces ;
 - les plafonds des mécaniques.

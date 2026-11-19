@@ -376,20 +376,16 @@ export function bonusEquipe(partie) {
 
 /** Les effets d'un camp : l'équipe a sa source et ses reliques ; l'adversaire, la relique qu'il porte. */
 export function effetsCamp(partie, C, camp) {
-  if (camp === "a") return [...(partie.source?.effets || []), ...meilleursEffets([partie.artefact, ...partie.reliques].filter(Boolean).flatMap(effetsArtefact))];
+  if (camp === "a") return [...(partie.source?.effets || []), ...[partie.artefact, ...partie.reliques].filter(Boolean).flatMap(effetsArtefact)];
   return C?.relique ? effetsArtefact(C.relique) : [];
 }
-/**
- * Les reliques ne s'additionnent pas entre elles sur une même mécanique :
- * seule la plus forte compte (leurs PV et leur ATQ, eux, s'additionnent comme
- * avant). Additionnées, deux douzaines de reliques au donjon infini mettaient
- * tous les effets au plafond vers l'étage 20, et l'équipe ne tombait plus.
+/*
+ * Les reliques s'additionnent entre elles, doublons compris, sous les
+ * plafonds des mécaniques (19/11/2026, Clément : « seule la plus forte »
+ * gâchait les doublons). Ce qui borne : huit reliques au plus (RELIQUES_MAX)
+ * et les plafonds (src/donjon/pouvoirs.js). Mesure à 120 descentes infinies :
+ * un gardien de plus en médiane chez les meilleurs, 5 à 12 % de PO.
  */
-function meilleursEffets(effets) {
-  const m = {};
-  for (const e of effets) if (!m[e.mec] || e.val > m[e.mec].val) m[e.mec] = e;
-  return Object.values(m);
-}
 // L'équipe change de pouvoirs quand elle trouve une relique, pas plus souvent :
 // on garde la somme tant que la liste des reliques n'a pas bougé.
 const memoEquipe = new WeakMap();
@@ -576,9 +572,8 @@ export function prendreRelique(partie, a) {
   if (partie.reliques.length >= RELIQUES_MAX) {
     return { ...a, vendue: gagner(partie, (PRIX_RELIQUE[a.tier] || 6) * echelle(partie)) };
   }
-  // L'INI ajoutée est l'écart des pouvoirs de l'équipe avant et après : entre
-  // reliques, seule la plus forte compte, sous le plafond (meilleursEffets).
-  // Additionnées, quatre Sceaux de Valéran donnaient +8 au lieu de +2.
+  // L'INI ajoutée est l'écart des pouvoirs de l'équipe avant et après : les
+  // reliques s'additionnent, mais sous le plafond de l'initiative (+6).
   const iniAvant = modsEquipe(partie).ini || 0;
   partie.reliques.push(a);
   const b = BONUS_ARTEFACT[a.tier] || BONUS_ARTEFACT.commun;

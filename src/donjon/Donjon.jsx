@@ -359,7 +359,7 @@ function ReliqueTrouvee({ a, partie, cfgImage, fichiers }) {
           <>
             <span className="dj-trouvaille-effet">{bonusTexte(a.tier).replace(" à l'équipe", "")}</span>
             <span className="dj-trouvaille-pouvoir">{texteEffets(effetsArtefact(a))}</span>
-            <span className="muted petit" title="Une même mécanique ne compte qu'une fois, la plus forte.">Équipe : {totalTexte(partie)}</span>
+            <span className="muted petit" title="Les pouvoirs des reliques s'additionnent, jusqu'au plafond de chaque mécanique.">Équipe : {totalTexte(partie)}</span>
           </>
         )}
       </div>
@@ -1769,7 +1769,7 @@ function Lexique({ focus, onFermer }) {
           {entree("brume", "Brume", `Passé le tour ${BRUME_TOUR}, la brume se referme : chaque tour ajoute 20 % aux dégâts des deux camps. Aucun combat ne dure toujours.`)}
           {entree("recharge", "Recharge", "Tours avant que la capacité serve à nouveau.")}
           {entree("repos", "Au repos", "Convalescence après une défaite (un jour par étage atteint) ou une fuite (un jour) : la carte ne peut pas redescendre avant.")}
-          {entree("artefact", "Relique", `Un artéfact trouvé en route : dans un trésor, une rencontre, ou sur les adversaires d'une élite ou d'un gardien, qui s'en servent contre vous tant qu'ils sont debout. Son bonus vaut pour toute l'équipe jusqu'à la sortie : commun +2 PV, peu commun +1 ATQ, rare +1 ATQ et +3 PV, légendaire +2 ATQ et +5 PV, et un pouvoir propre. Sur une même mécanique, seule la relique la plus forte compte. ${RELIQUES_MAX} au plus : au-delà, elles partent au sac.`)}
+          {entree("artefact", "Relique", `Un artéfact trouvé en route : dans un trésor, une rencontre, ou sur les adversaires d'une élite ou d'un gardien, qui s'en servent contre vous tant qu'ils sont debout. Son bonus vaut pour toute l'équipe jusqu'à la sortie : commun +2 PV, peu commun +1 ATQ, rare +1 ATQ et +3 PV, légendaire +2 ATQ et +5 PV, et un pouvoir propre. Les pouvoirs de même nature s'additionnent, jusqu'à leur plafond. ${RELIQUES_MAX} au plus : au-delà, elles partent au sac.`)}
           {entree("source", "Source de pouvoir", "Un de vos lieux, choisi au départ. Son pouvoir vaut pour toute l'équipe toute la descente ; il grandit avec la rareté du lieu, son niveau (jusqu'au double au niveau 100) et son étoile (une rainbow en trop du lieu, ×1,5). Le lieu gagne de l'expérience avec l'équipe.")}
         </dl>
       </section>
