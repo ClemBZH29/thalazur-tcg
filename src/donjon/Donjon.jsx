@@ -1201,8 +1201,9 @@ export default function Donjon({ jeu }) {
     const indispo = (c) => !choix.includes(c.id) && (!!enExpedition?.(c) || (!!convalescence(c) && !illimite));
     const enFin = (l) => [...l.filter((c) => !indispo(c)), ...l.filter(indispo)];
     // Au donjon du jour, seules les rangées des rôles imposés.
+    // Avec les Grandes Ruines, seules les communes se montrent.
     const parRole = Object.keys(ROLES).filter((r) => !quota || quota[r])
-      .map((r) => [r, enFin(collection.allies.filter((c) => roleCarte(c) === r))]).filter(([, l]) => l.length);
+      .map((r) => [r, enFin(collection.allies.filter((c) => roleCarte(c) === r && permise(c)))]).filter(([, l]) => l.length);
     const lieuxRangee = [...collection.lieux.filter((l) => !enExpedition?.(l)), ...collection.lieux.filter((l) => enExpedition?.(l))];
     const MJ = DONJON.modes.jour, MI = DONJON.modes.infini;
     const unite = (c) => allie({ uid: 0 }, c, niveauCarte(c), ficheDe(etat, c));
@@ -1603,6 +1604,13 @@ export default function Donjon({ jeu }) {
           ))}
           <div className={`dj-rang ennemis${C.ennemis.some((x) => !x.ko && x.rempart > 0) ? " etat-rempart" : ""}${C.ennemis.some((x) => !x.ko && x.fumee > 0) ? " etat-fumee" : ""}${C.relique && !C.annulee ? " porte-relique" : ""}`}><span className="dj-rempart" aria-hidden="true" /><span className="dj-brouillard" aria-hidden="true" />{C.ennemis.map(unite)}</div>
           <div className="dj-milieu">
+            {/* Grand Marais : la relique engloutie flotte au centre, entre les deux camps. */}
+            {C.annulee && C.relique && (
+              <div className={`dj-relique-pretee${mouvementReduit ? " calme" : ""}`} title={`${C.relique.nom} : ${texteEffets(effetsArtefact(C.relique))}`}>
+                <div className="dj-relique-pretee-carte"><CarteDJ c={C.relique} cfgImage={cfgImage} fichiers={fichiers} /></div>
+                <span>Prêtée par le marais</span>
+              </div>
+            )}
             <div className="dj-consigne" aria-live="polite">{consigne}
               <div className="dj-journal">{journal.slice(0, 2).map((t, i) => <div key={i}>{t}</div>)}</div>
             </div>
@@ -1624,13 +1632,6 @@ export default function Donjon({ jeu }) {
             </div>
           </div>
           <Socle partie={partie} calme={mouvementReduit} />
-          {/* Grand Marais : la relique engloutie flotte de notre côté le temps du combat. */}
-          {C.annulee && C.relique && (
-            <div className={`dj-relique-pretee${mouvementReduit ? " calme" : ""}`} title={`${C.relique.nom} : ${texteEffets(effetsArtefact(C.relique))}`}>
-              <div className="dj-relique-pretee-carte"><CarteDJ c={C.relique} cfgImage={cfgImage} fichiers={fichiers} /></div>
-              <span>Prêtée par le marais</span>
-            </div>
-          )}
           <div className={`dj-rang equipe${partie.equipe.some((x) => !x.ko && x.rempart > 0) ? " etat-rempart" : ""}${partie.equipe.some((x) => !x.ko && x.fumee > 0) ? " etat-fumee" : ""}`}><span className="dj-rempart" aria-hidden="true" /><span className="dj-brouillard" aria-hidden="true" />{partie.equipe.map(unite)}</div>
           </div>
           {/* Le pilotage sur une ligne : auto et sa stratégie, vitesse, lexique, fuite. */}

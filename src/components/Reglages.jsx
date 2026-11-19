@@ -4,7 +4,7 @@ import { COL, compterGrades, deduireGrades, urlDansLigne, slug } from "../lib/ro
 import { effacer } from "../lib/storage.js";
 import { useCompte } from "../jeu/Compte.jsx";
 import { useJeu } from "../jeu/Jeu.jsx";
-import { doterTout } from "../lib/sauvegarde/apercu.js";
+import { doterTout, starResetTout } from "../lib/sauvegarde/apercu.js";
 import { Lien } from "../lib/routeur.jsx";
 
 export default function Reglages({
@@ -349,22 +349,37 @@ export default function Reglages({
 function CartesDev() {
   const compte = useCompte();
   const { setEtat } = useJeu();
-  const [fait, setFait] = useState(false);
+  const [fait, setFait] = useState(null);
+  const [confirmer, setConfirmer] = useState(false);
   const connecte = compte.statut === "connecte";
   return (
     <div className="bloc">
       <h3>Cartes</h3>
       <p className="muted">
-        Toutes les cartes de toutes les extensions (promo comprises), trois normales et une rainbow
-        chacune, pour essayer le Donjon et ses lieux.
+        Toutes les cartes de toutes les extensions (promo comprises), trois normales et deux rainbow
+        chacune : de quoi les étoiler. Le STAR RESET global les remet toutes à zéro (cartes, expérience,
+        étoiles) ; recevez-les ensuite de nouveau pour repartir.
         {connecte && " Déconnectez-vous d'abord : la partie partirait sur votre compte, et ces cartes avec."}
       </p>
       <div className="actions gauche">
         <button type="button" className="btn sm" disabled={connecte}
-          onClick={() => { setEtat((e) => doterTout(e)); setFait(true); }}>
+          onClick={() => { setEtat((e) => doterTout(e)); setFait("Cartes reçues."); }}>
           Recevoir toutes les cartes
         </button>
-        {fait && <span className="muted petit">C'est fait.</span>}
+        {confirmer ? (
+          <>
+            <button type="button" className="btn sm danger" disabled={connecte}
+              onClick={() => { setEtat((e) => starResetTout(e)); setConfirmer(false); setFait("STAR RESET fait sur toutes les cartes."); }}>
+              Oui, tout remettre à zéro
+            </button>
+            <button type="button" className="btn quiet sm" onClick={() => setConfirmer(false)}>Annuler</button>
+          </>
+        ) : (
+          <button type="button" className="btn quiet sm" disabled={connecte} onClick={() => setConfirmer(true)}>
+            STAR RESET global
+          </button>
+        )}
+        {fait && <span className="muted petit">{fait}</span>}
       </div>
     </div>
   );

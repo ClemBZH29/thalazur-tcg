@@ -20,3 +20,17 @@ describe("l'aperçu des testeurs", () => {
     expect(doterApercu(joue)).toBe(joue);
   });
 });
+
+describe("outils de développement", async () => {
+  const { doterTout, starResetTout } = await import("../src/lib/sauvegarde/apercu.js");
+  const { etatVide } = await import("../src/lib/storage.js");
+  test("toutes les cartes, promo comprises, deux rainbow ; puis le STAR RESET global les retire", () => {
+    const e = doterTout(etatVide());
+    const tout = Object.values(e.collections).flatMap((c) => Object.values(c));
+    expect(tout.length).toBeGreaterThan(200);
+    expect(e.collections.saison).toBeTruthy();
+    expect(tout.every((x) => x.normale === 3 && x.rainbow === 2)).toBe(true);
+    const r = starResetTout(e);
+    expect(Object.values(r.collections).flatMap((c) => Object.values(c)).every((x) => !x.normale && !x.rainbow)).toBe(true);
+  });
+});
