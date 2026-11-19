@@ -788,19 +788,19 @@
 .dj-relique-pretee {
   position: absolute; left: 26%; top: 54%; z-index: 9; width: 78px; translate: -50% -50%; pointer-events: auto;
   filter: drop-shadow(0 10px 18px color-mix(in srgb, black 65%, transparent)) drop-shadow(0 0 14px color-mix(in srgb, var(--sol-sapin) 70%, transparent));
-  animation: dj-huit 6s linear infinite;
+  animation: dj-huit 10s linear infinite;
 }
 .telephone .dj-relique-pretee { width: 52px; left: 12%; }
 .dj-relique-pretee.calme { animation: none; transform: rotate(-6deg); }
 @keyframes dj-huit {
   0% { transform: translate(0, 0) rotate(-6deg); }
-  12.5% { transform: translate(16px, -10px) rotate(2deg); }
-  25% { transform: translate(24px, 0) rotate(8deg); }
-  37.5% { transform: translate(16px, 10px) rotate(2deg); }
+  12.5% { transform: translate(6px, -4px) rotate(-3deg); }
+  25% { transform: translate(9px, 0) rotate(-1deg); }
+  37.5% { transform: translate(6px, 4px) rotate(-3deg); }
   50% { transform: translate(0, 0) rotate(-6deg); }
-  62.5% { transform: translate(-16px, -10px) rotate(-12deg); }
-  75% { transform: translate(-24px, 0) rotate(-18deg); }
-  87.5% { transform: translate(-16px, 10px) rotate(-12deg); }
+  62.5% { transform: translate(-6px, -4px) rotate(-9deg); }
+  75% { transform: translate(-9px, 0) rotate(-11deg); }
+  87.5% { transform: translate(-6px, 4px) rotate(-9deg); }
   100% { transform: translate(0, 0) rotate(-6deg); }
 }
 .dj-arret-test { margin-left: auto; }
