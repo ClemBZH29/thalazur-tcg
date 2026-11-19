@@ -67,7 +67,7 @@ export const MECANIQUES = {
   vue: { nom: "Longue-vue", pour: "a", special: true,
     texte: (v, et) => `${v >= VUE_TOUT ? "toutes les salles de l'étage" : `les salles jusqu'à ${v} pas devant vous`} montrent ${et ? "la relique qu'elles cachent" : "si elles cachent une relique"}` },
   marais: { nom: "Enfants du marais", pour: "a", special: true,
-    texte: (v) => `les reliques ${v >= 3 ? "de tous les adversaires" : v >= 2 ? "des gardiens et des mimiques" : "des gardiens"} ne leur servent à rien` },
+    texte: (v) => `les reliques ${v >= 3 ? "de tous les adversaires" : v >= 2 ? "des gardiens et des mimiques" : "des gardiens"} changent de camp le temps du combat` },
   ruines: { nom: "Mémoire des ruines", pour: "a", special: true,
     texte: (v, et) => `équipe de communes seulement : ${et ? "deux places" : "une place"} de plus, ATQ et PV +${pct(v)}` },
   dernierRempart: { nom: "Dernier carré", base: 1.2, plafond: 3, texte: (v) => `le dernier debout frappe +${pct(v)} plus fort` },

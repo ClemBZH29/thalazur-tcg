@@ -703,7 +703,7 @@ export default function Donjon({ jeu }) {
     if (CC.ennemis.some((x) => x.c?.type === "pnj")) differer(() => Son.jouer("donjon.rencontre.rival"), 700);
     setJournal([
       ...CC.ouverture.map((o) => o.note).reverse(),
-      ...(CC.relique ? [CC.annulee ? `Le marais engloutit ${CC.relique.nom} : elle ne leur sert à rien.` : `Ils portent ${CC.relique.nom} : battez-les pour la prendre.`] : []),
+      ...(CC.relique ? [CC.annulee ? `Le marais engloutit ${CC.relique.nom} : elle combat pour vous le temps du combat.` : `Ils portent ${CC.relique.nom} : battez-les pour la prendre.`] : []),
       reprise ? "Le combat reprend à son premier tour." : p.combat.genre === "boss" ? "Le gardien de l'étage se dresse."
         : p.combat.genre === "mimique" ? `Le coffre ouvre un œil : ${CC.ennemis[0].c.nom} !`
           : `${CC.ennemis.length} adversaires.${CC.ennemis.some((m) => m.kobold) ? " Un Kobold du Solstice s'est glissé parmi eux !" : ""}`,
@@ -1587,7 +1587,7 @@ export default function Donjon({ jeu }) {
           {C.relique && (C.annulee ? (
             <p className="dj-relique-ennemie annulee">
               Le marais engloutit <b data-palier={C.relique.tier}>{C.relique.nom}</b>
-              <span> : elle ne leur sert à rien. Battez-les pour la prendre.</span>
+              <span> : elle combat pour vous le temps du combat. Battez-les pour la garder.</span>
             </p>
           ) : (
             <p className="dj-relique-ennemie" title={`${bonusTexte(C.relique.tier).replace(" à l'équipe", "")} ; ${texteEffets(effetsArtefact(C.relique))}`}>
@@ -1618,6 +1618,13 @@ export default function Donjon({ jeu }) {
             </div>
           </div>
           <Socle partie={partie} calme={mouvementReduit} />
+          {/* Grand Marais : la relique engloutie flotte de notre côté le temps du combat. */}
+          {C.annulee && C.relique && (
+            <div className={`dj-relique-pretee${mouvementReduit ? " calme" : ""}`} title={`${C.relique.nom} : ${texteEffets(effetsArtefact(C.relique))}`}>
+              <div className="dj-relique-pretee-carte"><CarteDJ c={C.relique} cfgImage={cfgImage} fichiers={fichiers} /></div>
+              <span>Prêtée par le marais</span>
+            </div>
+          )}
           <div className={`dj-rang equipe${partie.equipe.some((x) => !x.ko && x.rempart > 0) ? " etat-rempart" : ""}${partie.equipe.some((x) => !x.ko && x.fumee > 0) ? " etat-fumee" : ""}`}><span className="dj-rempart" aria-hidden="true" /><span className="dj-brouillard" aria-hidden="true" />{partie.equipe.map(unite)}</div>
           </div>
           {/* Le pilotage sur une ligne : auto et sa stratégie, vitesse, lexique, fuite. */}

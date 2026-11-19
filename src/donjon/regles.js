@@ -614,6 +614,27 @@ export function prendreRelique(partie, a) {
   for (const u of partie.equipe) { u.pvMax += b.pv; if (!u.ko) u.pv += b.pv; u.ini += ini; }
   return a;
 }
+/**
+ * Grand Marais : la relique engloutie combat pour l'équipe le temps du
+ * combat, en plus des huit (une neuvième, prêtée). Marquée `pretee`, elle est
+ * rendue à la fin du combat (`rendrePret`), avant que la victoire ne la
+ * donne pour de bon, ou ne la vende si l'équipe en a déjà huit.
+ */
+function preter(partie, a) {
+  const iniAvant = modsEquipe(partie).ini || 0;
+  const pret = { ...a, pretee: true };
+  partie.reliques.push(pret);
+  const b = BONUS_ARTEFACT[a.tier] || BONUS_ARTEFACT.commun;
+  const ini = (modsEquipe(partie).ini || 0) - iniAvant;
+  for (const u of partie.equipe) { u.pvMax += b.pv; if (!u.ko) u.pv += b.pv; u.ini += ini; }
+  return pret;
+}
+/** Rend la relique prêtée par le marais, s'il y en a une. */
+export function rendrePret(partie) {
+  const pret = partie.reliques.find((x) => x.pretee);
+  if (pret) retirerRelique(partie, pret);
+}
+
 export function trouverRelique(partie, r, artefacts) {
   return prendreRelique(partie, tirerRelique(r, artefacts));
 }
@@ -867,6 +888,7 @@ function composerSans(partie, genre, r, pools) {
  * l'équipe. On voit ce qu'on va gagner, et ce qu'il en coûte.
  */
 export function demarrerCombat(partie, genre, r, pools) {
+  rendrePret(partie); // un prêt resté d'un combat interrompu
   for (const u of partie.equipe) Object.assign(u, { cd: 0 }, ETATS);
   partie.stats.combats++;
   const ennemis = composer(partie, genre, r, pools);
@@ -883,10 +905,13 @@ export function demarrerCombat(partie, genre, r, pools) {
     relique = chance && r() < chance ? tirerRelique(r, pools.artefacts || []) : null;
   }
   // Grand Marais : la relique des gardiens (et, plus fort, des mimiques, puis
-  // de tous) ne sert pas aux adversaires. Elle reste à gagner.
+  // de tous) ne sert pas aux adversaires : elle combat pour l'équipe le temps
+  // du combat. Elle reste à gagner.
   const marais = modsEquipe(partie).marais || 0;
   const annulee = !!relique && (genre === "boss" ? marais >= 1 : genre === "mimique" ? marais >= 2 : marais >= 3);
   const C = { genre, ennemis, relique, annulee, round: 0, ordre: [], idx: -1, actif: null, compteBoss: 0, fini: null, notes: [], ouverture: [], marquePose: {} };
+  // Engloutie, elle passe de notre côté le temps du combat.
+  if (annulee) preter(partie, relique);
   if (relique && !annulee) {
     const b = BONUS_ARTEFACT[relique.tier] || BONUS_ARTEFACT.commun;
     const ini = effetsArtefact(relique).filter((e) => e.mec === "ini").reduce((x, e) => x + e.val, 0);
@@ -1331,7 +1356,9 @@ export function victoire(partie, C, r, _artefacts) {
   // ils étaient de l'expédition.
   const xp = C.ennemis.reduce((s, m) => s + (m.mimique ? MIMIQUES[m.mimique].xp : m.boss ? 5 : m.elite ? 3 : 1) * partie.etage, 0);
   for (const u of partie.equipe) { Object.assign(u, { cd: 0 }, ETATS); u.xp = (u.xp || 0) + xp; }
-  // La relique que gardaient les adversaires change de camp.
+  // La relique que gardaient les adversaires change de camp (prêtée par le
+  // marais, elle est d'abord rendue : gardée s'il y a de la place, vendue sinon).
+  rendrePret(partie);
   const relique = prendreRelique(partie, C.relique || null);
   // Bivouac et relève (pouvoirs) : l'équipe souffle après la victoire.
   const m = modsEquipe(partie);
@@ -1361,6 +1388,7 @@ export const peutFuir = (partie, C) => partie.mode !== "infini" && C.genre !== "
  * carte part en convalescence un jour (voir `convalescences`).
  */
 export function fuir(partie) {
+  rendrePret(partie);
   const perte = Math.round(partie.sac * 0.4);
   partie.sac -= perte;
   for (const u of vivants(partie.equipe)) u.pv = Math.max(1, u.pv - Math.ceil(u.pvMax / 6));

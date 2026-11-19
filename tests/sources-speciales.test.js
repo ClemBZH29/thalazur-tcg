@@ -2,7 +2,7 @@
 import { describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";
 import extension from "../src/extensions/troupe-valeran/extension.js";
-import { cartesDonjon, compositionDuJour, creerPartie, demarrerCombat, resoudre, tirage, tresor } from "../src/donjon/regles.js";
+import { cartesDonjon, compositionDuJour, creerPartie, demarrerCombat, resoudre, tirage, tresor, victoire } from "../src/donjon/regles.js";
 import { SPECIALES, VUE_TOUT, effetsSource } from "../src/donjon/pouvoirs.js";
 
 const roster = JSON.parse(readFileSync(new URL("../src/extensions/troupe-valeran/roster.json", import.meta.url), "utf8"));
@@ -93,13 +93,26 @@ describe("Grand Marais", () => {
     expect(combat(n100, "mimique").relique ? combat(avec(100, false), "mimique").annulee : true).toBe(true);
     expect(combat(et, "elite").relique ? combat(avec(1, true), "elite").annulee : true).toBe(true);
   });
-  test("annulée, la relique ne donne rien aux adversaires mais reste à gagner", () => {
+  test("engloutie, la relique combat pour l'équipe, puis se garde ou se vend", () => {
     const p = avec(1, false);
     const C = combat(p, "boss");
     expect(C.relique).toBeTruthy();
     expect(C.mods.e.epines || 0).toBe(0);
-    const sans = creerPartie({ equipe, graine: 7, jour: "x", pools: POOLS, mode: "infini" });
-    const C2 = combat(sans, "boss");
-    expect(C2.mods.e.epines).toBeGreaterThan(0);
+    expect(C.mods.a.epines).toBeGreaterThan(0);
+    expect(p.reliques.filter((x) => x.pretee)).toHaveLength(1);
+    for (const m of C.ennemis) { m.pv = 0; m.ko = true; }
+    victoire(p, C, tirage(1), POOLS.artefacts);
+    expect(p.reliques.filter((x) => x.pretee)).toHaveLength(0);
+    expect(p.reliques).toHaveLength(1);
+  });
+  test("une neuvième relique le temps du combat, vendue ensuite si l'équipe en a huit", () => {
+    const p = avec(1, false);
+    for (let i = 0; i < 8; i++) p.reliques.push({ ...POOLS.artefacts[i] });
+    const C = combat(p, "boss");
+    expect(p.reliques).toHaveLength(9);
+    for (const m of C.ennemis) { m.pv = 0; m.ko = true; }
+    const r = victoire(p, C, tirage(1), POOLS.artefacts);
+    expect(p.reliques).toHaveLength(8);
+    expect(r.relique.vendue).toBeGreaterThan(0);
   });
 });

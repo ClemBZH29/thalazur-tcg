@@ -1040,13 +1040,24 @@ Mesure (300 descentes infinies par cas) :
 ### Grand Marais (19/11/2026)
 
 Remplace Brume familière (peu commune). Le marais engloutit les reliques
-adverses : elles ne donnent aux adversaires ni PV, ni ATQ, ni INI, ni
-pouvoir, mais restent à gagner. Niveaux 1 à 99 : celles des gardiens ;
-niveau 100 : aussi celles des mimiques ; étoilé : celles de tous les
-adversaires (`marais`, SPECIALES). En combat, « Le marais engloutit… »
-remplace « Ils portent… ».
+adverses et les fait **changer de camp le temps du combat** : les adversaires
+n'en tirent rien, l'équipe en tire tout (PV, ATQ, INI, pouvoir), même si elle
+en a déjà huit (une neuvième, prêtée : `preter`, `rendrePret`). À la
+victoire, la relique est rendue puis gagnée comme toute relique d'adversaire :
+gardée s'il y a de la place, vendue sinon. Niveaux 1 à 99 : celles des
+gardiens ; niveau 100 : aussi celles des mimiques ; étoilé : celles de tous
+les adversaires. En combat, la carte de la relique flotte de notre côté
+(« Prêtée par le marais »).
 
-Mesure (300 descentes infinies) : le gain est faible, +0,2 gardien en
-moyenne (+0,5 étoilé chez des rares niv. 60), là où Triple-Socle donne +1,3.
-Sa valeur est défensive : elle désamorce les gardiens qui portent l'Écaille
-ou Hakaihane, sans renforcer l'équipe.
+Mesure (300 descentes infinies, gardiens en moyenne) :
+
+| Source | 4 rares niv. 60 | 4 légendaires niv. 100 |
+|---|---:|---:|
+| Aucune | 4,5 | 6 |
+| Grand Marais niv. 1 | 4,8 | 6,5 |
+| Grand Marais niv. 100 | 4,9 | 6,6 |
+| Grand Marais étoilé | 5,3 | 6,7 |
+| Triple-Socle niv. 100 (repère) | 6 | 7,7 |
+
+Le seul « engloutissement » (version précédente, sans changement de camp)
+ne donnait que +0,2 gardien.
