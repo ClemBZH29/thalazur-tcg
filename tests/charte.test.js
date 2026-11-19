@@ -40,7 +40,7 @@ const PLAFONDS = {
   zIndex: 30,
   // `prefers-reduced-motion` dans les feuilles : le site anime par défaut,
   // c'est `[data-mouvement="reduit"]` (réglage du profil) qui coupe.
-  mouvementSysteme: 3,
+  mouvementSysteme: 2,
 };
 
 /** Les seuils d'écran de la charte (« Paliers d'écran »). */

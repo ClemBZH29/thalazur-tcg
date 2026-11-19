@@ -791,16 +791,16 @@
   animation: dj-huit 6s linear infinite;
 }
 .telephone .dj-relique-pretee { width: 52px; left: 12%; }
-.dj-relique-pretee.calme { animation: none; }
+.dj-relique-pretee.calme { animation: none; transform: rotate(-6deg); }
 @keyframes dj-huit {
-  0% { transform: translate(0, 0) rotate(0deg); }
-  12.5% { transform: translate(14px, -9px) rotate(3deg); }
-  25% { transform: translate(22px, 0) rotate(0deg); }
-  37.5% { transform: translate(14px, 9px) rotate(-3deg); }
-  50% { transform: translate(0, 0) rotate(0deg); }
-  62.5% { transform: translate(-14px, -9px) rotate(-3deg); }
-  75% { transform: translate(-22px, 0) rotate(0deg); }
-  87.5% { transform: translate(-14px, 9px) rotate(3deg); }
-  100% { transform: translate(0, 0) rotate(0deg); }
+  0% { transform: translate(0, 0) rotate(-6deg); }
+  12.5% { transform: translate(16px, -10px) rotate(2deg); }
+  25% { transform: translate(24px, 0) rotate(8deg); }
+  37.5% { transform: translate(16px, 10px) rotate(2deg); }
+  50% { transform: translate(0, 0) rotate(-6deg); }
+  62.5% { transform: translate(-16px, -10px) rotate(-12deg); }
+  75% { transform: translate(-24px, 0) rotate(-18deg); }
+  87.5% { transform: translate(-16px, 10px) rotate(-12deg); }
+  100% { transform: translate(0, 0) rotate(-6deg); }
 }
 .dj-arret-test { margin-left: auto; }

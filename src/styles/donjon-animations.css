@@ -328,7 +328,10 @@
 
 /* Mouvement réduit : les états restent, immobiles */
 [data-mouvement="reduit"] .dj-arene *,[data-mouvement="reduit"] .dj-arene *::before,[data-mouvement="reduit"] .dj-arene *::after{animation:none!important}
-@media (prefers-reduced-motion:reduce){.dj-arene *,.dj-arene *::before,.dj-arene *::after{animation:none!important}}
+/* Plus de lecture de la préférence du système ici (19/11/2026) : elle coupait
+   les animations du combat à qui avait réduit les animations de Windows, même
+   avec le réglage du profil sur « animé ». C'est le profil qui décide
+   (`data-mouvement`, qui suit la préférence du système par défaut). */
 
 /* Un tombé ne porte plus d'état : ni piège, ni voile sur une carte à terre. */
 .dj-u.ko .dj-etats>i{opacity:0}
