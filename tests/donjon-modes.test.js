@@ -153,13 +153,14 @@ describe("la recrue, à la fuite", () => {
     expect(p.equipe).toContain(u);
     expect(p.perdus.map((c) => c.id)).not.toContain(u.c.id);
   });
-  test("la recrue ne reçoit ni repos ni expérience", () => {
+  test("la recrue ne reçoit pas de repos, et son expérience est marquée recrue (1.1.2)", () => {
     const { p, u } = avecRecrue();
     fuir(p);
+    u.xp = 10;
     const cle = `${u.c.ext}:${u.c.id}`;
     for (const iss of ["sortie", "defaite"]) {
       expect(convalescences(p, iss).map((x) => x.cle)).not.toContain(cle);
-      expect(gainsXP(p, iss).map((x) => `${x.c.ext}:${x.c.id}`)).not.toContain(cle);
+      expect(gainsXP(p, iss).filter((x) => `${x.c.ext}:${x.c.id}` === cle).every((x) => x.recrue)).toBe(true);
     }
   });
 });
@@ -174,5 +175,25 @@ describe("l'initiative des reliques", () => {
     const gain = modsEquipe(p).ini || 0;
     expect(gain).toBeGreaterThan(0);
     expect(p.equipe.map((u) => u.ini)).toEqual(avant.map((x) => x + gain));
+  });
+});
+
+describe("Recrues : l'expérience minorée (1.1.2)", () => {
+  test("la recrue prend la moitié de son expérience, marquée, hors moyenne de la source", async () => {
+    const { XP_RECRUE } = await import("../src/donjon/regles.js");
+    const p = partie("jour");
+    const u = allie(p, POOLS.allies[5]); u.recrue = true; p.equipe.push(u);
+    for (const x of p.equipe) x.xp = 40;
+    const g = gainsXP(p, "sortie");
+    const r = g.find((x) => x.recrue);
+    expect(r.xp).toBe(Math.round(40 * XP_RECRUE));
+    expect(g.filter((x) => !x.recrue).every((x) => x.xp === 40)).toBe(true);
+  });
+  test("une recrue qu'on ne possède pas n'est pas créditée", async () => {
+    const { crediterXP } = await import("../src/donjon/experience.js");
+    const c = { ext: "x", id: "1", nom: "Recrue", tier: "commun" };
+    expect(crediterXP({ collections: {} }, [{ c, xp: 5000, recrue: true }]).bilan).toEqual([]);
+    const tenue = crediterXP({ collections: { x: { 1: { normale: 1, rainbow: 0 } } } }, [{ c, xp: 10, recrue: true }]);
+    expect(tenue.bilan[0]).toMatchObject({ gain: 10, recrue: true });
   });
 });

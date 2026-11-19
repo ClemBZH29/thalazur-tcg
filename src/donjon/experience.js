@@ -70,13 +70,16 @@ export function crediterXP(etat, gains) {
   const sachets = { ...(etat.sachets || {}) };
   let po = 0;
   const bilan = [];
-  for (const { c, xp: gain } of gains) {
+  for (const { c, xp: gain, recrue } of gains) {
     if (!gain) continue;
+    // Une recrue n'apprend que si la carte est à nous (voir XP_RECRUE).
+    const tenue = (collections[c.ext] || {})[c.id];
+    if (recrue && !((tenue?.normale || 0) + (tenue?.rainbow || 0) > 0)) continue;
     const cle = cleXP(c);
     const avant = xp[cle] || { xp: 0 };
     const apres = { ...avant, xp: (avant.xp || 0) + gain };
     const n0 = niveauDe(avant.xp), n1 = niveauDe(apres.xp);
-    const ligne = { c, gain, avant: n0, apres: n1 };
+    const ligne = { c, gain, avant: n0, apres: n1, ...(recrue ? { recrue: true } : {}) };
     if (n1 >= (PALIER_IRISEE[c.tier] || 20) && !avant.irisee) {
       apres.irisee = true;
       const coll = { ...(collections[c.ext] || {}) };

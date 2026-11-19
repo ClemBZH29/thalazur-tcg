@@ -1434,7 +1434,8 @@ export default function Donjon({ jeu }) {
                     <span className="dj-xp" aria-hidden="true"><span style={{ width: `${Math.round(avancement(l.xp || 0) * 100)}%` }} /></span>
                     <span className="dj-portrait-l"><Icone nom="xp" taille={11} />+{l.gain}{monte && <b> niv. {l.apres}</b>}</span>
                     {j ? <span className="dj-portrait-l repos"><Icone nom="repos" taille={11} />{j} j</span>
-                      : l.c.type === "lieu" ? <span className="dj-portrait-l muted"><Icone nom="source" taille={11} />source</span> : null}
+                      : l.c.type === "lieu" ? <span className="dj-portrait-l muted"><Icone nom="source" taille={11} />source</span>
+                      : l.recrue ? <span className="dj-portrait-l muted" title="Ramassée en route : la moitié de l'expérience">recrue</span> : null}
                     {(l.irisee || l.po > 0 || l.sachet) && <span className="dj-portrait-l gain">{l.irisee ? "rainbow !" : l.po > 0 ? `+${l.po} PO` : "booster !"}</span>}
                   </li>
                 );

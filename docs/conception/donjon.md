@@ -395,8 +395,11 @@ gagne de l'expérience et monte de niveau (`src/donjon/experience.js`,
 - **Gain** : à chaque combat remporté, toute l'équipe — tombés compris —
   reçoit un point par adversaire et par étage, trois pour une élite, cinq par
   étage pour le gardien. Une défaite n'en laisse que la moitié ; le compagnon
-  laissé derrière dans une fuite garde ce qu'il avait appris ; la recrue
-  ramassée en route n'est pas à nous.
+  laissé derrière dans une fuite garde ce qu'il avait appris. La recrue
+  ramassée en route en prend la moitié (`XP_RECRUE`, 1.1.2), marquée
+  `recrue` dans le bilan, et seulement si le joueur possède la carte : sinon
+  un palier rainbow lui offrirait un exemplaire jamais tiré. Elle n'entre pas
+  dans la moyenne qui fait apprendre la source.
 - **Courbe** : passer du niveau n à n + 1 coûte 5 + n points. Une descente
   rapporte en moyenne 45 points à chaque compagnon, 104 si elle va au bout.
 

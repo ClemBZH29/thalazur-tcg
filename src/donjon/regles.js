@@ -1426,8 +1426,17 @@ export function convalescences(partie, iss) {
 }
 
 /**
+ * La part d'expérience d'une recrue ramassée en route (1.1.2) : elle apprend
+ * moins vite que la garde partie du camp. Elle n'est créditée que si le joueur
+ * possède la carte (voir crediterXP) : sans quoi un palier rainbow lui
+ * offrirait un exemplaire qu'il n'a jamais tiré.
+ */
+export const XP_RECRUE = 0.5;
+
+/**
  * L'expérience que rapporte une descente, carte par carte. Remonter la garde
- * entière ; tomber n'en laisse que la moitié. La recrue n'est pas à nous.
+ * entière ; tomber n'en laisse que la moitié. La recrue, ramassée en route,
+ * en prend sa part minorée (XP_RECRUE), marquée `recrue`.
  */
 export function gainsXP(partie, iss) {
   // Au donjon infini, on ne remonte pas : la chute est la fin normale, elle ne coûte rien.
@@ -1436,6 +1445,8 @@ export function gainsXP(partie, iss) {
   // La source de pouvoir apprend avec l'équipe : la moyenne de ce qu'ont gagné les compagnons.
   if (partie.source?.c && l.length) l.push({ c: partie.source.c, xp: Math.round(l.reduce((s, x) => s + x.xp, 0) / l.length) });
   for (const c of partie.perdus || []) l.push({ c, xp: Math.round(((partie.xpPerdus || {})[`${c.ext}:${c.id}`] || 0) * (partie.xpMode ?? 1)) });
+  // Les recrues après la moyenne : la source apprend de la garde, pas d'elles.
+  for (const u of partie.equipe) if (u.recrue) l.push({ c: u.c, xp: Math.round((u.xp || 0) * f * XP_RECRUE), recrue: true });
   return l.filter((x) => x.xp > 0);
 }
 

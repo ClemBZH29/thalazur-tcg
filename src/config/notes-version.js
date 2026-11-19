@@ -24,6 +24,7 @@ export const NOTES = [
           ["La boutique en trois rayons.", "Boosters, Objets et Collections, chacun à sa place, avec un sommaire pour y aller d'un geste."],
           ["Quatre lieux changent de pouvoir.", "Grand Marais : la relique d'un gardien change de camp et combat pour vous le temps du combat, même en neuvième relique (au niveau 100, celles des mimiques aussi ; étoilé, celles de tous les adversaires). Triple-Socle : un coup sur trois de l'équipe est critique, et le compteur passe d'un combat à l'autre. Observatoire Sud : la carte montre les salles qui cachent une relique (étoilé, laquelle). Grandes Ruines Centrales : une équipe de communes seulement prend une place de plus (deux, étoilées) et frappe plus fort."],
           ["La source avant l'équipe.", "Au Donjon, on choisit d'abord son lieu, puis ses compagnons."],
+          ["Les recrues apprennent aussi.", "Un compagnon ramassé en route gagne désormais la moitié de l'expérience de la garde, si sa carte est dans votre collection. Il apparaît dans le bilan de fin de descente."],
           ["Les tickets du Donjon infini.", "L'entrée de l'infini ne se paie plus au Donjon : elle se fait avec un ticket, acheté à la boutique. 100 PO le ticket, 900 PO les dix. Une réserve de trente tickets au plus. Au Donjon, un bouton à côté du titre mène tout droit à la boutique."],
         ],
       },
