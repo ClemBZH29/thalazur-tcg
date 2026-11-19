@@ -1036,3 +1036,17 @@ Mesure (300 descentes infinies par cas) :
 | 5 communes, Ruines niv. 1 (+10 %) | 6 · 10 (moy. 6) |
 | 5 communes, Ruines niv. 100 (+30 %) | 7 · 11 (moy. 6,9) |
 | 6 communes, Ruines niv. 100 étoilées (+30 %) | 8 · 14 (moy. 9,1) |
+
+### Grand Marais (19/11/2026)
+
+Remplace Brume familière (peu commune). Le marais engloutit les reliques
+adverses : elles ne donnent aux adversaires ni PV, ni ATQ, ni INI, ni
+pouvoir, mais restent à gagner. Niveaux 1 à 99 : celles des gardiens ;
+niveau 100 : aussi celles des mimiques ; étoilé : celles de tous les
+adversaires (`marais`, SPECIALES). En combat, « Le marais engloutit… »
+remplace « Ils portent… ».
+
+Mesure (300 descentes infinies) : le gain est faible, +0,2 gardien en
+moyenne (+0,5 étoilé chez des rares niv. 60), là où Triple-Socle donne +1,3.
+Sa valeur est défensive : elle désamorce les gardiens qui portent l'Écaille
+ou Hakaihane, sans renforcer l'équipe.

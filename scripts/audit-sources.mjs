@@ -92,3 +92,11 @@ for (const niveau of [25, 60, 100]) {
     ligne(`${taille} communes, Ruines niv. ${n}${et ? " étoilées" : ""} (+${Math.round(PV.SPECIALES.ruines(n) * 100)} %)`, { equipe: equipeTier("commun", taille), niveau, source: { c: lieu("grandes-ruines"), niveau: n, etoile: et } });
   }
 }
+for (const [titre, tier, niveau] of [["Rares niv. 60", "rare", 60], ["Légendaires niv. 100", "legendaire", 100]]) {
+  console.log(`\n## Grand Marais — 4 ${titre}\n\n| Source | Gardiens |\n|---|---|`);
+  const eq = equipeTier(tier, 4);
+  ligne("Aucune source", { equipe: eq, niveau });
+  for (const [n, et] of [[1, false], [100, false], [100, true]]) {
+    ligne(`Grand Marais niv. ${n}${et ? " étoilé" : ""} (${PV.effetsSource(lieu("grand-marais"), n, et)[0].texte})`, { equipe: eq, niveau, source: { c: lieu("grand-marais"), niveau: n, etoile: et } });
+  }
+}

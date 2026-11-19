@@ -66,6 +66,8 @@ export const MECANIQUES = {
     texte: (v) => `un coup sur trois de l'équipe est critique, dégâts ×${String(Math.round(v * 100) / 100).replace(".", ",")}` },
   vue: { nom: "Longue-vue", pour: "a", special: true,
     texte: (v, et) => `${v >= VUE_TOUT ? "toutes les salles de l'étage" : `les salles jusqu'à ${v} pas devant vous`} montrent ${et ? "la relique qu'elles cachent" : "si elles cachent une relique"}` },
+  marais: { nom: "Enfants du marais", pour: "a", special: true,
+    texte: (v) => `les reliques ${v >= 3 ? "de tous les adversaires" : v >= 2 ? "des gardiens et des mimiques" : "des gardiens"} ne leur servent à rien` },
   ruines: { nom: "Mémoire des ruines", pour: "a", special: true,
     texte: (v, et) => `équipe de communes seulement : ${et ? "deux places" : "une place"} de plus, ATQ et PV +${pct(v)}` },
   dernierRempart: { nom: "Dernier carré", base: 1.2, plafond: 3, texte: (v) => `le dernier debout frappe +${pct(v)} plus fort` },
@@ -106,7 +108,8 @@ export const SOURCES = {
   "troupe-valeran:117-observatoire-sud": { nom: "Lunettes de l'observatoire", m: ["vue"] },
   "troupe-valeran:118-bastion-de-l-ordre": { nom: "Discipline de Vorsak", m: ["gardien"] },
   "troupe-valeran:119-triple-socle": { nom: "Trois appuis", m: ["socle"] },
-  "troupe-valeran:120-grand-marais": { nom: "Enfants du marais", m: ["brume"] },
+  // Le marais engloutit les reliques adverses (19/11/2026, remplace Brume familière).
+  "troupe-valeran:120-grand-marais": { nom: "Enfants du marais", m: ["marais"] },
   "troupe-valeran:121-foret-de-nakova": { nom: "La forêt est la forêt", m: ["esquive"] },
   "troupe-valeran:122-site-en-construction": { nom: "Fondations", m: ["dernierRempart"] },
   "troupe-valeran:123-cabinet-du-dr-deutenik": { nom: "Transfusion", m: ["drain"] },
@@ -136,7 +139,9 @@ export const SOURCES = {
  *     l'essentiel) : de ×2 à ×4, +1 gardien en médiane ;
  *   vue : la portée, en pas devant les salles ouvertes (2 au niveau 1, un de
  *     plus tous les 25 niveaux, tout l'étage au niveau 100) ;
- *   ruines : le bonus d'ATQ et de PV, 10 % au niveau 1, 30 % au niveau 100.
+ *   ruines : le bonus d'ATQ et de PV, 10 % au niveau 1, 30 % au niveau 100 ;
+ *   marais : les reliques adverses annulées, 1 les gardiens, 2 aussi les
+ *     mimiques (niveau 100), 3 toutes (étoilé).
  * Chiffres fixés par simulation (scripts/audit-sources.mjs).
  */
 export const VUE_TOUT = 99;
@@ -147,6 +152,7 @@ export const SPECIALES = {
   socle: (n, et) => Math.round((SOCLE.base + SOCLE.bonus * avance(n) * (et ? 2 : 1)) * 1000) / 1000,
   vue: (n) => (n >= 100 ? VUE_TOUT : 2 + Math.floor((Math.max(1, n) - 1) / 25)),
   ruines: (n) => Math.round((RUINES.min + (RUINES.max - RUINES.min) * avance(n)) * 1000) / 1000,
+  marais: (n, et) => (et ? 3 : n >= 100 ? 2 : 1),
 };
 
 /**

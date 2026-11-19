@@ -81,3 +81,25 @@ describe("en descente", () => {
     }
   });
 });
+
+describe("Grand Marais", () => {
+  const equipe = POOLS.allies.slice(0, 4);
+  const avec = (niveau, etoile) => creerPartie({ equipe, graine: 7, jour: "x", pools: POOLS, mode: "infini", source: source("grand-marais", niveau, etoile) });
+  const combat = (p, genre) => { p.plan.pos = null; return demarrerCombat(p, genre, tirage(3), { ...POOLS, artefacts: [POOLS.artefacts.find((a) => a.id.includes("ecaille"))] }); };
+  test("les gardiens d'abord, les mimiques au niveau 100, tous étoilé", () => {
+    const n1 = avec(1, false), n100 = avec(100, false), et = avec(1, true);
+    expect(combat(n1, "boss").annulee).toBe(true);
+    expect(combat(n1, "elite").annulee).toBe(false);
+    expect(combat(n100, "mimique").relique ? combat(avec(100, false), "mimique").annulee : true).toBe(true);
+    expect(combat(et, "elite").relique ? combat(avec(1, true), "elite").annulee : true).toBe(true);
+  });
+  test("annulée, la relique ne donne rien aux adversaires mais reste à gagner", () => {
+    const p = avec(1, false);
+    const C = combat(p, "boss");
+    expect(C.relique).toBeTruthy();
+    expect(C.mods.e.epines || 0).toBe(0);
+    const sans = creerPartie({ equipe, graine: 7, jour: "x", pools: POOLS, mode: "infini" });
+    const C2 = combat(sans, "boss");
+    expect(C2.mods.e.epines).toBeGreaterThan(0);
+  });
+});

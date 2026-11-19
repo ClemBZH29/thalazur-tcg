@@ -377,7 +377,7 @@ export function bonusEquipe(partie) {
 /** Les effets d'un camp : l'équipe a sa source et ses reliques ; l'adversaire, la relique qu'il porte. */
 export function effetsCamp(partie, C, camp) {
   if (camp === "a") return [...(partie.source?.effets || []), ...[partie.artefact, ...partie.reliques].filter(Boolean).flatMap(effetsArtefact)];
-  return C?.relique ? effetsArtefact(C.relique) : [];
+  return C?.relique && !C.annulee ? effetsArtefact(C.relique) : [];
 }
 /*
  * Les reliques s'additionnent entre elles, doublons compris, sous les
@@ -882,8 +882,12 @@ export function demarrerCombat(partie, genre, r, pools) {
       : genre === "mimique" ? MIMIQUES[ennemis[0].mimique].relique + fortune : 0;
     relique = chance && r() < chance ? tirerRelique(r, pools.artefacts || []) : null;
   }
-  const C = { genre, ennemis, relique, round: 0, ordre: [], idx: -1, actif: null, compteBoss: 0, fini: null, notes: [], ouverture: [], marquePose: {} };
-  if (relique) {
+  // Grand Marais : la relique des gardiens (et, plus fort, des mimiques, puis
+  // de tous) ne sert pas aux adversaires. Elle reste à gagner.
+  const marais = modsEquipe(partie).marais || 0;
+  const annulee = !!relique && (genre === "boss" ? marais >= 1 : genre === "mimique" ? marais >= 2 : marais >= 3);
+  const C = { genre, ennemis, relique, annulee, round: 0, ordre: [], idx: -1, actif: null, compteBoss: 0, fini: null, notes: [], ouverture: [], marquePose: {} };
+  if (relique && !annulee) {
     const b = BONUS_ARTEFACT[relique.tier] || BONUS_ARTEFACT.commun;
     const ini = effetsArtefact(relique).filter((e) => e.mec === "ini").reduce((x, e) => x + e.val, 0);
     for (const m of ennemis) { m.pvMax += b.pv; m.pv = m.pvMax; m.atq += b.atq; m.ini += ini; }

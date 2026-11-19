@@ -703,7 +703,7 @@ export default function Donjon({ jeu }) {
     if (CC.ennemis.some((x) => x.c?.type === "pnj")) differer(() => Son.jouer("donjon.rencontre.rival"), 700);
     setJournal([
       ...CC.ouverture.map((o) => o.note).reverse(),
-      ...(CC.relique ? [`Ils portent ${CC.relique.nom} : battez-les pour la prendre.`] : []),
+      ...(CC.relique ? [CC.annulee ? `Le marais engloutit ${CC.relique.nom} : elle ne leur sert à rien.` : `Ils portent ${CC.relique.nom} : battez-les pour la prendre.`] : []),
       reprise ? "Le combat reprend à son premier tour." : p.combat.genre === "boss" ? "Le gardien de l'étage se dresse."
         : p.combat.genre === "mimique" ? `Le coffre ouvre un œil : ${CC.ennemis[0].c.nom} !`
           : `${CC.ennemis.length} adversaires.${CC.ennemis.some((m) => m.kobold) ? " Un Kobold du Solstice s'est glissé parmi eux !" : ""}`,
@@ -1584,13 +1584,18 @@ export default function Donjon({ jeu }) {
               <Jeton key={`${u.uid}-${i}`} u={u} cls={u.uid === C.actif ? "actif" : i < C.idx ? "passe" : ""} cfgImage={cfgImage} fichiers={fichiers} />
             ))}
           </div>
-          {C.relique && (
+          {C.relique && (C.annulee ? (
+            <p className="dj-relique-ennemie annulee">
+              Le marais engloutit <b data-palier={C.relique.tier}>{C.relique.nom}</b>
+              <span> : elle ne leur sert à rien. Battez-les pour la prendre.</span>
+            </p>
+          ) : (
             <p className="dj-relique-ennemie" title={`${bonusTexte(C.relique.tier).replace(" à l'équipe", "")} ; ${texteEffets(effetsArtefact(C.relique))}`}>
               Ils portent <b data-palier={C.relique.tier}>{C.relique.nom}</b>
               <span> — {texteEffets(effetsArtefact(C.relique))}. Battez-les pour la prendre.</span>
             </p>
-          )}
-          <div className={`dj-rang ennemis${C.ennemis.some((x) => !x.ko && x.rempart > 0) ? " etat-rempart" : ""}${C.ennemis.some((x) => !x.ko && x.fumee > 0) ? " etat-fumee" : ""}${C.relique ? " porte-relique" : ""}`}><span className="dj-rempart" aria-hidden="true" /><span className="dj-brouillard" aria-hidden="true" />{C.ennemis.map(unite)}</div>
+          ))}
+          <div className={`dj-rang ennemis${C.ennemis.some((x) => !x.ko && x.rempart > 0) ? " etat-rempart" : ""}${C.ennemis.some((x) => !x.ko && x.fumee > 0) ? " etat-fumee" : ""}${C.relique && !C.annulee ? " porte-relique" : ""}`}><span className="dj-rempart" aria-hidden="true" /><span className="dj-brouillard" aria-hidden="true" />{C.ennemis.map(unite)}</div>
           <div className="dj-milieu">
             <div className="dj-consigne" aria-live="polite">{consigne}
               <div className="dj-journal">{journal.slice(0, 2).map((t, i) => <div key={i}>{t}</div>)}</div>
