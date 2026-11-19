@@ -136,7 +136,9 @@ function Niche({ r, cartes, promo }) {
           {Array.from({ length: Math.min(3, r.sachets) }, (_, i) => <Icone key={i} nom="boutique" taille={30} />)}
         </span>
       ) : (
-        <span className="ssn-objet po"><Icone nom="piece" taille={26} /></span>
+        <span className="ssn-objet po sachets">
+          {Array.from({ length: r.po >= 50 ? 3 : r.po >= 35 ? 2 : 1 }, (_, i) => <Icone key={i} nom="piece" taille={26} />)}
+        </span>
       )}
       <span className="ssn-quoi-niche">{libelle(r, cartes)}</span>
     </span>

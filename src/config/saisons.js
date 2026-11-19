@@ -68,20 +68,23 @@ export const SAISONS = [
     // encore ouvert, collection trop complète…).
     secours: d("boosters", 1),
     // Une porte par jour, de la première (01/12) à la dernière (25/12).
+    // Les PO varient d'une porte à l'autre (19/11/2026, Clément : 40 partout
+    // faisait un calendrier monotone), pour le même total : 680 PO sur les
+    // 17 portes ordinaires, qui montent un peu vers Noël.
     portes: [
-      { po: 40 }, { po: 40 }, { po: 40 },
+      { po: 25 }, { po: 30 }, { po: 35 },   // 01 à 03/12
       { sachets: 1 },                       // 04/12, vendredi
-      { po: 40 },
+      { po: 45 },
       { carte: 1 },                         // 06/12, dimanche
-      { po: 40 }, { po: 40 }, { po: 40 }, { po: 40 },
+      { po: 20 }, { po: 30 }, { po: 40 }, { po: 60 },
       { sachets: 1 },                       // 11/12, vendredi
-      { po: 40 },
+      { po: 35 },
       { carte: 2 },                         // 13/12, dimanche
-      { po: 40 }, { po: 40 }, { po: 40 }, { po: 40 },
+      { po: 25 }, { po: 40 }, { po: 50 }, { po: 30 },
       { sachets: 1 },                       // 18/12, vendredi
-      { po: 40 },
+      { po: 45 },
       { carte: 3 },                         // 20/12, dimanche
-      { po: 40 }, { po: 40 }, { po: 40 },
+      { po: 35 }, { po: 55 }, { po: 80 },   // 21 à 23/12
       { sachets: 2 },                       // 24/12, la veillée
       { cosmetique: "solstice-noir" },      // 25/12, la nuit du Solstice
     ],

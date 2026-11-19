@@ -48,7 +48,7 @@ promo) est au palier de 20 défis sur 25 (cinq jours de marge).
 
 | Portes | Récompense |
 |---|---|
-| Jours ordinaires (17) | 40 PO |
+| Jours ordinaires (17) | de 20 à 80 PO, 680 PO en tout (40 en moyenne, variés le 19/11/2026) |
 | 04, 11 et 18/12 (vendredis) | 1 booster au choix |
 | 06, 13 et 20/12 (dimanches) | une carte promo (SAI-001 à 003) |
 | 24/12, la veillée | 2 boosters au choix |

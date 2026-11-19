@@ -91,8 +91,15 @@ describe("les portes", () => {
     let e = joueur();
     const avant = po(e);
     e = ouvrirPorte(e, S, 1, { jour: jourDe(1), cartes: CARTES });
-    expect(po(e)).toBe(avant + 40);
+    expect(po(e)).toBe(avant + S.portes[0].po);
     expect(ouvrirPorte(e, S, 1, { jour: jourDe(1), cartes: CARTES })).toBe(e);
+  });
+
+  test("les PO des portes varient, pour 680 PO en tout", () => {
+    const montants = S.portes.filter((r) => r.po).map((r) => r.po);
+    expect(montants).toHaveLength(17);
+    expect(montants.reduce((a, b) => a + b, 0)).toBe(680);
+    expect(new Set(montants).size).toBeGreaterThan(5);
   });
   test("une porte à venir reste fermée", () => {
     // Un seul état : deux appels à `joueur()` peuvent tomber sur deux
