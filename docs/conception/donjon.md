@@ -927,4 +927,4 @@ Mécanique) gagnent 1 à 2 gardiens en médiane par rapport à l'ancienne règle
 la plus forte plafonne à 12 gardiens en médiane et 17 au 9/10ᵉ, et aucune
 descente n'approche les 200 étages. Seule la Contrebande (butin, Sacoche de
 bille) n'a pas de plafond : huit sacoches feraient +80 % de butin, une fois
-sur un milliard de descentes.
+sur quelques milliards de descentes.
