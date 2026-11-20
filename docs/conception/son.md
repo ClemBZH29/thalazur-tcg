@@ -124,3 +124,14 @@ l'autre thème en fondu.
   `reglages.musiqueSaison`, activé par défaut) ;
 - au Donjon toute l'année quand la source de pouvoir est le **Coin du feu**
   (carte promo, `MUSIQUE_SOURCES` dans src/config/saisons.js).
+
+## L'ambiance, un volume à part (1.1.2)
+
+Les nappes de lieu (`NAPPES` : ressac de la côte, vent du désert, gouttes de
+la forêt et du souterrain, cloche de la cité) passaient par le bus des
+effets : baisser les effets de combat les baissait aussi. Elles ont leur bus,
+`busAmb`, et leur envoi de réverbération, `revAmb`, réglés par un troisième
+curseur du profil, **Ambiance** (`reglages.son.ambiance`, 50 % par défaut :
+le même niveau qu'avant pour qui n'avait pas touché aux effets). « Écouter »
+joue quatre secondes de ressac. La brume (la nappe grave qui monte après le
+dixième tour) reste dans la musique : elle en fait partie.

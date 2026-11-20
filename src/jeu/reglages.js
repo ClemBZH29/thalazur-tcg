@@ -94,7 +94,7 @@ export function useReglages(etat, setEtat) {
   useEffect(() => { sonRef.current = son; }, [son]);
   const sfx = useAudio(sonRef);
   // Le moteur du Donjon suit le réglage tout de suite, ou à la création de son contexte.
-  useEffect(() => { reglerSonDonjon(reglageSon); }, [reglageSon.coupe, reglageSon.musique, reglageSon.effets]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { reglerSonDonjon(reglageSon); }, [reglageSon.coupe, reglageSon.musique, reglageSon.effets, reglageSon.ambiance]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const majReglages = useCallback(
     (patch) => setEtat((e) => ({ ...e, reglages: { ...e.reglages, ...patch } })),

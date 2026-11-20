@@ -30,6 +30,6 @@ describe("les identifiants du Donjon", () => {
 describe("le réglage du son", () => {
   test("défauts et bornes", () => {
     expect(lireSon(undefined)).toEqual(SON_DEFAUT);
-    expect(lireSon({ musique: -4, effets: "x", coupe: 1 })).toEqual({ coupe: true, musique: 0, effets: 50 });
+    expect(lireSon({ musique: -4, effets: "x", coupe: 1 })).toEqual({ coupe: true, musique: 0, effets: 50, ambiance: 50 });
   });
 });

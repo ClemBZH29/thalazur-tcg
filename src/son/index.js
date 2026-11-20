@@ -74,6 +74,7 @@ export function arreterTout() {
 
 /** Les boutons « Écouter » du profil : un geste, donc le contexte peut naître. */
 export function temoinMusique(theme) { arme = true; sur(() => m()?.temoinMusique(theme)); }
+export function temoinAmbiance() { arme = true; sur(() => m()?.temoinAmbiance()); }
 export function temoinEffets() { arme = true; return sur(() => m()?.jouer("donjon.capacite.soigneur")); }
 
 /* ── Petits traducteurs, du jeu vers les options de la banque ─────────── */

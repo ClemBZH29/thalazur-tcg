@@ -58,10 +58,11 @@ export const NOTES = [
             ],
           },
           {
-            titre: "Boutique et classement", icone: "boutique",
+            titre: "Boutique, classement et profil", icone: "boutique",
             points: [
               { titre: "La boutique en trois rayons", texte: "Boosters, Objets et Collections, avec un sommaire pour y aller d'un geste." },
               { titre: "L'équipe de votre record", texte: "Battez votre record de profondeur à l'infini et montrez votre équipe : un signet s'ajoute à votre étage au classement. Il montre compagnons, niveaux, source, reliques et autels." },
+              { titre: "Un volume pour l'ambiance", texte: "Le ressac, le vent et les gouttes des lieux du Donjon ont leur propre curseur dans le profil, entre la musique et les effets." },
             ],
           },
         ],

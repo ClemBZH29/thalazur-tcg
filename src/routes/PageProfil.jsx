@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Curseur from "../components/Curseur.jsx";
-import { temoinEffets, temoinMusique } from "../son/index.js";
+import { temoinAmbiance, temoinEffets, temoinMusique } from "../son/index.js";
 import { compterCartes, useCompte } from "../jeu/Compte.jsx";
 import { useJeu } from "../jeu/Jeu.jsx";
 import { Lien } from "../lib/routeur.jsx";
@@ -568,7 +568,7 @@ function Preferences() {
             onChange={(e) => majReglages({ son: { ...reglageSon, coupe: e.target.checked } })} />
           <span>Couper le son</span>
         </label>
-        {[["musique", "Musique", temoinMusique], ["effets", "Effets", temoinEffets]].map(([cle, libelle, temoin]) => (
+        {[["musique", "Musique", temoinMusique], ["ambiance", "Ambiance", temoinAmbiance], ["effets", "Effets", temoinEffets]].map(([cle, libelle, temoin]) => (
           <div key={cle} className={`reglage-son${reglageSon.coupe ? " coupe" : ""}`}>
             <label id={`son-${cle}`}>{libelle}</label>
             <Curseur etiquette={libelle} valeur={reglageSon[cle]} onChange={(v) => majReglages({ son: { ...reglageSon, [cle]: v } })} />
