@@ -30,7 +30,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # Appelé par un autre workflow (ouverture, mise à jour programmée), le
+      # commit de l'événement est celui d'avant la fusion : on publie main tel
+      # qu'il est maintenant. Sur un push, le commit poussé.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
       - name: Phase du site
         run: |
           git fetch --no-tags origin "+refs/tags/lancement:refs/tags/lancement" || true
