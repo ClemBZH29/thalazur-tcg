@@ -42,7 +42,12 @@ ${blocs.map((b) => (Array.isArray(b)
   return { texte, html };
 }
 
-const vendeur = () => `${LEGAL.editeur}, SIRET ${LEGAL.entreprise.siret}, ${LEGAL.entreprise.rcs}. ${LEGAL.entreprise.tva}. Contact : ${LEGAL.contact}.`;
+const vendeur = () => [
+  `${LEGAL.editeur}, SIRET ${LEGAL.entreprise.siret}, ${LEGAL.entreprise.rcs}.`,
+  LEGAL.entreprise.adresse && `${LEGAL.entreprise.adresse}.`,
+  `${LEGAL.entreprise.tva}.`,
+  `Contact : ${LEGAL.contact}${LEGAL.entreprise.telephone ? `, ${LEGAL.entreprise.telephone}` : ""}.`,
+].filter(Boolean).join(" ");
 
 /**
  * La confirmation de commande. `commande` : { numero, collection, montant,

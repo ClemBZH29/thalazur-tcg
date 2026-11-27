@@ -8,8 +8,8 @@
  * les conditions de vente la reprennent.
  *
  * Tant qu'un champ vaut `null`, la page l'affiche comme « à compléter », pour
- * que l'oubli se voie. Deux champs font exception et ne s'affichent que
- * renseignés : l'adresse et le téléphone de l'entreprise (voir plus bas).
+ * que l'oubli se voie. L'adresse et le téléphone de l'entreprise ne
+ * s'affichent que renseignés (voir plus bas).
  *
  * Les conditions de vente sont une page statique qui recopie ces valeurs
  * (`public/conditions-de-vente.html`) : `tests/legal.test.js` vérifie que
@@ -31,17 +31,12 @@ export const LEGAL = {
     siret: "132 547 738 00014",
     rcs: "132 547 738 R.C.S. Angers",
     /**
-     * Adresse d'établissement et téléphone : non publiés, ni sur le site ni
-     * dans les conditions de vente (décision de l'éditeur du 16/11/2026, prise
-     * en connaissance de cause). Ceux de l'entreprise individuelle sont
-     * l'adresse et le numéro personnels de l'éditeur. Les textes les
-     * attendent d'un éditeur professionnel et d'un vendeur à distance : une
-     * adresse de domiciliation et un numéro dédié y répondraient sans exposer
-     * le domicile. Renseignés ici, ils s'affichent sur la page, et le test
-     * les exige alors dans les conditions de vente.
+     * Adresse d'établissement et téléphone, publiés sur le site et dans les
+     * conditions de vente (décision de l'éditeur du 27/11/2026, sur l'avis de
+     * l'avocat) : le vendeur à distance et l'éditeur professionnel les doivent.
      */
-    adresse: null,
-    telephone: null,
+    adresse: "35 rue des Carmes, 49100 Angers",
+    telephone: "09 86 19 92 77",
     /** Franchise en base : pas de numéro de TVA, mais la mention est due. */
     tva: "TVA non applicable, article 293 B du CGI",
   },
