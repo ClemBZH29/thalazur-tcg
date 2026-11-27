@@ -15,7 +15,7 @@ export const INVITATION_DISCORD = "https://discord.gg/KCMksXg2uB";
 const TOUTES = [
   {
     id: "notes", note: true, etiquette: "Mise à jour 1.1.2", titre: "Le Solstice Noir",
-    texte: "Une porte par jour jusqu'au 25/12, des cartes promo, la boutique en trois rayons. Lire la note de version.",
+    texte: "Une porte par jour jusqu'au 25/12, des cartes promo, la chasse aux Kobolds. Lire la note de version.",
     image: "accueil/affiche-notes-1-1-2.webp", repli: "saison/mendares.webp", teinte: "#0f2a1f",
   },
   {
