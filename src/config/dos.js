@@ -46,9 +46,8 @@ export const DOS = [
     puce: "Solstice Noir 2026",
     obtention: "Dernière porte du calendrier du Solstice Noir, la nuit du 25 décembre 2026.",
   },
-  // Les dos des collections (src/config/boutique.js). Images provisoires,
-  // en 400 × 600, tirées de la maquette : à remplacer par les originaux en
-  // 1024 × 1536 avant l'ouverture de la vente.
+  // Les dos des collections (src/config/boutique.js), originaux en
+  // 1024 × 1536 depuis le 27/11/2026.
   {
     id: "salamangre",
     nom: "Dos de la Famille Salamangre",

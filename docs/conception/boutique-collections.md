@@ -103,7 +103,7 @@ Le premier achat de bout en bout a été joué dans l'environnement de test le 1
 
 **Le souvenir de l'appareil.** Sans lui, le dos d'une collection redeviendrait le dos commun à chaque ouverture du site, le temps que la session se rétablisse. L'appareil retient donc les collections lues en dernier (`brume-thalazur:achats`), pour le seul compte qu'il suit ; la première lecture du document le remplace, la déconnexion l'efface. Le modifier à la main ne donne rien d'intéressant : un dos ne se voit que sur son propre écran, et ce qui se montre aux autres (la bordure au classement) devra être vérifié par les règles Firestore contre `achats/{uid}`.
 
-**Le dos.** Chaque collection nomme son dos (`src/config/dos.js`, champ `collection`). Un tel dos ne se gagne pas : `dosDisponibles(etat, collections)` ne le propose qu'à qui possède la collection, même s'il est inscrit dans `dos.gagnes` de la sauvegarde. Le choix du dos, lui, reste dans la sauvegarde. Les trois images sont provisoires (400 × 600, tirées de la maquette) : à remplacer par les originaux en 1024 × 1536 avant l'ouverture.
+**Le dos.** Chaque collection nomme son dos (`src/config/dos.js`, champ `collection`). Un tel dos ne se gagne pas : `dosDisponibles(etat, collections)` ne le propose qu'à qui possède la collection, même s'il est inscrit dans `dos.gagnes` de la sauvegarde. Le choix du dos, lui, reste dans la sauvegarde. Les trois images sont les originaux en 1024 × 1536 (27/11/2026).
 
 **Le rayon.** `src/boutique/RayonCollections.jsx`, sous l'étagère des boosters. Il se montre quand la vente est ouverte, et en développement (`RAYON_COLLECTIONS`, `src/jeu/achats.js`). Son code se charge à la demande ; dans le site publié, tant que `EN_VENTE` est faux, il n'est même pas dans les fichiers.
 
@@ -136,7 +136,6 @@ La fiche, selon le joueur :
 ## Ce qui reste à construire
 
 - La bordure et la typographie de l'ensemble du Solstice Noir (gagné en jeu : la règle ne peut pas le vérifier contre `achats/{uid}`).
-- Les trois dos en haute définition.
 - L'e-mail envoyé à la livraison, qui confirme l'achat et la renonciation, et le lien « Renoncer au contrat ici » avec son accusé de réception : les deux demandent un service d'envoi d'e-mails, à choisir.
 - Stripe dans la page Confidentialité, et le lien vers les conditions de vente au pied du site.
 
