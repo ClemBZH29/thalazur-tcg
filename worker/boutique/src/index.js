@@ -30,7 +30,8 @@
  */
 import { signatureValide } from "./stripe.js";
 import { lireAchat } from "./achat.js";
-import { ecrire, lire } from "./firestore.js";
+import { ecrire, incrementer, lire } from "./firestore.js";
+import { anneeParis, facture, numeroFacture } from "./facture.js";
 import { conditionsJointes, confirmation, envoyer } from "./courriel.js";
 import { CONSENTEMENT } from "../../../src/config/boutique.js";
 
@@ -38,7 +39,8 @@ const reponse = (message, status = 200) =>
   new Response(message, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
 
 /**
- * Après la livraison : la commande notée, puis la confirmation envoyée une
+ * Après la livraison : la commande notée, sa facture interne numérotée
+ * (facture.js), puis la confirmation envoyée une
  * seule fois (un envoi rejoué par Stripe ne la renvoie pas). Un échec d'envoi
  * est noté dans la commande (`courriel`) sans faire échouer la livraison.
  */
@@ -56,6 +58,15 @@ async function noterEtConfirmer(compte, env, achat) {
     consentement: { texte: CONSENTEMENT.stripe, coche: achat.fiche.cgv, date: achat.fiche.date },
   };
   await ecrire(compte, chemin, commande, Object.keys(commande));
+  // La facture interne, une seule fois par commande.
+  if (!avant?.facture) {
+    const annee = anneeParis(commande.date);
+    const rang = await incrementer(compte, `compteurs/factures-${commande.reel ? "" : "test-"}${annee}`, "dernier");
+    if (!Number.isInteger(rang) || rang < 1) throw new Error(`Compteur de factures illisible (${rang})`);
+    const numero = numeroFacture(annee, rang, commande.reel);
+    await ecrire(compte, `factures/${numero}`, facture(numero, commande));
+    await ecrire(compte, chemin, { facture: numero }, ["facture"]);
+  }
   const adresse = achat.acheteur?.courriel;
   if (avant?.courriel === "envoye" || !adresse || !env.BREVO_API_KEY) return;
   try {

@@ -173,6 +173,28 @@ navigateurs.
 de la case de Stripe (`CONSENTEMENT.stripe`), si elle a été cochée, et la
 date du paiement.
 
+**La facture interne** (`worker/boutique/src/facture.js`). Une pièce par
+vente, dans `factures/{numéro}`, numérotée en continu par année civile
+(F2026-00001…) : le compteur `compteurs/factures-AAAA` est incrémenté par
+Firestore en une écriture atomique (`incrementer`). Une seule par commande
+(`facture` dans la commande). Les paiements de test ont leur série,
+TEST-F2026-…, pour ne jamais trouer la série réelle. Elle porte les mentions
+d'une facture (vendeur, adresse, SIRET, client, désignation, prix, mention
+de TVA, paiement) mais n'est pas envoyée à l'acheteur : le reçu de Stripe
+fait foi (décision du 27/11/2026). `npm run boutique:factures -- <clé.json>
+[année] [dossier]` (ou `node scripts/factures.mjs …` sous PowerShell) en tire
+le livre des recettes en CSV et les factures en une page HTML à imprimer.
+
+**Vente en France seulement** (27/11/2026) : seules les cartes émises en
+France sont acceptées, par une règle Radar de Stripe, réglée dans le tableau
+de bord (pas dans le code). Les conditions de vente (section 5) et la mention
+du rayon le disent.
+
+**Les achats faits par un mineur** sans accord parental sont remboursés à
+l'amiable sur demande d'un parent (pratique, pas de clause). **La fermeture
+du jeu** : préavis de 60 jours, sans remboursement, et aucune nouvelle
+collection mise en vente pendant ce préavis (section 9).
+
 **Pas de formulaire de rétractation** (avis juridique du 27/11/2026). Le
 contenu est livré aussitôt payé, après une case par laquelle l'acheteur
 demande l'exécution immédiate et reconnaît perdre son droit : le contrat

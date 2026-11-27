@@ -67,6 +67,9 @@ function fauxReseau({ firestore = 200 } = {}) {
     if (String(adresse).startsWith("https://oauth2.googleapis.com/")) {
       return new Response(JSON.stringify({ access_token: "jeton-essai", expires_in: 3600 }), { status: 200 });
     }
+    if (String(adresse).endsWith(":commit")) {
+      return new Response(JSON.stringify({ writeResults: [{ transformResults: [{ integerValue: "1" }] }] }), { status: firestore });
+    }
     return new Response("{}", { status: firestore });
   }));
   return appels;
@@ -300,6 +303,13 @@ function fauxServices({ brevo = 201 } = {}) {
     if (a.startsWith("https://oauth2.googleapis.com/")) return new Response(JSON.stringify({ access_token: "j", expires_in: 3600 }));
     if (a.startsWith("https://api.brevo.com/")) { envois.push(JSON.parse(options.body)); return new Response("{}", { status: brevo }); }
     if (a.startsWith("https://thalazur.io/")) return new Response("<html>CGV</html>");
+    if (a.endsWith(":commit")) {
+      const w = JSON.parse(options.body).writes[0];
+      const chemin = w.update.name.split("/documents/")[1];
+      const n = Number(docs.get(chemin)?.dernier?.integerValue || 0) + 1;
+      docs.set(chemin, { dernier: { integerValue: String(n) } });
+      return new Response(JSON.stringify({ writeResults: [{ transformResults: [{ integerValue: String(n) }] }] }));
+    }
     const chemin = decodeURIComponent(a.split("/documents/")[1].split("?")[0]);
     if (options.method === "PATCH") {
       const champs = JSON.parse(options.body).fields;
@@ -341,6 +351,21 @@ describe("confirmation de commande", () => {
     expect(envois[0].attachment[0].name).toBe("conditions-de-vente.html");
     await payer();
     expect(envois).toHaveLength(1);
+    // Une facture interne, une seule malgré l'envoi rejoué, numérotée dans l'année.
+    const factures = [...docs.keys()].filter((k) => k.startsWith("factures/"));
+    expect(factures).toEqual(["factures/F2026-00001"]);
+    const f = docs.get("factures/F2026-00001");
+    expect(f.total).toEqual({ integerValue: "299" });
+    expect(f.tva).toEqual({ stringValue: "TVA non applicable, article 293 B du CGI" });
+    expect(f.client.mapValue.fields.nom).toEqual({ stringValue: "Léa" });
+    expect(docs.get(`commandes/${numero}`).facture).toEqual({ stringValue: "F2026-00001" });
+  });
+
+  test("une deuxième vente prend le numéro suivant", async () => {
+    const { docs } = fauxServices();
+    await payer();
+    await payer({}, { id: "cs_live_zzzzZZZZ99" });
+    expect([...docs.keys()].filter((k) => k.startsWith("factures/")).sort()).toEqual(["factures/F2026-00001", "factures/F2026-00002"]);
   });
 
   test("Brevo en panne : livré quand même, la commande garde la trace de l'échec", async () => {

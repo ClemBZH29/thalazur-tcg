@@ -97,3 +97,41 @@ export async function lire(compte, chemin) {
   const { fields = {} } = await reponse.json();
   return lireValeur({ mapValue: { fields } });
 }
+
+const racine = (compte) => `projects/${compte.project_id}/databases/(default)/documents`;
+
+/**
+ * Ajoute 1 au champ `champ` du document `chemin` (créé au besoin) et rend la
+ * nouvelle valeur. L'incrément est fait par Firestore, en une écriture
+ * atomique : deux ventes simultanées n'ont jamais le même numéro.
+ */
+export async function incrementer(compte, chemin, champ) {
+  const reponse = await fetch(`https://firestore.googleapis.com/v1/${racine(compte)}:commit`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${await jetonGoogle(compte)}`, "content-type": "application/json" },
+    body: JSON.stringify({ writes: [{
+      update: { name: `${racine(compte)}/${chemin}`, fields: {} },
+      updateMask: { fieldPaths: [] },
+      updateTransforms: [{ fieldPath: champ, increment: { integerValue: "1" } }],
+    }] }),
+  });
+  if (reponse.status === 401) oublierJeton();
+  if (!reponse.ok) throw new Error(`Compteur Firestore refusé (${reponse.status}) : ${chemin}`);
+  const { writeResults } = await reponse.json();
+  return Number(writeResults?.[0]?.transformResults?.[0]?.integerValue);
+}
+
+/** Tous les documents d'une collection : [{ id, ...champs }]. */
+export async function lister(compte, collection) {
+  const docs = [];
+  let page = "";
+  do {
+    const reponse = await fetch(`https://firestore.googleapis.com/v1/${racine(compte)}/${collection}?pageSize=300${page ? `&pageToken=${encodeURIComponent(page)}` : ""}`,
+      { headers: { authorization: `Bearer ${await jetonGoogle(compte)}` } });
+    if (!reponse.ok) throw new Error(`Lecture Firestore refusée (${reponse.status}) : ${collection}`);
+    const json = await reponse.json();
+    for (const d of json.documents || []) docs.push({ id: d.name.split("/").pop(), ...lireValeur({ mapValue: { fields: d.fields || {} } }) });
+    page = json.nextPageToken || "";
+  } while (page);
+  return docs;
+}
