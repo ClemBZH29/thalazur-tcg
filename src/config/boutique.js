@@ -27,7 +27,7 @@ export const COLLECTIONS = {
     resume: "La maison de la cour enrichie par le commerce des fleurs : bouquet émaillé, or et vert profond.",
     dos: "salamangre",
     prix: 299,
-    lien: null,
+    lien: "https://buy.stripe.com/dRm00jacg9vS1gOdIN3Ru02",
     lienTest: "https://buy.stripe.com/test_fZu8wPbhQ5wH59h8qh0Jq01",
   },
   "voute-celeste": {
@@ -35,7 +35,7 @@ export const COLLECTIONS = {
     resume: "La lune bleue de Thalazur au cœur d'un atlas céleste : bleu glace sur noir.",
     dos: "voute-celeste",
     prix: 299,
-    lien: null,
+    lien: "https://buy.stripe.com/6oUdR998c7nKf7E6gl3Ru01",
     lienTest: "https://buy.stripe.com/test_aFa5kDdpY0cn8lt9ul0Jq00",
   },
   "chaines-infernales": {
@@ -43,7 +43,7 @@ export const COLLECTIONS = {
     resume: "Un portail de feu et de fumée, retenu par ses chaînes : fer sombre et braise.",
     dos: "chaines-infernales",
     prix: 299,
-    lien: null,
+    lien: "https://buy.stripe.com/9B614ncko6jG0cK2053Ru00",
     lienTest: "https://buy.stripe.com/test_aFa00jadMf7hatB7md0Jq02",
   },
 };
