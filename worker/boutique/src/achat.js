@@ -41,6 +41,17 @@ export function lireAchat(evenement, testeurs = []) {
     cgv: session.consent?.terms_of_service === "accepted",
   };
 
+  // Le numéro de commande montré à l'acheteur, tiré de la référence de
+  // Stripe : il sert à retrouver la commande (confirmation, rétractation).
+  const numero = numeroDeCommande(fiche.session);
+  // L'adresse donnée à Stripe, pour la confirmation de commande. Elle ne va
+  // pas dans `achats/{uid}`, que le joueur lit, mais dans `commandes/`.
+  const details = session.customer_details ?? {};
+  const acheteur = {
+    courriel: typeof details.email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email) ? details.email.slice(0, 254) : null,
+    nom: court(details.name, 120),
+  };
+
   const joueur = typeof uid === "string" && UID.test(uid);
   if (!reel && !(joueur && testeurs.includes(uid))) {
     return { suite: "ignorer", raison: "paiement de test hors des comptes testeurs" };
@@ -51,5 +62,11 @@ export function lireAchat(evenement, testeurs = []) {
   if (!joueur) {
     return { suite: "signaler", raison: "paiement sans compte de joueur", fiche: { ...fiche, uid: court(uid, 128), collection } };
   }
-  return { suite: "livrer", uid, collection, fiche };
+  return { suite: "livrer", uid, collection, fiche, numero, acheteur };
+}
+
+/** « TH- » et les dix derniers caractères de la référence de Stripe, en majuscules. */
+export function numeroDeCommande(session) {
+  const fin = String(session || "").replace(/[^A-Za-z0-9]/g, "").slice(-10).toUpperCase();
+  return fin ? `TH-${fin}` : null;
 }

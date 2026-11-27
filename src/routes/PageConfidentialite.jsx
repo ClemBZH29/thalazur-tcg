@@ -116,6 +116,8 @@ export default function PageConfidentialite() {
           </p>
         </div>
 
+        <BlocBoutique />
+
         {mesureDisponible && <BlocMesure />}
 
         <div className="bloc">
@@ -251,6 +253,65 @@ function BlocMesure() {
       <p>
         Votre choix actuel : <b>{etat}</b>.{" "}
         <button type="button" className="lien lien-bouton" onClick={rouvrirBandeau}>Modifier mon choix</button>
+      </p>
+    </div>
+  );
+}
+
+/** Les achats en euros : ce que voient Stripe, le serveur de la boutique et le service d'e-mail. */
+function BlocBoutique() {
+  const { paiement, courriel, serveur, conservationAns } = LEGAL.boutique;
+  return (
+    <div className="bloc">
+      <h2>Achats dans la boutique</h2>
+      <p>Seulement si vous achetez une collection en euros.</p>
+      <table className="table-legal">
+        <thead>
+          <tr><th scope="col">Donnée</th><th scope="col">Pourquoi</th><th scope="col">Où</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Carte de paiement, adresse e-mail et nom saisis sur la page de paiement</td>
+            <td>Encaisser le paiement, lutter contre la fraude, vous envoyer le reçu</td>
+            <td>Stripe, seul à voir votre carte : le site ne la reçoit jamais</td>
+          </tr>
+          <tr>
+            <td>Référence et montant du paiement, date, collection, acceptation des conditions de vente</td>
+            <td>Livrer la collection sur votre compte</td>
+            <td>Cloud Firestore, avec votre partie</td>
+          </tr>
+          <tr>
+            <td>Numéro de commande, adresse e-mail et nom donnés à Stripe</td>
+            <td>Vous envoyer la confirmation de commande, prouver la vente, traiter une demande de rétractation ou de remboursement</td>
+            <td>Cloud Firestore, dans une fiche que seul le vendeur lit ; envoi par {courriel.nom}</td>
+          </tr>
+          <tr>
+            <td>Déclaration de rétractation : numéro de commande, adresse e-mail, nom facultatif, date</td>
+            <td>Vous en accuser réception et y répondre</td>
+            <td>Cloud Firestore ; envoi par {courriel.nom}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        <b>Base légale :</b> l'exécution du contrat de vente (article 6.1.b du
+        RGPD) et les obligations légales du vendeur, comptables et de
+        confirmation de commande (article 6.1.c). <b>Destinataires :</b>{" "}
+        {paiement.nom} ({paiement.adresse}), responsable des données de
+        paiement qu'il traite pour son propre compte ; {courriel.nom} ({courriel.adresse}),
+        sous-traitant pour l'envoi des e-mails, qui héberge ses données dans
+        l'Union européenne ; {serveur.nom} ({serveur.adresse}), qui héberge le
+        serveur de la boutique, par lequel passent la confirmation du paiement
+        et le formulaire de rétractation. <b>Durée :</b> les pièces d'une vente
+        se gardent {conservationAns} ans (article L. 123-22 du Code de
+        commerce) ; supprimer votre compte efface vos collections, pas ces
+        pièces.
+      </p>
+      <p>
+        Stripe et Cloudflare peuvent traiter ces données hors de l'Union
+        européenne ; ces transferts sont encadrés par le cadre de protection
+        des données UE – États-Unis et les clauses contractuelles types de la
+        Commission européenne. Le détail du traitement par Stripe :{" "}
+        <a className="lien" href="https://stripe.com/fr/privacy" target="_blank" rel="noopener noreferrer">politique de confidentialité de Stripe</a>.
       </p>
     </div>
   );

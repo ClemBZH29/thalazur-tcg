@@ -181,7 +181,9 @@ service cloud.firestore {
     }
 
     // Tout le reste est fermé, dont `achatsSansCompte` (paiements que le
-    // serveur n'a pas pu rattacher à un joueur, à traiter depuis la console).
+    // serveur n'a pas pu rattacher à un joueur, à traiter depuis la console),
+    // `commandes` (adresse e-mail des acheteurs) et `retractations` : seul le
+    // serveur de la boutique les lit et les écrit.
     match /{document=**} {
       allow read, write: if false;
     }

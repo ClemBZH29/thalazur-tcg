@@ -76,3 +76,24 @@ export async function ecrire(compte, chemin, champs, masque = []) {
   if (reponse.status === 401) oublierJeton();
   if (!reponse.ok) throw new Error(`Écriture Firestore refusée (${reponse.status}) : ${chemin}`);
 }
+
+/** Une valeur typée de l'API REST, ramenée à du JavaScript (chaînes, nombres, booléens, dates). */
+function lireValeur(v = {}) {
+  if ("stringValue" in v) return v.stringValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("timestampValue" in v) return new Date(v.timestampValue);
+  if ("mapValue" in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, lireValeur(x)]));
+  return null;
+}
+
+/** Le document `chemin`, ou null s'il n'existe pas. */
+export async function lire(compte, chemin) {
+  const adresse = `https://firestore.googleapis.com/v1/projects/${compte.project_id}/databases/(default)/documents/${chemin}`;
+  const reponse = await fetch(adresse, { headers: { authorization: `Bearer ${await jetonGoogle(compte)}` } });
+  if (reponse.status === 404) return null;
+  if (reponse.status === 401) oublierJeton();
+  if (!reponse.ok) throw new Error(`Lecture Firestore refusée (${reponse.status}) : ${chemin}`);
+  const { fields = {} } = await reponse.json();
+  return lireValeur({ mapValue: { fields } });
+}

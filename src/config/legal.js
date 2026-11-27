@@ -70,7 +70,7 @@ export const LEGAL = {
    */
   conservationAns: 5,
   /** Date de dernière mise à jour de la politique (JJ/MM/AAAA). */
-  miseAJour: "16/11/2026",
+  miseAJour: "27/11/2026",
   hebergeur: {
     nom: "GitHub, Inc. (GitHub Pages)",
     adresse: "88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis",
@@ -83,5 +83,17 @@ export const LEGAL = {
   sousTraitant: {
     nom: "Google Ireland Limited (Firebase)",
     adresse: "Gordon House, Barrow Street, Dublin 4, Irlande",
+  },
+  /**
+   * La boutique (achats en euros) : le prestataire de paiement, le service
+   * d'envoi des e-mails et l'hébergeur du serveur qui reçoit la confirmation
+   * de Stripe (worker/boutique). Adresses relevées le 27/11/2026.
+   */
+  boutique: {
+    paiement: { nom: "Stripe Payments Europe, Limited", adresse: "1 Grand Canal Street Lower, Grand Canal Dock, Dublin, D02 H210, Irlande" },
+    courriel: { nom: "Sendinblue SAS (Brevo)", adresse: "17 rue Salneuve, 75017 Paris" },
+    serveur: { nom: "Cloudflare, Inc. (Workers)", adresse: "101 Townsend Street, San Francisco, CA 94107, États-Unis" },
+    /** Les pièces d'une vente se gardent dix ans (article L. 123-22 du Code de commerce). */
+    conservationAns: 10,
   },
 };

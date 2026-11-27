@@ -48,6 +48,15 @@ export const COLLECTIONS = {
   },
 };
 
+/**
+ * L'adresse du serveur de la boutique (worker/boutique), donnée par
+ * `npm run boutique:deployer` : c'est lui qui sert le formulaire de
+ * rétractation, « Renoncer au contrat ici » (GET /renoncer). Tant qu'elle
+ * manque, le lien ne s'affiche nulle part.
+ */
+export const SERVEUR = null;
+export const RENONCER = SERVEUR ? `${SERVEUR.replace(/\/$/, "")}/renoncer` : null;
+
 /** Les conditions de vente, telles que la page de paiement les cite. */
 export const CONDITIONS = "https://thalazur.io/conditions-de-vente.html";
 

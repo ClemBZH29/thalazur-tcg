@@ -4,6 +4,9 @@ import { signatureValide } from "../worker/boutique/src/stripe.js";
 import { lireAchat } from "../worker/boutique/src/achat.js";
 import { ecrire, oublierJeton, valeur } from "../worker/boutique/src/firestore.js";
 import serveur from "../worker/boutique/src/index.js";
+import { accuseRetractation, confirmation, dateParis, euros } from "../worker/boutique/src/courriel.js";
+import { numeroDeCommande } from "../worker/boutique/src/achat.js";
+import { CONSENTEMENT } from "../src/config/boutique.js";
 import { COLLECTIONS, EN_VENTE, boutiqueOuverte, estCollection } from "../src/config/boutique.js";
 
 const SECRET = "whsec_essai";
@@ -240,7 +243,7 @@ describe("le serveur, de bout en bout", () => {
     const corps = JSON.stringify(evenement());
     await appeler(corps);
     await appeler(corps);
-    const fiches = appels.filter((a) => a.adresse.includes("firestore"))
+    const fiches = appels.filter((a) => a.adresse.includes("/documents/achats/"))
       .map((a) => JSON.parse(a.options.body).fields.collections);
     expect(fiches).toHaveLength(2);
     expect(fiches[1]).toEqual(fiches[0]);
@@ -284,5 +287,118 @@ describe("le serveur, de bout en bout", () => {
     fauxReseau();
     expect((await appeler("", { chemin: "/" })).status).toBe(404);
     expect((await appeler("", { methode: "GET" })).status).toBe(405);
+  });
+});
+
+/* ── La confirmation de commande et la rétractation (27/11/2026) ─────────── */
+
+/** Un Firestore en mémoire derrière l'API REST, et Brevo qui note ses envois. */
+function fauxServices({ brevo = 201 } = {}) {
+  const docs = new Map(), envois = [];
+  vi.stubGlobal("fetch", vi.fn(async (adresse, options = {}) => {
+    const a = String(adresse);
+    if (a.startsWith("https://oauth2.googleapis.com/")) return new Response(JSON.stringify({ access_token: "j", expires_in: 3600 }));
+    if (a.startsWith("https://api.brevo.com/")) { envois.push(JSON.parse(options.body)); return new Response("{}", { status: brevo }); }
+    if (a.startsWith("https://thalazur.io/")) return new Response("<html>CGV</html>");
+    const chemin = decodeURIComponent(a.split("/documents/")[1].split("?")[0]);
+    if (options.method === "PATCH") {
+      const champs = JSON.parse(options.body).fields;
+      docs.set(chemin, { ...(a.includes("updateMask") ? docs.get(chemin) : {}), ...champs });
+      return new Response("{}");
+    }
+    return docs.has(chemin) ? new Response(JSON.stringify({ fields: docs.get(chemin) })) : new Response("{}", { status: 404 });
+  }));
+  return { docs, envois };
+}
+
+describe("confirmation de commande", () => {
+  async function payer(env = {}, objet = {}) {
+    const { compte } = await compteDeService();
+    const corps = JSON.stringify(evenement({ customer_details: { email: "lea@exemple.fr", name: "Léa" }, ...objet }));
+    return serveur.fetch(new Request("https://boutique.exemple/stripe", { method: "POST", headers: { "stripe-signature": await signer(corps) }, body: corps }),
+      { STRIPE_WEBHOOK_SECRET: SECRET, FIREBASE_SERVICE_ACCOUNT: JSON.stringify(compte), BREVO_API_KEY: "cle", ...env });
+  }
+
+  test("le numéro de commande vient de la référence de Stripe", () => {
+    expect(numeroDeCommande("cs_live_a1B2c3D4e5F6g7")).toBe("TH-C3D4E5F6G7");
+    expect(numeroDeCommande("")).toBeNull();
+  });
+
+  test("livrée, la commande est notée à part et confirmée une seule fois, CGV jointes", async () => {
+    const { docs, envois } = fauxServices();
+    expect(await (await payer()).text()).toBe("Livré");
+    const numero = numeroDeCommande("cs_live_a1B2");
+    const commande = docs.get(`commandes/${numero}`);
+    expect(commande.courrielAcheteur).toEqual({ stringValue: "lea@exemple.fr" });
+    expect(commande.courriel).toEqual({ stringValue: "envoye" });
+    expect(JSON.stringify(docs.get(`achats/${JOUEUR}`))).not.toContain("lea@exemple.fr");
+    expect(envois).toHaveLength(1);
+    expect(envois[0].to).toEqual([{ email: "lea@exemple.fr", name: "Léa" }]);
+    expect(envois[0].textContent).toContain(CONSENTEMENT.site);
+    expect(envois[0].textContent).toContain(`/renoncer?commande=${numero}`);
+    expect(envois[0].attachment[0].name).toBe("conditions-de-vente.html");
+    await payer();
+    expect(envois).toHaveLength(1);
+  });
+
+  test("Brevo en panne : livré quand même, la commande garde la trace de l'échec", async () => {
+    const { docs } = fauxServices({ brevo: 500 });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await (await payer()).text()).toBe("Livré");
+    expect(docs.get(`commandes/${numeroDeCommande("cs_live_a1B2")}`).courriel).toEqual({ stringValue: "echec" });
+  });
+
+  test("les textes : prix, date de Paris, renonciation mot pour mot", () => {
+    expect(euros(299)).toBe("2,99 €");
+    expect(dateParis(new Date("2026-12-01T08:05:00Z"))).toBe("01/12/2026 à 09:05");
+    const m = confirmation({ numero: "TH-X", collection: "salamangre", montant: 299, date: new Date("2026-12-01T08:05:00Z"), nom: "<b>" }, "https://s/renoncer");
+    expect(m.sujet).toBe("Votre achat : Famille Salamangre (commande TH-X)");
+    expect(m.html).not.toContain("<b><");
+    expect(m.html).toContain("&lt;b&gt;");
+    expect(accuseRetractation({ date: new Date("2026-12-02T10:00:00Z"), courriel: "a@b.fr" }, { numero: "TH-X", collection: "salamangre" }).texte).toContain("02/12/2026 à 11:00");
+  });
+});
+
+describe("renoncer au contrat", () => {
+  async function declarer(champs, env = {}) {
+    const { compte } = await compteDeService();
+    return serveur.fetch(new Request("https://boutique.exemple/renoncer", { method: "POST", body: new URLSearchParams(champs) }),
+      { FIREBASE_SERVICE_ACCOUNT: JSON.stringify(compte), BREVO_API_KEY: "cle", ...env });
+  }
+  const commande = (docs) => docs.set("commandes/TH-ABCDEF1234", {
+    numero: { stringValue: "TH-ABCDEF1234" }, collection: { stringValue: "salamangre" }, uid: { stringValue: JOUEUR },
+    courrielAcheteur: { stringValue: "Lea@Exemple.fr" }, date: { timestampValue: "2026-12-01T08:00:00Z" }, reel: { booleanValue: true },
+  });
+
+  test("le formulaire s'affiche, prérempli par le lien de l'e-mail", async () => {
+    fauxServices();
+    const r = await serveur.fetch(new Request("https://boutique.exemple/renoncer?commande=TH-ABCDEF1234"), {});
+    expect(r.headers.get("content-type")).toContain("text/html");
+    const html = await r.text();
+    expect(html).toContain('value="TH-ABCDEF1234"');
+    expect(html).toContain("Confirmer la rétractation");
+  });
+
+  test("commande et adresse concordantes : déclaration notée, accusé à l'acheteur, alerte au vendeur", async () => {
+    const { docs, envois } = fauxServices();
+    commande(docs);
+    const html = await (await declarer({ commande: "th-abcdef1234", courriel: "lea@exemple.fr", nom: "Léa" })).text();
+    expect(html).toContain("Rétractation reçue");
+    expect(docs.get("retractations/TH-ABCDEF1234").courriel).toEqual({ stringValue: "lea@exemple.fr" });
+    expect(envois.map((e) => e.to[0].email)).toEqual(["lea@exemple.fr", "contact@thalazur.io"]);
+    expect(envois[1].replyTo).toEqual({ email: "lea@exemple.fr" });
+    // Une seconde déclaration ne renvoie rien.
+    expect(await (await declarer({ commande: "TH-ABCDEF1234", courriel: "lea@exemple.fr" })).text()).toContain("déjà été reçue");
+    expect(envois).toHaveLength(2);
+  });
+
+  test("une autre adresse, un numéro inconnu ou le champ piège : rien n'est envoyé", async () => {
+    const { docs, envois } = fauxServices();
+    commande(docs);
+    expect(await (await declarer({ commande: "TH-ABCDEF1234", courriel: "autre@exemple.fr" })).text()).toContain("Nous ne trouvons pas");
+    expect(await (await declarer({ commande: "TH-0000000000", courriel: "lea@exemple.fr" })).text()).toContain("Nous ne trouvons pas");
+    await declarer({ commande: "TH-ABCDEF1234", courriel: "lea@exemple.fr", site: "spam" });
+    expect(envois).toHaveLength(0);
+    expect(docs.has("retractations/TH-ABCDEF1234")).toBe(false);
   });
 });

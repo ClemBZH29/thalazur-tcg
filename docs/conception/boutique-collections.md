@@ -136,8 +136,6 @@ La fiche, selon le joueur :
 ## Ce qui reste à construire
 
 - La bordure et la typographie de l'ensemble du Solstice Noir (gagné en jeu : la règle ne peut pas le vérifier contre `achats/{uid}`).
-- L'e-mail envoyé à la livraison, qui confirme l'achat et la renonciation, et le lien « Renoncer au contrat ici » avec son accusé de réception : les deux demandent un service d'envoi d'e-mails, à choisir.
-- Stripe dans la page Confidentialité, et le lien vers les conditions de vente au pied du site.
 
 ## Tests
 
@@ -146,3 +144,50 @@ La fiche, selon le joueur :
 `tests/boutique-liens.test.js` : les deux textes de consentement (mêmes termes, lien vers la page publiée), la nature d'une clé, chaque écart qu'un lien peut présenter, et le bilan par collection (lien manquant, en double, sans collection, catalogue qui pointe ailleurs).
 
 `tests/boutique-worker.test.js` : le catalogue (prix, forme des liens, interrupteur), signature (bon secret, mauvais secret, corps retouché, envoi périmé), décision (chaque ligne du tableau, dont un UID en forme de chemin), écriture (format typé, assertion vérifiée avec la clé publique, jeton réutilisé), et le serveur de bout en bout avec un faux réseau (livraison, envoi rejoué, signature fausse, paiement de test, paiement sans compte, panne de Firestore).
+
+
+## La confirmation de commande et la rétractation (27/11/2026)
+
+**Le service d'envoi : Brevo** (Sendinblue SAS, France), choisi pour ses
+données hébergées dans l'Union européenne, son API HTTP qu'un Worker appelle
+sans SDK, et son offre gratuite (300 e-mails par jour). L'expéditeur est
+`contact@thalazur.io` : le domaine thalazur.io doit être authentifié chez
+Brevo (enregistrements DNS DKIM, DMARC, et le code de vérification), sans
+quoi les messages partent en indésirables. Secret : `BREVO_API_KEY`.
+
+**La confirmation** (`worker/boutique/src/courriel.js`). À la livraison, le
+serveur note la commande dans `commandes/{numéro}` (numéro « TH- » et les
+dix derniers caractères de la référence de Stripe ; adresse et nom donnés à
+Stripe, `customer_details`), puis envoie la confirmation : commande, date,
+article, prix, livraison, la demande de livraison immédiate mot pour mot
+(`CONSENTEMENT.site`), le lien de rétractation, l'identité du vendeur, et les
+conditions de vente du jour en pièce jointe (la page publiée, relue à
+l'envoi). C'est le support durable de la vente à distance. Une seule fois :
+`courriel: "envoye"` dans la commande arrête les envois rejoués par Stripe ;
+un échec d'envoi est noté (`courriel: "echec"`) sans faire échouer la
+livraison. L'adresse de l'acheteur ne va jamais dans `achats/{uid}`, que le
+joueur lit : `commandes` et `retractations` sont fermés aux navigateurs.
+
+**La rétractation** (`worker/boutique/src/renoncer.js`). Le serveur sert le
+formulaire « Renoncer au contrat ici » (`GET /renoncer`, prérempli par
+`?commande=` depuis l'e-mail), sans script. `POST /renoncer` demande le
+numéro et l'adresse donnée au paiement : l'accusé ne part qu'à l'adresse de
+la commande, pour que le formulaire ne serve pas à écrire à n'importe qui.
+La déclaration est notée dans `retractations/{numéro}` avec sa date ;
+l'acheteur reçoit l'accusé (date et heure), le vendeur une alerte avec
+réponse directe à l'acheteur. Une seconde déclaration ne renvoie rien. Un
+champ piège écarte les robots.
+
+**Sur le site.** `SERVEUR` (`src/config/boutique.js`) : l'adresse du
+serveur, à renseigner ; tant qu'elle manque, le lien de rétractation ne
+s'affiche pas. Avec la vente ouverte, le pied du site porte « Conditions de
+vente » et « Renoncer au contrat ici », comme la mention du rayon. La page
+Confidentialité a un bloc « Achats dans la boutique » (Stripe, Brevo,
+Cloudflare, conservation de dix ans).
+
+**À la mise en place**, en plus de la liste plus haut :
+
+```
+npm run boutique:secret -- BREVO_API_KEY     # clé API de Brevo (SMTP & API → Clés API)
+npm run boutique:deployer                     # le serveur, avec la confirmation et /renoncer
+```

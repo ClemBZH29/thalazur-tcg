@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icone from "../components/Icone.jsx";
-import { COLLECTIONS, CONSENTEMENT, adresseAchat, equiperCollection, prixAffiche } from "../config/boutique.js";
+import { COLLECTIONS, CONSENTEMENT, adresseAchat, equiperCollection, prixAffiche, RENONCER } from "../config/boutique.js";
 import { DOS_PAR_ID, dosChoisi, dosDisponibles } from "../config/dos.js";
 import { LEGAL } from "../config/legal.js";
 import { BOOSTERS } from "../extensions/index.js";
@@ -521,6 +521,7 @@ export default function RayonCollections() {
       <p className="col-mention">
         Paiement sécurisé par Stripe. La collection est rattachée à votre compte Google et arrive dans
         la minute. <a href={CONDITIONS} target="_blank" rel="noopener">Conditions de vente</a>
+        {RENONCER && <>{" · "}<a href={RENONCER} target="_blank" rel="noopener">Renoncer au contrat ici</a></>}
       </p>
       {ouverte && <Volet cle={ouverte} classement={classement} onFermer={fermer} />}
     </section>
