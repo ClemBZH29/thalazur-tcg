@@ -91,7 +91,11 @@ export async function envoyer(env, { a, nom, sujet, texte, html, pieces = [], re
       ...(pieces.length ? { attachment: pieces } : {}),
     }),
   });
-  if (!reponse.ok) throw new Error(`Brevo a refusé l'envoi (${reponse.status})`);
+  if (!reponse.ok) {
+    // Le motif de Brevo ({ code, message }) dit quoi corriger ; il ne contient pas la clé.
+    const motif = await reponse.json().then((j) => [j.code, j.message].filter(Boolean).join(" : ")).catch(() => "");
+    throw new Error(`Brevo a refusé l'envoi (${reponse.status})${motif ? ` : ${motif.slice(0, 300)}` : ""}`);
+  }
 }
 
 /** Les conditions de vente du jour, en pièce jointe ; rien si la page ne répond pas. */
