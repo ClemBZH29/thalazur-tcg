@@ -519,8 +519,9 @@ export default function RayonCollections() {
       </div>
       <RemiseAZero />
       <p className="col-mention">
-        Paiement sécurisé par Stripe. La collection est rattachée à votre compte Google et arrive dans
-        la minute. <a href={CONDITIONS} target="_blank" rel="noopener">Conditions de vente</a>
+        Paiement sécurisé par Stripe. Acheter demande d'être connecté avec un compte Google : la
+        collection y est rattachée et arrive dans la minute. Elle est personnelle : elle ne se
+        revend, ne s'échange ni ne se transfère. <a href={CONDITIONS} target="_blank" rel="noopener">Conditions de vente</a>
       </p>
       {ouverte && <Volet cle={ouverte} classement={classement} onFermer={fermer} />}
     </section>

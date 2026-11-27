@@ -44,8 +44,8 @@ export function lireAchat(evenement, testeurs = []) {
   // Le numéro de commande montré à l'acheteur, tiré de la référence de
   // Stripe : il sert à retrouver la commande (confirmation, réclamation).
   const numero = numeroDeCommande(fiche.session);
-  // L'adresse donnée à Stripe, pour la confirmation de commande. Elle ne va
-  // pas dans `achats/{uid}`, que le joueur lit, mais dans `commandes/`.
+  // L'adresse donnée à Stripe, pour la confirmation de commande : elle sert à
+  // l'envoi et n'est écrite nulle part.
   const details = session.customer_details ?? {};
   const acheteur = {
     courriel: typeof details.email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email) ? details.email.slice(0, 254) : null,

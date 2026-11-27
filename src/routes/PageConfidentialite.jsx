@@ -281,9 +281,14 @@ function BlocBoutique() {
             <td>Cloud Firestore, avec votre partie</td>
           </tr>
           <tr>
-            <td>Numéro de commande, adresse e-mail et nom donnés à Stripe</td>
-            <td>Vous envoyer la confirmation de commande, prouver la vente, prouver l'accord donné à la livraison immédiate, traiter une demande de remboursement</td>
-            <td>Cloud Firestore, dans une fiche que seul le vendeur lit ; envoi par {courriel.nom}</td>
+            <td>Numéro de commande, nom donné à Stripe, texte et date de la case cochée avant le paiement</td>
+            <td>Prouver la vente et l'accord donné à la livraison immédiate, traiter une demande de remboursement</td>
+            <td>Cloud Firestore, dans une fiche que seul le vendeur lit</td>
+          </tr>
+          <tr>
+            <td>Adresse e-mail donnée à Stripe</td>
+            <td>Vous envoyer la confirmation de commande</td>
+            <td>Transmise à {courriel.nom} pour l'envoi, puis non conservée par le vendeur (Stripe la garde avec le paiement)</td>
           </tr>
         </tbody>
       </table>
@@ -292,10 +297,13 @@ function BlocBoutique() {
         RGPD) et les obligations légales du vendeur, comptables et de
         confirmation de commande (article 6.1.c). <b>Destinataires :</b>{" "}
         {paiement.nom} ({paiement.adresse}), responsable des données de
-        paiement qu'il traite pour son propre compte ; {courriel.nom} ({courriel.adresse}),
+        paiement qu'il traite pour ses propres finalités, et sous-traitant pour
+        celles qu'il traite pour le compte du vendeur ; {courriel.nom} ({courriel.adresse}),
         sous-traitant pour l'envoi des e-mails, qui héberge ses données dans
-        l'Union européenne ; {serveur.nom} ({serveur.adresse}), qui héberge le
-        serveur de la boutique, par lequel passe la confirmation du paiement. <b>Durée :</b> les pièces d'une vente
+        l'Union européenne ; {serveur.nom} ({serveur.adresse}), sous-traitant
+        qui héberge le serveur de la boutique, par lequel passe la confirmation
+        du paiement. Chacun est lié au vendeur par un accord de sous-traitance
+        (article 28 du RGPD). <b>Durée :</b> les pièces d'une vente
         se gardent {conservationAns} ans (article L. 123-22 du Code de
         commerce) ; supprimer votre compte efface vos collections, pas ces
         pièces.

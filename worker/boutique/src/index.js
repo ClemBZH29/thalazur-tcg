@@ -4,8 +4,10 @@
  * `POST /stripe`, appelée par Stripe quand un paiement aboutit. Le serveur
  * vérifie la signature, décide (achat.js), puis écrit la collection dans
  * `achats/{uid}` : le site, qui écoute ce document, la voit arriver. Il note
- * la commande dans `commandes/{numéro}` (adresse de l'acheteur comprise, que
- * seul ce serveur lit) et envoie la confirmation par e-mail (courriel.js).
+ * la commande dans `commandes/{numéro}` (que seul ce serveur lit) et envoie
+ * la confirmation par e-mail (courriel.js). L'adresse de l'acheteur sert à
+ * cet envoi et n'est pas gardée (minimisation, avis juridique du
+ * 27/11/2026) : Stripe la conserve avec le paiement.
  * Il ne détient aucune clé de Stripe et n'appelle jamais Stripe.
  *
  * Pas de formulaire de rétractation : le droit est écarté dès la livraison
@@ -47,17 +49,18 @@ async function noterEtConfirmer(compte, env, achat) {
   const commande = {
     numero: achat.numero, session: achat.fiche.session, uid: achat.uid, collection: achat.collection,
     date: achat.fiche.date, montant: achat.fiche.montant ?? 0, reel: achat.fiche.reel, cgv: achat.fiche.cgv,
-    courrielAcheteur: achat.acheteur?.courriel ?? null, nom: achat.acheteur?.nom ?? null,
+    nom: achat.acheteur?.nom ?? null,
     // La preuve de l'accord exprès à la livraison immédiate et de la perte du
     // droit de rétractation : le texte exact de la case de Stripe, et si elle
     // a été cochée (Stripe ne laisse pas payer sans), à la date du paiement.
     consentement: { texte: CONSENTEMENT.stripe, coche: achat.fiche.cgv, date: achat.fiche.date },
   };
   await ecrire(compte, chemin, commande, Object.keys(commande));
-  if (avant?.courriel === "envoye" || !achat.acheteur?.courriel || !env.BREVO_API_KEY) return;
+  const adresse = achat.acheteur?.courriel;
+  if (avant?.courriel === "envoye" || !adresse || !env.BREVO_API_KEY) return;
   try {
     const m = confirmation(commande);
-    await envoyer(env, { a: commande.courrielAcheteur, nom: commande.nom, sujet: m.sujet, texte: m.texte, html: m.html, pieces: await conditionsJointes() });
+    await envoyer(env, { a: adresse, nom: commande.nom, sujet: m.sujet, texte: m.texte, html: m.html, pieces: await conditionsJointes() });
     await ecrire(compte, chemin, { courriel: "envoye" }, ["courriel"]);
   } catch (erreur) {
     console.error(`Confirmation à renvoyer (${achat.numero}) : ${erreur.message}`);

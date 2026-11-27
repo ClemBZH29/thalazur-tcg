@@ -329,7 +329,8 @@ describe("confirmation de commande", () => {
     expect(await (await payer()).text()).toBe("Livré");
     const numero = numeroDeCommande("cs_live_a1B2");
     const commande = docs.get(`commandes/${numero}`);
-    expect(commande.courrielAcheteur).toEqual({ stringValue: "lea@exemple.fr" });
+    expect(JSON.stringify(commande)).not.toContain("lea@exemple.fr");
+    expect(commande.nom).toEqual({ stringValue: "Léa" });
     expect(commande.courriel).toEqual({ stringValue: "envoye" });
     expect(JSON.stringify(docs.get(`achats/${JOUEUR}`))).not.toContain("lea@exemple.fr");
     expect(envois).toHaveLength(1);

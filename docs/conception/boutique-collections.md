@@ -157,15 +157,17 @@ quoi les messages partent en indésirables. Secret : `BREVO_API_KEY`.
 
 **La confirmation** (`worker/boutique/src/courriel.js`). À la livraison, le
 serveur note la commande dans `commandes/{numéro}` (numéro « TH- » et les
-dix derniers caractères de la référence de Stripe ; adresse et nom donnés à
-Stripe, `customer_details`), puis envoie la confirmation : commande, date,
+dix derniers caractères de la référence de Stripe ; nom donné à Stripe), puis
+envoie la confirmation à l'adresse donnée à Stripe (`customer_details`) : commande, date,
 article, prix, livraison, la demande de livraison immédiate mot pour mot
 (`CONSENTEMENT.site`), l'identité du vendeur, et les conditions de vente du
 jour en pièce jointe (la page publiée, relue à l'envoi). Une seule fois :
 `courriel: "envoye"` dans la commande arrête les envois rejoués par Stripe ;
 un échec d'envoi est noté (`courriel: "echec"`) sans faire échouer la
-livraison. L'adresse de l'acheteur ne va jamais dans `achats/{uid}`, que le
-joueur lit : `commandes` est fermé aux navigateurs.
+livraison. L'adresse de l'acheteur n'est écrite nulle part (minimisation,
+avis juridique du 27/11/2026) : Stripe la garde avec le paiement, c'est là
+qu'on la retrouve pour renvoyer une confirmation. `commandes` est fermé aux
+navigateurs.
 
 **La preuve de l'accord.** La commande garde `consentement` : le texte exact
 de la case de Stripe (`CONSENTEMENT.stripe`), si elle a été cochée, et la
