@@ -8,9 +8,10 @@
  * seul ce serveur lit) et envoie la confirmation par e-mail (courriel.js).
  * Il ne détient aucune clé de Stripe et n'appelle jamais Stripe.
  *
- * `GET /renoncer` et `POST /renoncer` : la fonction de rétractation
- * (renoncer.js), qui note la déclaration dans `retractations/{numéro}` et en
- * accuse réception.
+ * Pas de formulaire de rétractation : le droit est écarté dès la livraison
+ * (article L. 221-28, 13° du Code de la consommation), avis juridique du
+ * 27/11/2026. Ce qui compte est la preuve de l'accord exprès, gardée dans la
+ * commande (`consentement`).
  *
  * Secrets (jamais dans le dépôt) :
  *  - STRIPE_WEBHOOK_SECRET       secret de signature du webhook réel ;
@@ -28,9 +29,8 @@
 import { signatureValide } from "./stripe.js";
 import { lireAchat } from "./achat.js";
 import { ecrire, lire } from "./firestore.js";
-import { accuseRetractation, alerteRetractation, conditionsJointes, confirmation, dateParis, envoyer } from "./courriel.js";
-import { confirmee, formulaire, introuvable } from "./renoncer.js";
-import { LEGAL } from "../../../src/config/legal.js";
+import { conditionsJointes, confirmation, envoyer } from "./courriel.js";
+import { CONSENTEMENT } from "../../../src/config/boutique.js";
 
 const reponse = (message, status = 200) =>
   new Response(message, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
@@ -40,7 +40,7 @@ const reponse = (message, status = 200) =>
  * seule fois (un envoi rejoué par Stripe ne la renvoie pas). Un échec d'envoi
  * est noté dans la commande (`courriel`) sans faire échouer la livraison.
  */
-async function noterEtConfirmer(compte, env, achat, origine) {
+async function noterEtConfirmer(compte, env, achat) {
   if (!achat.numero) return;
   const chemin = `commandes/${achat.numero}`;
   const avant = await lire(compte, chemin);
@@ -48,11 +48,15 @@ async function noterEtConfirmer(compte, env, achat, origine) {
     numero: achat.numero, session: achat.fiche.session, uid: achat.uid, collection: achat.collection,
     date: achat.fiche.date, montant: achat.fiche.montant ?? 0, reel: achat.fiche.reel, cgv: achat.fiche.cgv,
     courrielAcheteur: achat.acheteur?.courriel ?? null, nom: achat.acheteur?.nom ?? null,
+    // La preuve de l'accord exprès à la livraison immédiate et de la perte du
+    // droit de rétractation : le texte exact de la case de Stripe, et si elle
+    // a été cochée (Stripe ne laisse pas payer sans), à la date du paiement.
+    consentement: { texte: CONSENTEMENT.stripe, coche: achat.fiche.cgv, date: achat.fiche.date },
   };
   await ecrire(compte, chemin, commande, Object.keys(commande));
   if (avant?.courriel === "envoye" || !achat.acheteur?.courriel || !env.BREVO_API_KEY) return;
   try {
-    const m = confirmation(commande, `${origine}/renoncer?commande=${encodeURIComponent(achat.numero)}`);
+    const m = confirmation(commande);
     await envoyer(env, { a: commande.courrielAcheteur, nom: commande.nom, sujet: m.sujet, texte: m.texte, html: m.html, pieces: await conditionsJointes() });
     await ecrire(compte, chemin, { courriel: "envoye" }, ["courriel"]);
   } catch (erreur) {
@@ -61,49 +65,9 @@ async function noterEtConfirmer(compte, env, achat, origine) {
   }
 }
 
-/** POST /renoncer : la déclaration, vérifiée contre la commande, puis l'accusé de réception. */
-async function renoncer(requete, env) {
-  const f = await requete.formData().catch(() => null);
-  const champ = (n, max) => String(f?.get(n) ?? "").trim().slice(0, max);
-  const numero = champ("commande", 20).toUpperCase().replace(/\s+/g, "");
-  const courriel = champ("courriel", 254);
-  const nom = champ("nom", 120);
-  if (champ("site", 200)) return formulaire(numero); // le champ piège : un robot l'a rempli
-  if (!/^TH-[A-Z0-9]{4,12}$/.test(numero) || !courriel.includes("@")) return introuvable(numero);
-  const compte = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT);
-  const commande = await lire(compte, `commandes/${numero}`);
-  if (!commande || String(commande.courrielAcheteur || "").toLowerCase() !== courriel.toLowerCase()) return introuvable(numero);
-  const deja = await lire(compte, `retractations/${numero}`);
-  if (deja?.date) return confirmee(numero, dateParis(deja.date), true);
-  const demande = { numero, courriel, nom: nom || null, date: new Date() };
-  await ecrire(compte, `retractations/${numero}`, demande);
-  try {
-    const a = accuseRetractation(demande, commande);
-    await envoyer(env, { a: courriel, nom, sujet: a.sujet, texte: a.texte, html: a.html });
-    const v = alerteRetractation(demande, commande);
-    await envoyer(env, { a: LEGAL.contact, sujet: v.sujet, texte: v.texte, html: v.html, repondreA: courriel });
-  } catch (erreur) {
-    console.error(`Accusé de rétractation à renvoyer (${numero}) : ${erreur.message}`);
-  }
-  return confirmee(numero, dateParis(demande.date));
-}
-
 export default {
   async fetch(requete, env) {
-    const adresse = new URL(requete.url);
-    if (adresse.pathname === "/renoncer") {
-      if (requete.method === "GET") return formulaire(adresse.searchParams.get("commande")?.slice(0, 20) || "");
-      if (requete.method === "POST") {
-        try {
-          return await renoncer(requete, env);
-        } catch (erreur) {
-          console.error(`Rétractation en panne : ${erreur.message}`);
-          return formulaire("", `Le formulaire est momentanément indisponible. Écrivez à ${LEGAL.contact} : votre message vaut déclaration.`);
-        }
-      }
-      return reponse("Méthode refusée", 405);
-    }
-    if (adresse.pathname !== "/stripe") return reponse("Introuvable", 404);
+    if (new URL(requete.url).pathname !== "/stripe") return reponse("Introuvable", 404);
     if (requete.method !== "POST") return reponse("Méthode refusée", 405);
 
     const corps = await requete.text();
@@ -133,7 +97,7 @@ export default {
           // Les accents graves protègent le trait d'union du nom de champ.
           [`collections.\`${achat.collection}\``, "maj"],
         );
-        await noterEtConfirmer(compte, env, achat, adresse.origin);
+        await noterEtConfirmer(compte, env, achat);
         return reponse("Livré");
       }
       await ecrire(compte, `achatsSansCompte/${achat.fiche.session}`, { ...achat.fiche, raison: achat.raison, maj: new Date() });

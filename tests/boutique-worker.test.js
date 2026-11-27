@@ -4,7 +4,7 @@ import { signatureValide } from "../worker/boutique/src/stripe.js";
 import { lireAchat } from "../worker/boutique/src/achat.js";
 import { ecrire, oublierJeton, valeur } from "../worker/boutique/src/firestore.js";
 import serveur from "../worker/boutique/src/index.js";
-import { accuseRetractation, confirmation, dateParis, euros } from "../worker/boutique/src/courriel.js";
+import { confirmation, dateParis, euros } from "../worker/boutique/src/courriel.js";
 import { numeroDeCommande } from "../worker/boutique/src/achat.js";
 import { CONSENTEMENT } from "../src/config/boutique.js";
 import { COLLECTIONS, EN_VENTE, boutiqueOuverte, estCollection } from "../src/config/boutique.js";
@@ -335,7 +335,8 @@ describe("confirmation de commande", () => {
     expect(envois).toHaveLength(1);
     expect(envois[0].to).toEqual([{ email: "lea@exemple.fr", name: "Léa" }]);
     expect(envois[0].textContent).toContain(CONSENTEMENT.site);
-    expect(envois[0].textContent).toContain(`/renoncer?commande=${numero}`);
+    expect(commande.consentement.mapValue.fields.texte).toEqual({ stringValue: CONSENTEMENT.stripe });
+    expect(commande.consentement.mapValue.fields.coche).toEqual({ booleanValue: true });
     expect(envois[0].attachment[0].name).toBe("conditions-de-vente.html");
     await payer();
     expect(envois).toHaveLength(1);
@@ -351,54 +352,10 @@ describe("confirmation de commande", () => {
   test("les textes : prix, date de Paris, renonciation mot pour mot", () => {
     expect(euros(299)).toBe("2,99 €");
     expect(dateParis(new Date("2026-12-01T08:05:00Z"))).toBe("01/12/2026 à 09:05");
-    const m = confirmation({ numero: "TH-X", collection: "salamangre", montant: 299, date: new Date("2026-12-01T08:05:00Z"), nom: "<b>" }, "https://s/renoncer");
+    const m = confirmation({ numero: "TH-X", collection: "salamangre", montant: 299, date: new Date("2026-12-01T08:05:00Z"), nom: "<b>" });
     expect(m.sujet).toBe("Votre achat : Famille Salamangre (commande TH-X)");
     expect(m.html).not.toContain("<b><");
     expect(m.html).toContain("&lt;b&gt;");
-    expect(accuseRetractation({ date: new Date("2026-12-02T10:00:00Z"), courriel: "a@b.fr" }, { numero: "TH-X", collection: "salamangre" }).texte).toContain("02/12/2026 à 11:00");
-  });
-});
-
-describe("renoncer au contrat", () => {
-  async function declarer(champs, env = {}) {
-    const { compte } = await compteDeService();
-    return serveur.fetch(new Request("https://boutique.exemple/renoncer", { method: "POST", body: new URLSearchParams(champs) }),
-      { FIREBASE_SERVICE_ACCOUNT: JSON.stringify(compte), BREVO_API_KEY: "cle", ...env });
-  }
-  const commande = (docs) => docs.set("commandes/TH-ABCDEF1234", {
-    numero: { stringValue: "TH-ABCDEF1234" }, collection: { stringValue: "salamangre" }, uid: { stringValue: JOUEUR },
-    courrielAcheteur: { stringValue: "Lea@Exemple.fr" }, date: { timestampValue: "2026-12-01T08:00:00Z" }, reel: { booleanValue: true },
-  });
-
-  test("le formulaire s'affiche, prérempli par le lien de l'e-mail", async () => {
-    fauxServices();
-    const r = await serveur.fetch(new Request("https://boutique.exemple/renoncer?commande=TH-ABCDEF1234"), {});
-    expect(r.headers.get("content-type")).toContain("text/html");
-    const html = await r.text();
-    expect(html).toContain('value="TH-ABCDEF1234"');
-    expect(html).toContain("Confirmer la rétractation");
-  });
-
-  test("commande et adresse concordantes : déclaration notée, accusé à l'acheteur, alerte au vendeur", async () => {
-    const { docs, envois } = fauxServices();
-    commande(docs);
-    const html = await (await declarer({ commande: "th-abcdef1234", courriel: "lea@exemple.fr", nom: "Léa" })).text();
-    expect(html).toContain("Rétractation reçue");
-    expect(docs.get("retractations/TH-ABCDEF1234").courriel).toEqual({ stringValue: "lea@exemple.fr" });
-    expect(envois.map((e) => e.to[0].email)).toEqual(["lea@exemple.fr", "contact@thalazur.io"]);
-    expect(envois[1].replyTo).toEqual({ email: "lea@exemple.fr" });
-    // Une seconde déclaration ne renvoie rien.
-    expect(await (await declarer({ commande: "TH-ABCDEF1234", courriel: "lea@exemple.fr" })).text()).toContain("déjà été reçue");
-    expect(envois).toHaveLength(2);
-  });
-
-  test("une autre adresse, un numéro inconnu ou le champ piège : rien n'est envoyé", async () => {
-    const { docs, envois } = fauxServices();
-    commande(docs);
-    expect(await (await declarer({ commande: "TH-ABCDEF1234", courriel: "autre@exemple.fr" })).text()).toContain("Nous ne trouvons pas");
-    expect(await (await declarer({ commande: "TH-0000000000", courriel: "lea@exemple.fr" })).text()).toContain("Nous ne trouvons pas");
-    await declarer({ commande: "TH-ABCDEF1234", courriel: "lea@exemple.fr", site: "spam" });
-    expect(envois).toHaveLength(0);
-    expect(docs.has("retractations/TH-ABCDEF1234")).toBe(false);
+    expect(m.texte).not.toContain("renoncer");
   });
 });

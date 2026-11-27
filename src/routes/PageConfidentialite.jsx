@@ -282,13 +282,8 @@ function BlocBoutique() {
           </tr>
           <tr>
             <td>Numéro de commande, adresse e-mail et nom donnés à Stripe</td>
-            <td>Vous envoyer la confirmation de commande, prouver la vente, traiter une demande de rétractation ou de remboursement</td>
+            <td>Vous envoyer la confirmation de commande, prouver la vente, prouver l'accord donné à la livraison immédiate, traiter une demande de remboursement</td>
             <td>Cloud Firestore, dans une fiche que seul le vendeur lit ; envoi par {courriel.nom}</td>
-          </tr>
-          <tr>
-            <td>Déclaration de rétractation : numéro de commande, adresse e-mail, nom facultatif, date</td>
-            <td>Vous en accuser réception et y répondre</td>
-            <td>Cloud Firestore ; envoi par {courriel.nom}</td>
           </tr>
         </tbody>
       </table>
@@ -300,8 +295,7 @@ function BlocBoutique() {
         paiement qu'il traite pour son propre compte ; {courriel.nom} ({courriel.adresse}),
         sous-traitant pour l'envoi des e-mails, qui héberge ses données dans
         l'Union européenne ; {serveur.nom} ({serveur.adresse}), qui héberge le
-        serveur de la boutique, par lequel passent la confirmation du paiement
-        et le formulaire de rétractation. <b>Durée :</b> les pièces d'une vente
+        serveur de la boutique, par lequel passe la confirmation du paiement. <b>Durée :</b> les pièces d'une vente
         se gardent {conservationAns} ans (article L. 123-22 du Code de
         commerce) ; supprimer votre compte efface vos collections, pas ces
         pièces.

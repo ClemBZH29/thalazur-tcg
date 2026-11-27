@@ -15,7 +15,7 @@ import BoutonCompte from "./components/BoutonCompte.jsx";
 import { Compte } from "./jeu/Compte.jsx";
 import EcouteAchats from "./jeu/EcouteAchats.jsx";
 import EcouteCommunaute from "./jeu/EcouteCommunaute.jsx";
-import { RENONCER, sessionRetour } from "./config/boutique.js";
+import { sessionRetour } from "./config/boutique.js";
 import { RAYON_COLLECTIONS } from "./jeu/achats.js";
 import BandeauCookies from "./components/BandeauCookies.jsx";
 import ChoixPseudo from "./components/ChoixPseudo.jsx";
@@ -425,10 +425,9 @@ function Coque() {
           {!PLEIN.has(racine(chemin)) && (
             <footer className="pied-legal">
               <Lien vers="/confidentialite" actif={false}>Confidentialité et mentions légales</Lien>
-              {/* La vente ouverte : les conditions de vente et la rétractation, à un clic de partout. */}
+              {/* La vente ouverte : les conditions de vente, à un clic de partout. */}
               {RAYON_COLLECTIONS && (
-                <>{" · "}<a href={`${import.meta.env.BASE_URL}conditions-de-vente.html`} target="_blank" rel="noopener">Conditions de vente</a>
-                  {RENONCER && <>{" · "}<a href={RENONCER} target="_blank" rel="noopener">Renoncer au contrat ici</a></>}</>
+                <>{" · "}<a href={`${import.meta.env.BASE_URL}conditions-de-vente.html`} target="_blank" rel="noopener">Conditions de vente</a></>
               )}
               {mesureDisponible && (
                 <>{" · "}<button type="button" onClick={rouvrirBandeau}>Gérer les cookies</button></>

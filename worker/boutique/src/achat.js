@@ -42,7 +42,7 @@ export function lireAchat(evenement, testeurs = []) {
   };
 
   // Le numéro de commande montré à l'acheteur, tiré de la référence de
-  // Stripe : il sert à retrouver la commande (confirmation, rétractation).
+  // Stripe : il sert à retrouver la commande (confirmation, réclamation).
   const numero = numeroDeCommande(fiche.session);
   // L'adresse donnée à Stripe, pour la confirmation de commande. Elle ne va
   // pas dans `achats/{uid}`, que le joueur lit, mais dans `commandes/`.

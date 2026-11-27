@@ -1,7 +1,6 @@
 /**
- * Les e-mails de la boutique, envoyés par Brevo (Sendinblue SAS, France,
- * données hébergées dans l'Union européenne) : la confirmation de commande,
- * et l'accusé de réception d'une rétractation.
+ * L'e-mail de la boutique, envoyé par Brevo (Sendinblue SAS, France,
+ * données hébergées dans l'Union européenne) : la confirmation de commande.
  *
  * La confirmation est le « support durable » que la loi demande au vendeur à
  * distance : elle reprend la commande, le prix, la demande de livraison
@@ -51,9 +50,9 @@ const vendeur = () => [
 
 /**
  * La confirmation de commande. `commande` : { numero, collection, montant,
- * date, nom }. `lienRenoncer` : l'adresse du formulaire de rétractation.
+ * date, nom }.
  */
-export function confirmation(commande, lienRenoncer) {
+export function confirmation(commande) {
   const fiche = COLLECTIONS[commande.collection];
   const nomCollection = fiche?.nom || commande.collection;
   const { texte, html } = composer([
@@ -68,47 +67,9 @@ export function confirmation(commande, lienRenoncer) {
     "Livraison : la collection a été livrée sur votre compte de jeu. Vous pouvez l'équiper depuis votre profil.",
     `Votre demande de livraison immédiate : avant le paiement, vous avez coché la case suivante, sur le site puis sur la page de paiement : « ${CONSENTEMENT.site} »`,
     `Les conditions de vente en vigueur le jour de votre achat sont jointes à ce message. Elles sont aussi en ligne : ${CONDITIONS}`,
-    `Renoncer au contrat : ${lienRenoncer}`,
     `Vendeur : ${vendeur()}`,
   ]);
   return { sujet: `Votre achat : ${nomCollection} (commande ${commande.numero})`, texte, html };
-}
-
-/** L'accusé de réception d'une rétractation, envoyé à l'acheteur. */
-export function accuseRetractation(demande, commande) {
-  const nomCollection = COLLECTIONS[commande.collection]?.nom || commande.collection;
-  const { texte, html } = composer([
-    `Bonjour${demande.nom ? ` ${demande.nom}` : ""},`,
-    "Nous avons bien reçu votre déclaration de rétractation.",
-    [
-      ["Commande", commande.numero],
-      ["Article", `Collection ${nomCollection}`],
-      ["Déclaration reçue le", dateParis(demande.date)],
-      ["Adresse indiquée", demande.courriel],
-    ],
-    `Votre demande est traitée selon la section 7 des conditions de vente (${CONDITIONS}). Nous vous répondons sous 14 jours.`,
-    `Vendeur : ${vendeur()}`,
-  ]);
-  return { sujet: `Rétractation reçue (commande ${commande.numero})`, texte, html };
-}
-
-/** La même déclaration, pour le vendeur. */
-export function alerteRetractation(demande, commande) {
-  const { texte, html } = composer([
-    "Une déclaration de rétractation vient d'arriver par le formulaire.",
-    [
-      ["Commande", commande.numero],
-      ["Collection", commande.collection],
-      ["Compte", commande.uid || "inconnu"],
-      ["Payée le", dateParis(commande.date)],
-      ["Reçue le", dateParis(demande.date)],
-      ["Nom", demande.nom || "non indiqué"],
-      ["Adresse", demande.courriel],
-      ["Paiement réel", commande.reel ? "oui" : "non (test)"],
-    ],
-    "À traiter sous 14 jours (section 7 des conditions de vente).",
-  ]);
-  return { sujet: `Rétractation : ${commande.numero}`, texte, html };
 }
 
 /**
