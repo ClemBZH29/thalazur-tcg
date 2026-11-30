@@ -230,8 +230,9 @@ par des choix dans la page.
 ## La mise à jour 1.1.2, fusionnée à heure fixe (27/11/2026)
 
 `.github/workflows/maj-programmee.yml` fusionne la PR de `sujet/patch-1-1-2`
-dans main le 01/12/2026 à minuit, heure de Paris (cron 23 h UTC le 30/11,
-rattrapage à 23 h 20), puis appelle « Déploiement GitHub Pages ». Le
+dans main le 30/11/2026 à 23 h, heure de Paris (cron 22 h UTC, rattrapage à
+22 h 20 ; avancée d'une heure le 30/11/2026 : l'onglet Saison, le calendrier
+et la chasse suivent le jour du joueur et ne s'ouvrent qu'à minuit), puis appelle « Déploiement GitHub Pages ». Le
 workflow doit être sur main avant l'heure (GitHub ne lit les cron que sur la
 branche par défaut) : il arrive par sa propre petite PR,
 `sujet/maj-programmee`. Une fusion faite par le jeton des Actions ne
