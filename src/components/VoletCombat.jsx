@@ -9,7 +9,8 @@ import {
 } from "../donjon/fiches.js";
 
 /** Les PNJ alliés : les seules cartes qui descendent au Donjon. */
-const COMPAGNONS = new Set(cartesDonjon(BOOSTERS).allies.map(cleXP));
+const POOLS_VOLET = cartesDonjon(BOOSTERS);
+const COMPAGNONS = new Set([...POOLS_VOLET.allies, ...POOLS_VOLET.promo.allies].map(cleXP));
 export const estCompagnon = (c) => !!c?.ext && COMPAGNONS.has(cleXP(c));
 
 /** L'étoile, dessinée : le caractère ★ change d'allure d'une police à l'autre. */

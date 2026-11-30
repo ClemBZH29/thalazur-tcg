@@ -226,3 +226,27 @@ ne l'a pas. Un en-tête
 commun montre le nom, le titre, trois compteurs et le dos choisi en vignette.
 Les fenêtres `confirm` du navigateur (import, « Tout effacer ») sont remplacées
 par des choix dans la page.
+
+## La mise à jour 1.1.2, fusionnée à heure fixe (27/11/2026)
+
+`.github/workflows/maj-programmee.yml` fusionne la PR de `sujet/patch-1-1-2`
+dans main le 30/11/2026 à 23 h, heure de Paris (cron 22 h UTC, rattrapage à
+22 h 20 ; avancée d'une heure le 30/11/2026 : l'onglet Saison, le calendrier
+et la chasse suivent le jour du joueur et ne s'ouvrent qu'à minuit), puis appelle « Déploiement GitHub Pages ». Le
+workflow doit être sur main avant l'heure (GitHub ne lit les cron que sur la
+branche par défaut) : il arrive par sa propre petite PR,
+`sujet/maj-programmee`. Une fusion faite par le jeton des Actions ne
+déclenche pas le workflow de déploiement : il est appelé directement, et
+`deploy.yml` publie alors main tel qu'il est (`ref: main`), pas le commit
+d'avant la fusion. Fenêtre de date vérifiée (le cron revient chaque année),
+lancement à la main possible en tapant FUSIONNER. Les règles Firestore se
+publient à part, avant.
+
+Une fois le site publié, le même workflow fait poster l'annonce de la
+version par Bodégué dans #annonces (`scripts/annonce-discord.mjs`, fichier
+dans `discord/annonces/`, même rendu que `publier-annonce.js` du dossier
+Discord hors dépôt, par l'API REST). Jeton du bot : secret `DISCORD_TOKEN`
+du dépôt ; sans lui l'étape est sautée avec un avertissement. Les
+identifiants des messages sont dans le résumé de l'exécution, à reporter
+dans `annonces/publiees.json` du dossier Discord pour pouvoir corriger
+l'annonce ensuite.

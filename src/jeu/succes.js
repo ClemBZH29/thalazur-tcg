@@ -41,7 +41,7 @@ export function useSucces(etat, setEtat, versionMine) {
   }, [versionMine]);
 
   const evaluation = useMemo(() => evaluer(CATALOGUE, etat, mine), [etat, mine]);
-  const titres = useMemo(() => titresObtenus(CATALOGUE, etat), [etat.succes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const titres = useMemo(() => titresObtenus(CATALOGUE, etat), [etat.succes, etat.saisons]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /**
    * Réclame des paliers. Le calcul se refait dans le setter, sur l'état du

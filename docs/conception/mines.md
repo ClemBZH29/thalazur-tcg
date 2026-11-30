@@ -681,7 +681,7 @@ vingt-quatre heures.
 
 Limite : sans compte, vider les données du site efface la fermeture.
 
-**Révision du 04/11/2026 (1.1.1).** Des joueurs ont été bannis en jouant à
+**Révision du 04/11/2026 (correctif de la 1.1.0).** Des joueurs ont été bannis en jouant à
 deux doigts au téléphone : deux pouces qui alternent tiennent sans effort la
 cadence maximale. La cadence seule ne suffit donc plus ; il faut aussi que les
 frappes soient celles d'une machine (`frappesMecaniques`) :
@@ -698,6 +698,73 @@ fermeture ; un doigt à ~11 frappes/s, pas de fermeture ; une machine à 19
 frappes/s au même point, mine fermée. Les fermetures prononcées sous la
 première règle sont levées d'office : la fermeture porte désormais sa règle
 (`blocage.regle`), et `blocageValable` ignore celles qui n'en ont pas.
+
+**Révision du 05/11/2026 (correctif de la 1.1.0).** Au clavier, ou à la souris qu'on ne
+bouge pas, le point ne départage rien : la barre d'espace n'a pas de position,
+un curseur immobile frappe toujours le même pixel, et seul le rythme restait
+pour juger. Le navigateur ne dit pas d'où vient une frappe : un autoclicker
+passe par le système et ses événements sont aussi « vrais » que ceux d'une
+main. On mesure donc l'**appui**, le temps entre l'enfoncement et le
+relâchement (horodatage des événements, insensible à la charge de la page) :
+
+- une main tient 40 à 120 ms, jamais deux fois pareil ;
+- une machine relâche aussitôt, ou après un délai fixe : appui moyen sous
+  8 ms, ou écart type sous 6 ms (`appuisMecaniques`).
+
+Appuis humains : pas de fermeture, quels que soient le rythme et le point.
+Appuis inconnus (moins de 80 % des frappes relâchées sur le filon) : on s'en
+tient au point et au rythme.
+
+Essai dans un navigateur, 12,5 s à 11 frappes/s au clavier : appuis de 40 à
+100 ms, rythme régulier (CV 0,10), pas de fermeture ; une macro qui relâche
+aussitôt, ou après 30 ms fixes, mine fermée. Limite : une macro qui tire ses
+appuis au hasard passe ; elle demande un réglage qu'un autoclicker courant
+n'a pas.
+
+**Revue du 05/11/2026** (revue de code indépendante et recherche, voir
+audit-autoclic.md dans le projet). Corrigé :
+
+- **appuis inconnus = pas de fermeture**. Avant, faute d'appuis connus, on
+  jugeait au point et au rythme, qui ne départagent rien à la souris immobile
+  ou au clavier : une main rythmée tient un écart de 2 à 6 %, bien sous 0,2 ;
+- **chaque relâchement va à sa frappe** : clé par touche (`code`) ou par
+  pointeur, et les frappes déjà closes sont sautées (Espace et Entrée qui se
+  chevauchent faussaient les appuis) ;
+- **la souris est capturée** jusqu'au relâchement, même sortie du filon ;
+- **le journal tient onze secondes** et non 400 frappes : au-delà de 40
+  frappes/s, un autoclicker sortait de la mesure ;
+- **horloge arrondie** (Firefox protégé contre le pistage, Tor : 16,67 ou
+  100 ms) : appuis non jugés (`horlogeGrossiere`), sans quoi des appuis
+  humains arrondis à la même valeur semblaient fixes ;
+- **les événements fabriqués par un script** de la page (`isTrusted` faux)
+  ne frappent plus.
+
+Risque restant : le tap du pavé tactile (appui quasi nul, curseur immobile).
+Il faudrait le tenir dix secondes à dix frappes/s, en rythme : peu probable,
+pas exclu.
+
+Aucune fermeture n'a été prononcée sous la règle 2
+avant cette révision (correctif pas encore publié) : `regle` reste à 2.
+
+**La décote (05/11/2026), à la place de la fermeture.** Décision de Clément
+après l'audit : plus de fermeture de 24 h. Tant que les frappes restent
+suspectes, un compteur `x` monte d'une unité toutes les 10 s et chaque frappe
+manuelle ne rend que 1/x (`majDecote`, `DECOTE`) :
+
+| Rythme de machine tenu | Rendement des frappes |
+|---|---|
+| 10 s (après les 10 s de cadence qui déclenchent le contrôle) | 1/2 |
+| 1 min | 1/7 |
+| 10 min | 1/61 |
+
+Dès que le rythme redevient humain, `x` redescend d'une unité toutes les 2 s :
+une minute de décote se récupère en 12 s. Rien n'est enregistré dans le
+compte, rien ne survit au rechargement de la page : un faux positif coûte
+quelques secondes de rendement, un autoclicker laissé tourner ne rapporte
+bientôt plus rien. Les compagnons ne sont pas touchés. Sur la roche, une
+pastille l'annonce (« Tafix rationne : rythme de machine, coups ×0,5 ») et
+Tafix le dit une fois dans le journal. `bloquerMine` n'est plus appelée ;
+l'écran de fermeture reste pour une fermeture encore en cours.
 
 ## Outils MJ
 

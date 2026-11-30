@@ -16,7 +16,7 @@
 import { DONJON } from "../config/tiers.js";
 import { construirePool, deduireGrades } from "../lib/roster.js";
 import { bonusNiveau } from "./experience.js";
-import { cumuler, effetsArtefact, effetsSource } from "./pouvoirs.js";
+import { cleArtefact, cumuler, effetsArtefact, effetsSource, sourceDe } from "./pouvoirs.js";
 import ROLES_CARTES from "./roles-cartes.json" with { type: "json" };
 
 /* ── Tirage reproductible ────────────────────────────────────────────── */
@@ -91,15 +91,27 @@ export const FACTIONS_AMIES = new Set(["Troupe", "Caravane", "Aventurier"]);
  * chercher le portrait.
  */
 export function cartesDonjon(extensions) {
-  const toutes = [];
+  const toutes = [], promos = [];
   for (const ext of extensions) {
-    if (ext.statut !== "ouvert" || !ext.roster) continue;
+    if (!["ouvert", "promo"].includes(ext.statut) || !ext.roster) continue;
     const pool = construirePool(ext.roster.lignes, deduireGrades(ext.roster.lignes));
+    const dest = ext.statut === "promo" ? promos : toutes;
     for (const t of ["commun", "peucommun", "rare", "legendaire"]) {
-      for (const c of pool[t] || []) toutes.push({ ...c, ext: ext.id });
+      for (const c of pool[t] || []) dest.push({ ...c, ext: ext.id });
     }
   }
+  // Les cartes promo (extension Saison) ne servent qu'à qui les possède :
+  // compagnons, source de pouvoir, relique de ses propres descentes. Elles
+  // restent hors des listes communes, d'où viennent adversaires, rivaux,
+  // recrues, lieux des étages et reliques de tout le monde.
+  const promo = {
+    toutes: promos,
+    allies: promos.filter((c) => c.type === "pnj" && !HOSTILES.has(c.rep1)),
+    lieux: promos.filter((c) => c.type === "lieu"),
+    artefacts: promos.filter((c) => c.type === "artefact"),
+  };
   return {
+    promo,
     toutes,
     allies: toutes.filter((c) => c.type === "pnj" && !HOSTILES.has(c.rep1)),
     monstres: toutes.filter((c) => c.type === "pnj" && HOSTILES.has(c.rep1)),
@@ -127,7 +139,7 @@ export const ROLES = {
   mage: { nom: "Mage", ini: 4, passif: "", tech: "vague" },
   meneur: { nom: "Meneur", ini: 4, passif: "", tech: "galva" },
   debrouillard: { nom: "Débrouillard", ini: 5, passif: "+10 % de butin", tech: "coupbas" },
-  artificier: { nom: "Artificier", ini: 3, passif: "", tech: "rempart" },
+  artificier: { nom: "Artificier", ini: 3, passif: "Ouvrage solide : ses remparts tiennent un tour de plus", tech: "rempart" },
   intendant: { nom: "Intendant", ini: 3, passif: "Repos +25 %", tech: "ravit" },
 };
 
@@ -203,6 +215,12 @@ export const COMPETENCES = {
     aide: "Dégâts ×0,8 ; la cible perd son prochain tour (un gardien y résiste)", etoile: "Dégâts ×1,15, recharge 2" },
   voile: { place: "tech", nom: "Voile de brume", cd: 3, cible: "a", roles: ["mage", "garde"],
     aide: "Un allié ne peut plus être touché jusqu'à son prochain tour", etoile: "Le voile soigne aussi 30 % des PV, recharge 2" },
+  /* Les remparts de l'artificier (1.1.1), réservés à son rôle : l'armure
+     (Rempart, ci-dessus), l'esquive et le renvoi. Chiffres : REMPARTS. */
+  fumigene: { place: "tech", nom: "Boule fumigène", cd: 2, cible: null, roles: ["artificier"], reservee: true,
+    aide: "L'esquive de toute l'équipe passe à 50 % pendant deux tours (sans s'ajouter à une autre esquive)", etoile: "60 % d'esquive, recharge 1" },
+  epines: { place: "tech", nom: "Mur d'épines", cd: 3, cible: null, roles: ["artificier"], reservee: true,
+    aide: "Armure +2 à toute l'équipe pendant deux tours, et qui la frappe se prend autant de dégâts qu'il en fait", etoile: "Armure +3, renvoie 150 % des dégâts, recharge 2" },
   drain: { place: "tech", nom: "Lame vampire", cd: 2, cible: "e", roles: ["frappeur", "mage"],
     aide: "Dégâts ×1,3, et rend la moitié des dégâts en PV", etoile: "Dégâts ×1,9, recharge 1" },
 };
@@ -224,6 +242,23 @@ export const gesteDe = (u) => (COMPETENCES[u.geste]?.place === "geste" ? u.geste
 export const techDe = (u) => (COMPETENCES[u.tech]?.place === "tech" ? u.tech : ROLES[u.role]?.tech || null);
 const etoileSur = (u, id) => (id === gesteDe(u) && !!u.etoiles?.geste) || (id === techDe(u) && !!u.etoiles?.tech);
 /** La recharge réelle d'une technique pour cette unité, étoile comprise. */
+/**
+ * Les remparts de l'artificier (Rempart, Boule fumigène, Mur d'épines) :
+ * ce qu'ils valent, et combien de tours ils tiennent. Décomptés à chaque
+ * nouveau tour : 2, c'est la fin du tour en cours et le suivant. Le passif
+ * de l'artificier (« Ouvrage solide ») ajoute un tour à ceux qu'il pose ;
+ * posé par une autre carte, le Rempart garde ses deux tours.
+ *
+ * Mesuré (1.1.1, trois peu communes + un artificier peu commun, 2 000
+ * descentes) : 16 % de descentes complètes avant ; avec le passif, 23-24 %
+ * au Rempart, 22 % à la Boule fumigène, 23 % au Mur d'épines. L'esquive ne
+ * s'use pas en profondeur, l'armure si : la fumée est le rempart de l'infini.
+ */
+export const REMPARTS = {
+  fumigene: { esquive: 0.5, esquiveEtoile: 0.6 },
+  epines: { armure: 2, armureEtoile: 3, renvoi: 1, renvoiEtoile: 1.5 },
+};
+export const tenueRempart = (u) => (u.role === "artificier" ? 3 : 2);
 export const rechargeDe = (u, id) => Math.max(0, (COMPETENCES[id]?.cd || 0) - (etoileSur(u, id) ? 1 : 0));
 
 export const TRAITS = {
@@ -261,13 +296,24 @@ export const roleCarte = (c) => {
   const r = c && IMPOSES[`${c.ext}:${c.id}`];
   return r && ROLES[r] ? r : roleDe(c?.rep1);
 };
+/**
+ * Le geste et la technique d'origine d'une carte : ceux que
+ * `roles-cartes.json` lui donne (`competences`, les cartes promo du Solstice),
+ * sinon l'attaque et la technique de son rôle.
+ */
+const ORIGINES = ROLES_CARTES.competences || {};
+export const origineCarte = (c, place) => {
+  const id = c && ORIGINES[`${c.ext}:${c.id}`]?.[place];
+  if (id && COMPETENCES[id]?.place === place) return id;
+  return place === "geste" ? "attaque" : ROLES[roleCarte(c)].tech;
+};
 
 /** Une carte, sans ce dont le donjon n'a pas besoin : c'est ce qui part dans la sauvegarde. */
 const legere = (c) => ({ id: c.id, num: c.num, nom: c.nom, type: c.type, tier: c.tier, rep1: c.rep1, race: c.race, rep3: c.rep3, citation: c.citation, ext: c.ext });
 
 /** Les états qu'un combat pose sur une unité, remis à zéro au suivant. */
-const ETATS = { provoque: 0, galva: 0, galvaVal: 0, rempart: 0, rempartVal: 0, armureProvoc: 0, parade: 0, riposte: 0,
-  voile: 0, marque: 0, marqueVal: 0, saigne: 0, saigneD: 0, etourdi: 0, vengeance: 0, elan: 0 };
+const ETATS = { provoque: 0, galva: 0, galvaVal: 0, rempart: 0, rempartVal: 0, fumee: 0, fumeeVal: 0, epines: 0, epinesVal: 0, epinesArm: 0, armureProvoc: 0, parade: 0, riposte: 0,
+  voile: 0, marque: 0, marqueVal: 0, marqueDe: -1, galvaDe: -1, saigne: 0, saigneD: 0, etourdi: 0, vengeance: 0, elan: 0 };
 
 /**
  * Un compagnon. `niveau` vient de son expérience (voir experience.js) ;
@@ -288,8 +334,11 @@ export function allie(partie, c, niveau = 1, fiche = null) {
   if (et.ini) ini += ETOILE.ini;
   const u = { uid: partie.uid++, c: legere(c), camp: "a", role, pvMax: pv, pv, atq, niveau, xp: 0,
     ini, ko: false, cd: 0, ...ETATS };
-  if (COMPETENCES[f.geste]?.place === "geste" && f.geste !== "attaque") u.geste = f.geste;
-  if (COMPETENCES[f.tech]?.place === "tech" && f.tech !== ROLES[role].tech) u.tech = f.tech;
+  // Ce que la fiche a choisi, sinon l'origine de la carte (celle du rôle, sauf exception).
+  const geste = COMPETENCES[f.geste]?.place === "geste" ? f.geste : origineCarte(c, "geste");
+  const tech = COMPETENCES[f.tech]?.place === "tech" ? f.tech : origineCarte(c, "tech");
+  if (geste !== "attaque") u.geste = geste;
+  if (tech !== ROLES[role].tech) u.tech = tech;
   const etoiles = Object.fromEntries(Object.entries(et).filter(([, v]) => v));
   if (Object.keys(etoiles).length) u.etoiles = etoiles;
   return u;
@@ -327,20 +376,16 @@ export function bonusEquipe(partie) {
 
 /** Les effets d'un camp : l'équipe a sa source et ses reliques ; l'adversaire, la relique qu'il porte. */
 export function effetsCamp(partie, C, camp) {
-  if (camp === "a") return [...(partie.source?.effets || []), ...meilleursEffets([partie.artefact, ...partie.reliques].filter(Boolean).flatMap(effetsArtefact))];
-  return C?.relique ? effetsArtefact(C.relique) : [];
+  if (camp === "a") return [...(partie.source?.effets || []), ...[partie.artefact, ...partie.reliques].filter(Boolean).flatMap(effetsArtefact)];
+  return C?.relique && !C.annulee ? effetsArtefact(C.relique) : [];
 }
-/**
- * Les reliques ne s'additionnent pas entre elles sur une même mécanique :
- * seule la plus forte compte (leurs PV et leur ATQ, eux, s'additionnent comme
- * avant). Additionnées, deux douzaines de reliques au donjon infini mettaient
- * tous les effets au plafond vers l'étage 20, et l'équipe ne tombait plus.
+/*
+ * Les reliques s'additionnent entre elles, doublons compris, sous les
+ * plafonds des mécaniques (19/11/2026, Clément : « seule la plus forte »
+ * gâchait les doublons). Ce qui borne : huit reliques au plus (RELIQUES_MAX)
+ * et les plafonds (src/donjon/pouvoirs.js). Mesure à 120 descentes infinies :
+ * un gardien de plus en médiane chez les meilleurs, 5 à 12 % de PO.
  */
-function meilleursEffets(effets) {
-  const m = {};
-  for (const e of effets) if (!m[e.mec] || e.val > m[e.mec].val) m[e.mec] = e;
-  return Object.values(m);
-}
 // L'équipe change de pouvoirs quand elle trouve une relique, pas plus souvent :
 // on garde la somme tant que la liste des reliques n'a pas bougé.
 const memoEquipe = new WeakMap();
@@ -467,7 +512,7 @@ export function ouverts(plan) {
 
 /* ── La partie ───────────────────────────────────────────────────────── */
 
-export function creerPartie({ equipe, artefact = null, source = null, graine, jour, pools, niveaux = {}, fiches = {}, apprenti = null, mode = "jour", gainMode = 1, xpMode = 1 }) {
+export function creerPartie({ equipe, artefact = null, source = null, graine, jour, pools, niveaux = {}, fiches = {}, apprenti = null, mode = "jour", gainMode = 1, xpMode = 1, kobold = null }) {
   // `apprenti` : l'adoucissement des débuts (voir `apprentissage`). Il est
   // figé pour toute la descente : la difficulté ne bouge pas en chemin.
   // `gainMode` et `xpMode` : ce que le mode ajoute ou retire au butin et à
@@ -480,10 +525,23 @@ export function creerPartie({ equipe, artefact = null, source = null, graine, jo
     // La source de pouvoir : un lieu, ses effets figés pour la descente (niveau et étoile du départ).
     source: source?.c ? { c: legere(source.c), niveau: source.niveau || 1, etoile: !!source.etoile,
       effets: effetsSource(source.c, source.niveau || 1, !!source.etoile) } : null,
-    stats: { salles: 0, combats: 0, ennemis: 0, gardiens: 0 } };
+    stats: { salles: 0, combats: 0, ennemis: 0, gardiens: 0, kobolds: 0 } };
+  // La chasse de la saison (src/config/saisons.js, `communaute`) : la carte
+  // qui peut se joindre aux combats, et sa chance. Figée pour la descente.
+  if (kobold?.carte) partie.kobold = { c: legere(kobold.carte), chance: kobold.chance };
   partie.equipe = equipe.map((c) => allie(partie, c, niveaux[`${c.ext}:${c.id}`] || 1, fiches[`${c.ext}:${c.id}`]));
   for (const u of partie.equipe) equiper(partie, u);
+  // Grandes Ruines Centrales : une équipe de communes seulement est plus forte.
+  const ruines = (partie.source?.effets || []).find((e) => e.mec === "ruines");
+  if (ruines && partie.equipe.length && partie.equipe.every((u) => u.c.tier === "commun")) {
+    partie.ruines = ruines.val;
+    for (const u of partie.equipe) {
+      u.pvMax = Math.round(u.pvMax * (1 + ruines.val)); u.pv = u.pvMax;
+      u.atq = Math.round(u.atq * (1 + ruines.val));
+    }
+  }
   partie.plan = genererEtage(1, tirage(graine + 1), pools.lieux);
+  prevoirReliques(partie, pools.artefacts);
   return partie;
 }
 export function entrer(partie, id) {
@@ -504,7 +562,30 @@ export function descendre(partie, pools) {
   }
   partie.etage++;
   partie.plan = genererEtage(partie.etage, tirage(partie.graine + partie.etage), pools.lieux);
+  prevoirReliques(partie, pools.artefacts);
   partie.noeud = null;
+}
+
+/**
+ * Les reliques de l'étage, tirées à sa création (19/11/2026) pour que
+ * l'Observatoire Sud puisse les montrer : élites (55 %), trésors (35 %),
+ * gardien (toujours), plus la bonne fortune du moment. Un tirage à part, qui
+ * ne dérange pas celui de la descente. `relique` : l'artéfact, ou null.
+ */
+export function prevoirReliques(partie, artefacts = []) {
+  if (!partie.plan || !artefacts.length) return;
+  const r = tirage((partie.graine >>> 0) * 13 + partie.etage * 7919 + 5);
+  const fortune = modsEquipe(partie).fortune || 0;
+  for (const n of Object.values(partie.plan.noeuds)) {
+    const chance = n.genre === "boss" ? 1 : n.genre === "elite" ? 0.55 + fortune : n.genre === "tresor" ? 0.35 + fortune : 0;
+    if (!chance) continue;
+    n.relique = r() < chance ? tirerRelique(r, artefacts) : null;
+  }
+}
+/** La relique prévue de la salle où l'on est : l'artéfact, null, ou undefined (pas prévue). */
+function reliquePrevue(partie) {
+  const n = partie.plan?.pos ? partie.plan.noeuds[partie.plan.pos] : null;
+  return n && Object.hasOwn(n, "relique") ? n.relique : undefined;
 }
 
 /** Une relique au hasard, pondérée par palier. */
@@ -524,9 +605,8 @@ export function prendreRelique(partie, a) {
   if (partie.reliques.length >= RELIQUES_MAX) {
     return { ...a, vendue: gagner(partie, (PRIX_RELIQUE[a.tier] || 6) * echelle(partie)) };
   }
-  // L'INI ajoutée est l'écart des pouvoirs de l'équipe avant et après : entre
-  // reliques, seule la plus forte compte, sous le plafond (meilleursEffets).
-  // Additionnées, quatre Sceaux de Valéran donnaient +8 au lieu de +2.
+  // L'INI ajoutée est l'écart des pouvoirs de l'équipe avant et après : les
+  // reliques s'additionnent, mais sous le plafond de l'initiative (+6).
   const iniAvant = modsEquipe(partie).ini || 0;
   partie.reliques.push(a);
   const b = BONUS_ARTEFACT[a.tier] || BONUS_ARTEFACT.commun;
@@ -534,6 +614,27 @@ export function prendreRelique(partie, a) {
   for (const u of partie.equipe) { u.pvMax += b.pv; if (!u.ko) u.pv += b.pv; u.ini += ini; }
   return a;
 }
+/**
+ * Grand Marais : la relique engloutie combat pour l'équipe le temps du
+ * combat, en plus des huit (une neuvième, prêtée). Marquée `pretee`, elle est
+ * rendue à la fin du combat (`rendrePret`), avant que la victoire ne la
+ * donne pour de bon, ou ne la vende si l'équipe en a déjà huit.
+ */
+function preter(partie, a) {
+  const iniAvant = modsEquipe(partie).ini || 0;
+  const pret = { ...a, pretee: true };
+  partie.reliques.push(pret);
+  const b = BONUS_ARTEFACT[a.tier] || BONUS_ARTEFACT.commun;
+  const ini = (modsEquipe(partie).ini || 0) - iniAvant;
+  for (const u of partie.equipe) { u.pvMax += b.pv; if (!u.ko) u.pv += b.pv; u.ini += ini; }
+  return pret;
+}
+/** Rend la relique prêtée par le marais, s'il y en a une. */
+export function rendrePret(partie) {
+  const pret = partie.reliques.find((x) => x.pretee);
+  if (pret) retirerRelique(partie, pret);
+}
+
 export function trouverRelique(partie, r, artefacts) {
   return prendreRelique(partie, tirerRelique(r, artefacts));
 }
@@ -558,7 +659,9 @@ export function retirerRelique(partie, a) {
 }
 export function tresor(partie, r, artefacts) {
   const po = gagner(partie, entre(r, 5, 8) * echelle(partie));
-  const relique = r() < 0.35 + (modsEquipe(partie).fortune || 0) ? trouverRelique(partie, r, artefacts) : null;
+  const prevue = reliquePrevue(partie);
+  const relique = prevue !== undefined ? (prevue ? prendreRelique(partie, { ...prevue }) : null)
+    : r() < 0.35 + (modsEquipe(partie).fortune || 0) ? trouverRelique(partie, r, artefacts) : null;
   return { titre: "Un trésor", texte: "Sous les pierres, une bourse oubliée.", po, relique };
 }
 /**
@@ -591,7 +694,14 @@ const blesser = (u, d) => { u.pv = Math.max(0, u.pv - d); if (u.pv === 0) u.ko =
  * RELIQUES_MAX, pas à s'enrichir : le prix reste modeste (02/11/2026).
  */
 export const RACHAT_MIRKO = 2;
-export const prixRachat = (p, a) => montantGain(p, (PRIX_RELIQUE[a.tier] || 6) * RACHAT_MIRKO * echelle(p));
+/**
+ * Les reliques que Mirko paie au prix d'un autre palier, et qu'il remarque
+ * toujours : la Caisse de vin du Tratoë (promo du Solstice), qu'il rachète
+ * comme une légendaire (12/11/2026). Clé : `cleArtefact`.
+ */
+export const RACHATS_SPECIAUX = { "saison:caisse-de-vin-du-tratoe": "legendaire" };
+const rachatSpecial = (a) => RACHATS_SPECIAUX[cleArtefact(a)];
+export const prixRachat = (p, a) => montantGain(p, (PRIX_RELIQUE[rachatSpecial(a) || a.tier] || 6) * RACHAT_MIRKO * echelle(p));
 
 /**
  * `portrait` : l'image (sous public/) qui remplace la carte du lieu à l'écran
@@ -665,7 +775,8 @@ export const RENCONTRES = [
   { id: "mirko-reliques", titre: "Mirko fait affaire", portrait: "comptoir/mirko.webp", poids: 0.25, dispo: (p) => p.reliques.length > 0,
     texte: (lieu) => `Mirko a posé son ballot au milieu de ${lieu}. « Aujourd'hui je ne vends rien, j'achète. Une de vos reliques dort : laissez-la-moi circuler. »`,
     choix: (p, { r }) => {
-      const offres = [...p.reliques].map((a) => [a, r()]).sort((x, y) => x[1] - y[1]).slice(0, 2).map(([a]) => a);
+      // Une relique qu'il paie mieux (RACHATS_SPECIAUX) est toujours parmi ses deux offres.
+      const offres = [...p.reliques].map((a) => [a, rachatSpecial(a) ? -1 : r()]).sort((x, y) => x[1] - y[1]).slice(0, 2).map(([a]) => a);
       return [
         // `carte` et `prix` : l'écran montre la relique en carte, son prix dessous.
         ...offres.map((a) => ({ lib: `Lui céder ${a.nom} (+${prixRachat(p, a)} PO)`, carte: a, prix: prixRachat(p, a), f: () => {
@@ -733,8 +844,25 @@ function mimique(partie, r) {
 
 /* ── Combat ──────────────────────────────────────────────────────────── */
 
+/**
+ * Le Kobold du Solstice, pendant la chasse : il se joint au combat (au plus
+ * un), un adversaire comme les autres, à la force de l'étage. Le tirage n'a
+ * lieu que s'il chasse : hors saison, la descente reste celle d'avant.
+ */
+function avecKobold(partie, l, r) {
+  const k = partie.kobold;
+  if (!k || r() >= k.chance) return l;
+  const u = monstre(partie, k.c, partie.etage);
+  u.kobold = true;
+  return [...l, u];
+}
+
 function composer(partie, genre, r, pools) {
   if (genre === "mimique") return [mimique(partie, r)];
+  return avecKobold(partie, composerSans(partie, genre, r, pools), r);
+}
+
+function composerSans(partie, genre, r, pools) {
   const e = partie.etage;
   const poids = { commun: 72 - e * 13, peucommun: 24 + e * 7, rare: 4 + e * 6 };
   // Deux adversaires sur cinq sont des PNJ rivaux, jamais un compagnon de l'équipe.
@@ -760,15 +888,31 @@ function composer(partie, genre, r, pools) {
  * l'équipe. On voit ce qu'on va gagner, et ce qu'il en coûte.
  */
 export function demarrerCombat(partie, genre, r, pools) {
+  rendrePret(partie); // un prêt resté d'un combat interrompu
   for (const u of partie.equipe) Object.assign(u, { cd: 0 }, ETATS);
   partie.stats.combats++;
   const ennemis = composer(partie, genre, r, pools);
-  const fortune = modsEquipe(partie).fortune || 0;
-  const chance = genre === "boss" ? 1 : genre === "elite" ? 0.55 + fortune
-    : genre === "mimique" ? MIMIQUES[ennemis[0].mimique].relique + fortune : 0;
-  const relique = chance && r() < chance ? tirerRelique(r, pools.artefacts || []) : null;
-  const C = { genre, ennemis, relique, round: 0, ordre: [], idx: -1, actif: null, compteBoss: 0, fini: null, notes: [], ouverture: [], marquePose: {} };
-  if (relique) {
+  // La relique de la salle, tirée dès la création de l'étage (`prevoirReliques`,
+  // l'Observatoire la montre sur la carte). Une mimique sans relique prévue
+  // garde son propre tirage ; une partie d'avant le 19/11/2026 aussi.
+  const prevue = reliquePrevue(partie);
+  let relique;
+  if (prevue !== undefined && genre !== "combat" && !(genre === "mimique" && !prevue)) relique = prevue;
+  else {
+    const fortune = modsEquipe(partie).fortune || 0;
+    const chance = genre === "boss" ? 1 : genre === "elite" ? 0.55 + fortune
+      : genre === "mimique" ? MIMIQUES[ennemis[0].mimique].relique + fortune : 0;
+    relique = chance && r() < chance ? tirerRelique(r, pools.artefacts || []) : null;
+  }
+  // Grand Marais : la relique des gardiens (et, plus fort, des mimiques, puis
+  // de tous) ne sert pas aux adversaires : elle combat pour l'équipe le temps
+  // du combat. Elle reste à gagner.
+  const marais = modsEquipe(partie).marais || 0;
+  const annulee = !!relique && (genre === "boss" ? marais >= 1 : genre === "mimique" ? marais >= 2 : marais >= 3);
+  const C = { genre, ennemis, relique, annulee, round: 0, ordre: [], idx: -1, actif: null, compteBoss: 0, fini: null, notes: [], ouverture: [], marquePose: {} };
+  // Engloutie, elle passe de notre côté le temps du combat.
+  if (annulee) preter(partie, relique);
+  if (relique && !annulee) {
     const b = BONUS_ARTEFACT[relique.tier] || BONUS_ARTEFACT.commun;
     const ini = effetsArtefact(relique).filter((e) => e.mec === "ini").reduce((x, e) => x + e.val, 0);
     for (const m of ennemis) { m.pvMax += b.pv; m.pv = m.pvMax; m.atq += b.atq; m.ini += ini; }
@@ -836,6 +980,18 @@ function debutDeTour(partie, C, u) {
  * À initiative égale, l'équipe passe devant : on joue chez soi. Rend null si
  * le combat s'est joué entre deux mains (un saignement achève le dernier).
  */
+/**
+ * Galvanisé et marqué se décomptent aux tours de qui les a posés (1.1.2),
+ * même s'il perd ce tour : chaque allié en profite autant de fois, qu'il
+ * joue avant ou après le meneur.
+ */
+function decompter(partie, C, u) {
+  for (const x of unites(partie, C)) {
+    if (x.galva > 0 && x.galvaDe === u.uid) x.galva--;
+    if (x.marque > 0 && x.marqueDe === u.uid) x.marque--;
+  }
+}
+
 export function prochain(partie, C) {
   C.notes = [];
   // Une première salve peut avoir fini le combat avant le premier tour.
@@ -844,7 +1000,7 @@ export function prochain(partie, C) {
     C.idx++;
     while (C.idx < C.ordre.length) {
       const u = parUid(partie, C, C.ordre[C.idx]);
-      if (!u.ko && debutDeTour(partie, C, u)) break;
+      if (!u.ko && (decompter(partie, C, u), debutDeTour(partie, C, u))) break;
       if (issue(partie, C)) { C.actif = null; return null; }
       C.idx++;
     }
@@ -861,7 +1017,13 @@ export function prochain(partie, C) {
       if (vifs.length) C.ordre = [...vifs, ...C.ordre];
     }
     C.idx = -1;
-    for (const u of unites(partie, C)) { if (u.galva > 0) u.galva--; if (u.rempart > 0) u.rempart--; if (u.marque > 0) u.marque--; }
+    // Sans son lanceur debout (ou sans lanceur connu), l'effet s'use au tour de combat.
+    const debout = new Set(C.ordre);
+    for (const u of unites(partie, C)) {
+      if (u.galva > 0 && !debout.has(u.galvaDe)) u.galva--;
+      if (u.marque > 0 && !debout.has(u.marqueDe)) u.marque--;
+      if (u.rempart > 0) u.rempart--; if (u.fumee > 0) u.fumee--; if (u.epines > 0) u.epines--;
+    }
   }
   return null;
 }
@@ -891,8 +1053,16 @@ export const brume = (C) => {
 function frapper(partie, att, cible, mult, r, perce = false, C = null) {
   if (cible.voile) return { reel: 0, crit: false, voile: true, renvoi: 0 };
   const ma = mods(partie, C, att.camp), mc = mods(partie, C, cible.camp);
-  // Les pouvoirs ne tirent au sort que s'ils existent : sans eux, les dés tombent comme avant.
-  if (mc.esquive && r() < mc.esquive) {
+  // L'esquive : celle des pouvoirs (Mirage : lieu, reliques, au plus 30 %),
+  // ou, sous la fumée, celle de la boule fumigène, qui la **fixe** à sa valeur
+  // au lieu de s'y ajouter (19/11/2026) : fumée étoilée, Forêt de Nakova et
+  // pochons de Kramach montaient sinon à 72 % (deux dés de suite), et
+  // l'équipe ne se faisait presque plus toucher. Un seul dé, la plus forte des
+  // deux ; il ne roule que s'il y a une esquive.
+  const fumee = cible.fumee > 0 ? cible.fumeeVal || 0 : 0;
+  const esquive = Math.max(mc.esquive || 0, fumee);
+  if (esquive && r() < esquive) {
+    if (fumee >= (mc.esquive || 0)) return { reel: 0, crit: false, voile: true, esquive: true, fumee: true, renvoi: 0 };
     signaler(partie, C, cible.camp, "esquive", { uid: cible.uid, cible: att.uid });
     return { reel: 0, crit: false, voile: true, esquive: true, renvoi: 0 };
   }
@@ -900,6 +1070,18 @@ function frapper(partie, att, cible, mult, r, perce = false, C = null) {
   let crit = false;
   if (att.role === "fourbe" && r() < 0.25) { d *= 2; crit = true; }
   else if (ma.crit && r() < ma.crit) { d *= 2; crit = true; signaler(partie, C, att.camp, "crit", { uid: att.uid, cible: cible.uid }); }
+  // Triple-Socle : un coup sur trois de l'équipe est critique, au multiplicateur
+  // du lieu. Le compteur est celui de toute l'équipe et court d'un combat à
+  // l'autre (`partie.socle`). Un coup déjà critique passe à ce multiplicateur.
+  let socle = false;
+  if (att.camp === "a" && ma.socle) {
+    partie.socle = ((partie.socle || 0) + 1) % 3;
+    if (partie.socle === 0) {
+      d *= crit ? ma.socle / 2 : ma.socle; crit = true; socle = true;
+      partie.socleCoups = (partie.socleCoups || 0) + 1;
+      signaler(partie, C, att.camp, "socle", { uid: att.uid, cible: cible.uid, valeur: ma.socle });
+    }
+  }
   if (cible.marque > 0) d *= 1 + (cible.marqueVal || 0.5);
   // Les bonus de dégâts conditionnels : chacun se signale quand il joue.
   const bonus = (mec, ok) => { if (ok && ma[mec]) { d *= 1 + ma[mec]; signaler(partie, C, att.camp, mec, { uid: att.uid, cible: cible.uid }); } };
@@ -911,7 +1093,7 @@ function frapper(partie, att, cible, mult, r, perce = false, C = null) {
   if (mc.gardien && att.boss) { d *= 1 - mc.gardien; signaler(partie, C, cible.camp, "gardien", { uid: cible.uid, cible: att.uid }); }
   if (C?.round === 1 && mc.rempartDebut) signaler(partie, C, cible.camp, "rempartDebut", { uid: cible.uid });
   const armure = perce ? 0 : (cible.role === "garde" ? 1 : 0) + (cible.provoque ? cible.armureProvoc || 2 : 0)
-    + (cible.rempart > 0 ? cible.rempartVal || 3 : 0) + (cible.parade || 0)
+    + (cible.rempart > 0 ? cible.rempartVal || 3 : 0) + (cible.epines > 0 ? cible.epinesArm || 0 : 0) + (cible.parade || 0)
     + (mc.armure || 0) + (C?.round === 1 ? mc.rempartDebut || 0 : 0);
   const reel = Math.max(1, Math.round(d) - armure);
   cible.pv = Math.max(0, cible.pv - reel);
@@ -926,8 +1108,17 @@ function frapper(partie, att, cible, mult, r, perce = false, C = null) {
   // Garde haute, et épines (pouvoir) : qui frappe prend un retour.
   let renvoi = 0;
   if (cible.riposte && !cible.ko && !att.ko) renvoi += Math.max(1, Math.round(atqDe(partie, cible) * cible.riposte));
+  // Mur d'épines : qui frappe s'y écorche, à la mesure du coup porté.
+  const ronces = cible.epines > 0 && !att.ko ? Math.max(1, Math.round(reel * (cible.epinesVal || 0))) : 0;
+  renvoi += ronces;
+  // Épines (lieu, relique) : une part de l'ATQ de l'attaquant, à chaque coup
+  // (19/11/2026). Calculées sur le coup porté, elles punissaient les
+  // critiques et les coups qui achèvent (dégâts au-delà des PV de la cible),
+  // et l'Écaille des adversaires doublait les fins de run (9,7 % des combats
+  // perdus au lieu de 4,5 %) : 4,7 % ainsi. Le Mur d'épines de l'artificier,
+  // lui, renvoie toujours le coup porté.
   if (mc.epines && !att.ko) {
-    const ep = Math.max(1, Math.round(reel * mc.epines));
+    const ep = Math.max(1, Math.round(atqDe(partie, att) * mc.epines));
     renvoi += ep;
     signaler(partie, C, cible.camp, "epines", { uid: cible.uid, cible: att.uid, valeur: ep });
   }
@@ -946,11 +1137,11 @@ function frapper(partie, att, cible, mult, r, perce = false, C = null) {
   // Repérage : le premier coup du camp, dans ce combat, marque sa cible.
   if (ma.marque && C && !C.marquePose?.[att.camp] && !cible.ko) {
     (C.marquePose ||= {})[att.camp] = true;
-    cible.marque = Math.max(cible.marque || 0, 2); cible.marqueVal = Math.max(cible.marqueVal || 0, ma.marque);
+    if (!(cible.marque > 2)) { cible.marque = 2; cible.marqueDe = att.uid; } cible.marqueVal = Math.max(cible.marqueVal || 0, ma.marque);
     signaler(partie, C, att.camp, "marque", { uid: att.uid, cible: cible.uid });
   }
   // `amorti` : ce que l'armure a arrêté (le son de la maille, voir src/son/).
-  return { reel, crit, renvoi, draine, amorti: Math.min(armure, Math.max(0, Math.round(d) - 1)) };
+  return { reel, crit, socle, renvoi, ronces, draine, amorti: Math.min(armure, Math.max(0, Math.round(d) - 1)) };
 }
 
 /** Les compétences qui frappent une cible : multiplicateur, et l'armure qu'elles ignorent. */
@@ -978,11 +1169,12 @@ export function resoudre(partie, C, u, geste, cible, r) {
   const enFace = vivants(u.camp === "a" ? C.ennemis : partie.equipe);
   let renvoiTotal = 0;
   const coup = (x, mult, perce = false, cls = "") => {
-    const { reel, crit, renvoi, voile, draine, amorti } = frapper(partie, u, x, mult, r, perce, C);
+    const { reel, crit, renvoi, ronces, voile, fumee, draine, amorti } = frapper(partie, u, x, mult, r, perce, C);
     renvoiTotal += renvoi || 0;
-    effets.push({ uid: x.uid, txt: voile ? "Esquive" : `−${reel}`, cls: crit ? "crit" : cls, anim: voile ? undefined : "touche",
+    // `fumee` : l'esquive vient d'une boule fumigène ; `ronces` : le renvoi d'un mur d'épines (leurs animations, Donjon.jsx).
+    effets.push({ uid: x.uid, txt: voile ? "Esquive" : `−${reel}`, cls: crit ? "crit" : cls, anim: voile ? (fumee ? "fumee" : undefined) : "touche",
       ...(voile ? {} : { degats: reel, amorti: amorti || 0, par: u.camp }) });
-    if (renvoi) effets.push({ uid: u.uid, txt: `−${renvoi}`, anim: "touche" });
+    if (renvoi) effets.push({ uid: u.uid, txt: `−${renvoi}`, anim: "touche", ...(ronces ? { ronces: x.uid } : {}) });
     if (draine) effets.push({ uid: u.uid, txt: `+${draine}`, cls: "soin" });
     return { reel, crit, renvoi, voile };
   };
@@ -1012,7 +1204,7 @@ export function resoudre(partie, C, u, geste, cible, r) {
     if (renvoi) note += ` (renvoi : −${renvoi})`;
     if (cible.ko) note += " — à terre";
     else if (geste === "entaille") { cible.saigne = etoile ? 3 : 2; cible.saigneD = Math.max(1, Math.round(atqDe(partie, u) * (etoile ? 0.65 : 0.4))); note += ", qui saigne"; }
-    else if (geste === "marque") { cible.marque = 2; cible.marqueVal = etoile ? 0.9 : 0.6; effets.push({ uid: cible.uid, txt: "Marqué", cls: "info" }); }
+    else if (geste === "marque") { cible.marque = 2; cible.marqueDe = u.uid; cible.marqueVal = etoile ? 0.9 : 0.6; effets.push({ uid: cible.uid, txt: "Marqué", cls: "info" }); }
     else if (geste === "piege") {
       if (cible.boss) note += " (le gardien s'en dégage)";
       else { cible.etourdi = 1; effets.push({ uid: cible.uid, txt: "Piégé", cls: "info" }); note += ", qui perdra son tour"; }
@@ -1040,17 +1232,28 @@ export function resoudre(partie, C, u, geste, cible, r) {
     effets.push({ uid: u.uid, txt: "Provocation", cls: "info" });
     note = `${nom(u)} attire les coups sur lui.`;
   } else if (geste === "galva") {
-    // Décompté à chaque nouveau tour : 3, c'est la fin de celui-ci et deux tours pleins.
+    // Décompté aux tours du meneur : chacun en profite trois fois.
     const v = etoile ? 5 : 3;
-    for (const a of siens) { a.galva = 3; a.galvaVal = v; effets.push({ uid: a.uid, txt: `+${v} ATQ`, cls: "info" }); }
+    for (const a of siens) { a.galva = 3; a.galvaVal = v; a.galvaDe = u.uid; effets.push({ uid: a.uid, txt: `+${v} ATQ`, cls: "info" }); }
     note = `${nom(u)} galvanise ${u.camp === "a" ? "l'équipe" : "les siens"}.`;
   } else if (geste === "balayage") {
     for (const a of vivants(partie.equipe)) coup(a, 0.6);
     note = `${nom(u)} balaie toute l'équipe.`;
   } else if (geste === "rempart") {
     const v = etoile ? 5 : 3;
-    for (const a of siens) { a.rempart = 2; a.rempartVal = v; effets.push({ uid: a.uid, txt: "Rempart", cls: "info" }); }
+    for (const a of siens) { a.rempart = tenueRempart(u); a.rempartVal = v; effets.push({ uid: a.uid, txt: "Rempart", cls: "info" }); }
     note = `${nom(u)} dresse un rempart devant ${u.camp === "a" ? "l'équipe" : "les siens"}.`;
+  } else if (geste === "fumigene") {
+    const R = REMPARTS.fumigene, v = etoile ? R.esquiveEtoile : R.esquive;
+    for (const a of siens) { a.fumee = tenueRempart(u); a.fumeeVal = v; effets.push({ uid: a.uid, txt: "Fumée", cls: "info" }); }
+    note = `${nom(u)} lance une boule fumigène : ${u.camp === "a" ? "l'équipe disparaît" : "les siens disparaissent"} dans la fumée.`;
+  } else if (geste === "epines") {
+    const R = REMPARTS.epines;
+    for (const a of siens) {
+      a.epines = tenueRempart(u); a.epinesVal = etoile ? R.renvoiEtoile : R.renvoi; a.epinesArm = etoile ? R.armureEtoile : R.armure;
+      effets.push({ uid: a.uid, txt: "Épines", cls: "info" });
+    }
+    note = `${nom(u)} fait pousser un mur d'épines devant ${u.camp === "a" ? "l'équipe" : "les siens"}.`;
   } else if (geste === "ravit") {
     const s = atqDe(partie, u) * p;
     for (const a of siens) soigner(a, s);
@@ -1067,12 +1270,12 @@ export function resoudre(partie, C, u, geste, cible, r) {
       note = g ? `${nom(u)} rend son souffle à ${nom(b)} : +${g}` : `${nom(u)} reprend son souffle.`;
     }
   } else if (geste === "ralliement") {
-    // Le +ATQ passe par le galvanisé (deux tours pleins), sans écraser un plus fort.
+    // Le +ATQ passe par le galvanisé (deux tours du meneur), sans écraser un plus fort.
     const v = etoile ? 3 : 2;
     for (const a of siens) {
       if (a !== u) a.cd = etoile ? 0 : Math.max(0, a.cd - 2);
       const actif = a.galva > 0 ? a.galvaVal || 3 : 0;
-      if (actif <= v) { a.galva = Math.max(a.galva, 2); a.galvaVal = v; }
+      if (actif <= v) { a.galva = Math.max(a.galva, 2); a.galvaVal = v; a.galvaDe = u.uid; }
       effets.push({ uid: a.uid, txt: `Rallié +${v}`, cls: "info" });
     }
     note = `${nom(u)} rallie ${u.camp === "a" ? "l'équipe" : "les siens"}.`;
@@ -1143,6 +1346,8 @@ export function choixAuto(partie, C, u, strategie) {
     case "galva": return { geste: T, cible: null };
     case "ravit": return allies.reduce((s, a) => s + (a.pvMax - a.pv), 0) >= allies.length * 3 ? { geste: T, cible: null } : frappe;
     case "rempart": return allies.some((a) => !a.rempart) ? { geste: T, cible: null } : frappe;
+    case "fumigene": return allies.some((a) => !a.fumee) ? { geste: T, cible: null } : frappe;
+    case "epines": return allies.some((a) => !a.epines) ? { geste: T, cible: null } : frappe;
     case "vague": case "tempete": return ennemis.length >= 2 ? { geste: T, cible: null } : frappe;
     case "lourde": case "vise": case "coupbas": case "drain": return { geste: T, cible };
     case "marque": { const x = cible?.marque ? ennemis.find((e) => !e.marque) : cible; return x ? { geste: T, cible: x } : frappe; }
@@ -1162,13 +1367,16 @@ export function victoire(partie, C, r, _artefacts) {
   const base = C.ennemis.reduce((s, m) => s + (m.mimique ? MIMIQUES[m.mimique].butin : m.boss ? 12 : m.elite ? 4 : 1.5) * echelle(partie) + entre(r, 0, 2), 0);
   const po = gagner(partie, Math.round(C.genre === "elite" ? base * 1.5 : base));
   partie.stats.ennemis += C.ennemis.length;
+  partie.stats.kobolds = (partie.stats.kobolds || 0) + C.ennemis.filter((m) => m.kobold).length;
   if (C.genre === "boss") partie.stats.gardiens++;
   // Expérience : un point par adversaire et par étage, trois pour une élite,
   // cinq par étage pour le gardien. Toute l'équipe la reçoit, tombés compris :
   // ils étaient de l'expédition.
   const xp = C.ennemis.reduce((s, m) => s + (m.mimique ? MIMIQUES[m.mimique].xp : m.boss ? 5 : m.elite ? 3 : 1) * partie.etage, 0);
   for (const u of partie.equipe) { Object.assign(u, { cd: 0 }, ETATS); u.xp = (u.xp || 0) + xp; }
-  // La relique que gardaient les adversaires change de camp.
+  // La relique que gardaient les adversaires change de camp (prêtée par le
+  // marais, elle est d'abord rendue : gardée s'il y a de la place, vendue sinon).
+  rendrePret(partie);
   const relique = prendreRelique(partie, C.relique || null);
   // Bivouac et relève (pouvoirs) : l'équipe souffle après la victoire.
   const m = modsEquipe(partie);
@@ -1198,6 +1406,7 @@ export const peutFuir = (partie, C) => partie.mode !== "infini" && C.genre !== "
  * carte part en convalescence un jour (voir `convalescences`).
  */
 export function fuir(partie) {
+  rendrePret(partie);
   const perte = Math.round(partie.sac * 0.4);
   partie.sac -= perte;
   for (const u of vivants(partie.equipe)) u.pv = Math.max(1, u.pv - Math.ceil(u.pvMax / 6));
@@ -1235,8 +1444,17 @@ export function convalescences(partie, iss) {
 }
 
 /**
+ * La part d'expérience d'une recrue ramassée en route (1.1.2) : elle apprend
+ * moins vite que la garde partie du camp. Elle n'est créditée que si le joueur
+ * possède la carte (voir crediterXP) : sans quoi un palier rainbow lui
+ * offrirait un exemplaire qu'il n'a jamais tiré.
+ */
+export const XP_RECRUE = 0.5;
+
+/**
  * L'expérience que rapporte une descente, carte par carte. Remonter la garde
- * entière ; tomber n'en laisse que la moitié. La recrue n'est pas à nous.
+ * entière ; tomber n'en laisse que la moitié. La recrue, ramassée en route,
+ * en prend sa part minorée (XP_RECRUE), marquée `recrue`.
  */
 export function gainsXP(partie, iss) {
   // Au donjon infini, on ne remonte pas : la chute est la fin normale, elle ne coûte rien.
@@ -1245,7 +1463,29 @@ export function gainsXP(partie, iss) {
   // La source de pouvoir apprend avec l'équipe : la moyenne de ce qu'ont gagné les compagnons.
   if (partie.source?.c && l.length) l.push({ c: partie.source.c, xp: Math.round(l.reduce((s, x) => s + x.xp, 0) / l.length) });
   for (const c of partie.perdus || []) l.push({ c, xp: Math.round(((partie.xpPerdus || {})[`${c.ext}:${c.id}`] || 0) * (partie.xpMode ?? 1)) });
+  // Les recrues après la moyenne : la source apprend de la garde, pas d'elles.
+  for (const u of partie.equipe) if (u.recrue) l.push({ c: u.c, xp: Math.round((u.xp || 0) * f * XP_RECRUE), recrue: true });
   return l.filter((x) => x.xp > 0);
+}
+
+/**
+ * La photo de l'équipe d'un record de profondeur (1.1.2), telle que le
+ * classement la montre : les compagnons (recrues et tombés compris), la
+ * source, les reliques gardées (pas celle que le marais prête) et les autels.
+ * Les niveaux sont ceux du départ ; la fin de descente les remet à jour
+ * après l'expérience gagnée (voir jeu/donjon.js).
+ */
+export function photoRecord(partie) {
+  const ref = (c) => ({ ext: c.ext, id: c.id });
+  return {
+    etage: partie.etage, gardiens: partie.stats?.gardiens || 0, autels: partie.benediction || 0,
+    cartes: partie.equipe.map((u) => {
+      const n = Object.values(u.etoiles || {}).filter(Boolean).length;
+      return { ...ref(u.c), niveau: u.niveau || 1, ...(n ? { etoiles: n } : {}), ...(u.recrue ? { recrue: true } : {}) };
+    }),
+    source: partie.source?.c ? { ...ref(partie.source.c), niveau: partie.source.niveau || 1, ...(partie.source.etoile ? { etoile: true } : {}) } : null,
+    reliques: (partie.reliques || []).filter((a) => !a.pretee).map(ref),
+  };
 }
 
 /** Ce qu'une fiche d'unité doit dire : rôle ou trait, compétences, et son état. */
@@ -1264,6 +1504,8 @@ export function fiche(partie, u) {
   if (u.provoque) lignes.push({ t: "Provocation", d: `Attire tous les coups, armure +${u.armureProvoc || 2}.` });
   if (u.galva > 0) lignes.push({ t: "Galvanisé", d: `+${u.galvaVal || 3} ATQ.` });
   if (u.rempart > 0) lignes.push({ t: "Rempart", d: `Armure +${u.rempartVal || 3}.` });
+  if (u.fumee > 0) lignes.push({ t: "Fumée", d: `${Math.round((u.fumeeVal || 0) * 100)} % de chances d'esquiver un coup, à la place de toute autre esquive.` });
+  if (u.epines > 0) lignes.push({ t: "Épines", d: `Armure +${u.epinesArm || 0}, renvoie ${Math.round((u.epinesVal || 0) * 100)} % des dégâts reçus.` });
   if (u.parade > 0) lignes.push({ t: "Bouclier levé", d: `Armure +${u.parade}.` });
   if (u.riposte > 0) lignes.push({ t: "Garde haute", d: "Rend une partie des coups reçus." });
   if (u.voile) lignes.push({ t: "Voilé", d: "Ne peut pas être touché." });
@@ -1294,7 +1536,10 @@ export function compositionDuJour(jour, allies, lieux = []) {
     const k = choisir(r, varies.length ? varies : libres);
     roles[k] = (roles[k] || 0) + 1;
   }
-  const tri = [...lieux].sort((a, b) => `${a.ext}:${a.id}`.localeCompare(`${b.ext}:${b.id}`));
+  // Les Grandes Ruines Centrales ne sont jamais imposées : leur place de plus
+  // ne va qu'à une équipe de communes, que la composition du jour ne garantit pas.
+  const tri = [...lieux].filter((l) => !sourceDe(l).m.includes("ruines"))
+    .sort((a, b) => `${a.ext}:${a.id}`.localeCompare(`${b.ext}:${b.id}`));
   const lieu = tri.length ? tri[Math.floor(r() * tri.length)] : null;
   return { roles, lieu: lieu ? `${lieu.ext}:${lieu.id}` : null };
 }

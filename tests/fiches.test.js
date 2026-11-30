@@ -189,6 +189,12 @@ describe("fiche : au combat", () => {
     expect(() => resoudre(p, C, u, ch.geste, ch.cible, tirage(2))).not.toThrow();
     expect(parUid(p, C, u.uid)).toBe(u);
   });
+  test("la boule fumigène et le mur d'épines restent à l'artificier", () => {
+    for (const id of ["fumigene", "epines"]) {
+      expect(COMPETENCES[id].reservee).toBe(true);
+      expect(COMPETENCES[id].roles).toEqual(["artificier"]);
+    }
+  });
   test("chaque rôle garde sa technique d'origine", () => {
     for (const [id, R] of Object.entries(ROLES)) {
       expect(COMPETENCES[R.tech].place).toBe("tech");

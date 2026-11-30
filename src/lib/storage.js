@@ -62,6 +62,8 @@ const vide = () => ({
   // Sachets offerts par les succès, à ouvrir sans payer : boosterId -> n,
   // et "*" pour les sachets au choix.
   sachets: {},
+  // Tickets achetés à la boutique (1.1.2) : { donjon: n } pour le donjon infini.
+  tickets: {},
   // Compteurs que rien d'autre ne garde : exemplaires vendus au Comptoir,
   // affaires conclues avec le colporteur. Ils ne partent que de leur mise en
   // service ; les parties plus anciennes commencent à zéro.
@@ -84,6 +86,9 @@ const vide = () => ({
   missions: null,
   // Dos de carte : { gagnes: [id…], choisi } (voir src/config/dos.js).
   dos: { gagnes: [], choisi: null },
+  // Saisons (événements éphémères) : id -> { portes, rattrape, defi, reussis,
+  // paliers, ensembles, attente } (voir src/saison/regles.js).
+  saisons: {},
   // Lancement du site : { beta, avis: "a-lire" | "lu" } pour une partie de la
   // bêta remise à zéro (voir src/lib/sauvegarde/lancement.js).
   lancement: null,
@@ -526,6 +531,7 @@ export function fusionner(actuel, net, { cumul = true } = {}) {
   // doit pas rendre deux fois ce qu'il a déjà rendu.
   fusion.succes = { ...(net.succes || {}), ...(actuel.succes || {}) };
   fusion.sachets = { ...(actuel.sachets || {}) };
+  fusion.tickets = { ...(actuel.tickets || {}) };
   fusion.stats = { ...(actuel.stats || {}) };
   fusion.xp = { ...(net.xp || {}) };
   for (const k of cles(actuel.xp)) {

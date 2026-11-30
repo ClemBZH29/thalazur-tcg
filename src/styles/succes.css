@@ -45,7 +45,7 @@
 /* Une grille plutôt qu'un tableau : l'illustration s'étend sous toute la
    ligne, ce qu'une rangée de <table> ne sait pas porter. */
 .cl-table {
-  --cl-grille: 44px minmax(160px, 1.6fr) repeat(6, minmax(78px, 1fr));
+  --cl-grille: 44px minmax(160px, 1.6fr) repeat(7, minmax(78px, 1fr));
   display: flex; flex-direction: column; gap: 6px; max-width: 1120px;
   font-variant-numeric: tabular-nums;
 }
@@ -164,3 +164,63 @@
 .cadrage-zoom .curseur { flex: 1; }
 .cadrage-apercu { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; column-gap: 10px; }
 .cadrage-apercu .cl-art, .cadrage-apercu.cl-ligne.illustree::before { width: min(100%, 520px); }
+
+/* ── L'équipe du record (1.1.2) : un signet, et le médaillon qu'il ouvre ── */
+.cl-signet {
+  all: unset; cursor: pointer; display: inline-grid; place-items: center; vertical-align: middle;
+  width: 22px; height: 28px; margin-left: 6px; transition: translate .15s;
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--ground) 80%, transparent));
+}
+.cl-signet svg { width: 14px; height: 21px; }
+.cl-signet .ruban { fill: var(--lamp); }
+.cl-signet .ourlet { fill: var(--lamp-lo); }
+.cl-signet .etoile { fill: var(--ground); }
+.cl-signet:hover, .cl-signet[aria-expanded="true"] { translate: 0 2px; }
+.cl-signet:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; border-radius: 3px; }
+@media (max-width: 860px) { .cl-signet { width: 32px; height: 40px; margin-left: 2px; } }
+
+.cl-medaillon {
+  position: fixed; z-index: 60; padding: 14px; border-radius: var(--r-md, 10px);
+  background: var(--panel); border: 1px solid var(--edge-hi); color: var(--ink2); font-size: 13px;
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--ground) 85%, transparent);
+  animation: fondu .18s ease-out;
+}
+.cl-medaillon::before {
+  content: ""; position: absolute; top: -7px; left: calc(var(--fleche, 40px) - 6px); width: 12px; height: 12px;
+  background: var(--panel); border-left: 1px solid var(--edge-hi); border-top: 1px solid var(--edge-hi); rotate: 45deg;
+}
+.cl-medaillon.dessus::before { top: auto; bottom: -7px; rotate: 225deg; }
+.cl-med-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.cl-med-tete b { font-family: var(--font-display); font-size: 18px; color: var(--ink); }
+.cl-med-tete .muted { font-size: 12px; }
+.cl-med-ronds { display: flex; margin-bottom: 12px; padding-bottom: 4px; }
+.cl-med-rond {
+  --m: var(--m-fresne); position: relative; width: 50px; height: 50px; margin-right: -8px; flex: none;
+  border-radius: 50%; border: 2px solid var(--m); background: var(--panel2);
+  box-shadow: 0 0 0 3px var(--panel);
+}
+.cl-med-rond.recrue { border-style: dashed; }
+.cl-med-art { position: absolute; inset: 0; border-radius: 50%; }
+.cl-med-art img { width: 100%; height: 100%; object-fit: cover; }
+.cl-med-art.sans-image { display: grid; place-items: center; font-family: var(--font-display); font-size: 18px; color: var(--ink); }
+.cl-med-rond small {
+  position: absolute; bottom: -6px; left: 50%; translate: -50% 0; padding: 0 5px; border-radius: 999px;
+  background: var(--ground); border: 1px solid var(--edge-hi); font-size: 10.5px; font-weight: 700; color: var(--ink2);
+}
+.m-peucommun { --m: var(--m-chene); }
+.m-rare { --m: var(--m-noyer); }
+.m-legendaire { --m: var(--m-ebene); }
+.cl-med-liste { display: grid; gap: 4px; margin: 8px 0 10px; }
+.cl-med-liste div { display: flex; justify-content: space-between; gap: 10px; }
+.cl-med-liste dt { color: var(--ink); }
+.cl-med-liste dd { margin: 0; color: var(--ink4); text-align: right; white-space: nowrap; }
+.cl-med-liste .source dt { font-weight: 600; }
+.cl-med-liste .et { color: var(--lamp); font-size: 11px; font-weight: 700; }
+.cl-med-pied { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding-top: 10px; border-top: 1px solid var(--edge); }
+.cl-med-puce {
+  --m: var(--edge-hi); display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px;
+  background: var(--panel2); border: 1px solid var(--m); font-size: 12px; font-weight: 600; color: var(--ink2);
+}
+.cl-med-puce.m-commun { --m: var(--m-fresne); }
+.cl-med-puce i { font-style: normal; color: var(--lamp); }
+.cl-med-puce.lampe { --m: var(--lamp); }

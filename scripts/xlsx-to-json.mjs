@@ -28,6 +28,9 @@
  *   6 repère 3 — faction (PNJ) · type de lieu (Lieu) · possesseur (Artéfact)
  *   7 genre · 8 citation
  *
+ * Les cartes promo (Saison.xlsx) tiennent sur une seule feuille, « Cartes
+ * promo », avec une colonne Type : voir `lirePromo`.
+ *
  * Le classeur ne porte pas le genre : la colonne reste vide, et la carte
  * n'affiche simplement pas cette mention.
  */
@@ -97,9 +100,44 @@ function lireOnglet({ feuille, type, rep1, race, rep3 }) {
     ]);
 }
 
+/**
+ * Le classeur des cartes promo (Saison.xlsx) : une seule feuille, « Cartes
+ * promo », où le type est une colonne (PNJ, Lieu, Artéfact) et où les deux
+ * colonnes de repères changent de sens avec lui, comme les trois onglets.
+ * L'en-tête est la ligne qui commence par « N° » (une ligne de bandes la
+ * précède) ; une ligne dont le N° n'est pas un nombre (l'exemple) est ignorée.
+ */
+const PROMO = "Cartes promo";
+const TYPES_PROMO = { pnj: "pnj", lieu: "lieu", "artéfact": "artefact", artefact: "artefact" };
+function lirePromo() {
+  const ws = feuilles.get(PROMO);
+  const iTete = ws.findIndex((r) => propre(r[0]) === "N°");
+  if (iTete < 0) throw new Error(`ligne d'en-tête « N° » introuvable dans l'onglet ${PROMO}`);
+  const entetes = ws[iTete].map(propre);
+  const col = (nom) => {
+    const i = entetes.indexOf(nom);
+    if (i < 0) throw new Error(`colonne « ${nom} » introuvable dans l'onglet ${PROMO}`);
+    return i;
+  };
+  const iNum = col("N°"), iType = col("Type"), iPalier = col("Palier"), iNom = col("Nom");
+  const iRep1 = col("Archétype · Localisation · Type d'objet"), iRace = col("Race");
+  const iRep3 = col("Faction · Type de lieu · Possesseur"), iCitation = col("Citation");
+  return ws.slice(iTete + 1)
+    .filter((r) => propre(r[iNom]) && /^\d+$/.test(propre(r[iNum])))
+    .map((r) => {
+      const type = TYPES_PROMO[propre(r[iType]).toLowerCase()];
+      if (!type) throw new Error(`carte ${propre(r[iNum])} : type « ${propre(r[iType])} » inconnu (PNJ, Lieu ou Artéfact)`);
+      return [
+        propre(r[iNum]), propre(r[iNom]), type, propre(r[iPalier]), propre(r[iRep1]),
+        type === "pnj" ? propre(r[iRace]) : "", propre(r[iRep3]), "", propre(r[iCitation]),
+      ];
+    });
+}
+
 // Rangées par numéro : il suit le palier puis le type, pas l'onglet d'origine
 // (voir docs/conception/roster-et-portraits.md, « Numérotation »).
-const lignes = ONGLETS.flatMap(lireOnglet).sort((a, b) => Number(a[0]) - Number(b[0]));
+const lignes = (feuilles.has(PROMO) ? lirePromo() : ONGLETS.flatMap(lireOnglet))
+  .sort((a, b) => Number(a[0]) - Number(b[0]));
 if (!lignes.length) {
   console.error("Aucune carte lue : vérifiez les noms d'onglets.");
   process.exit(1);

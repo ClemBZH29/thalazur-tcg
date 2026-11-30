@@ -61,9 +61,13 @@ passe alors par la fenêtre de retour.
 
 **La fenêtre de retour** vit dans la coque du site : elle s'ouvre d'elle-même
 quand une route est rentrée, sur n'importe quelle page, et regroupe les retours
-arrivés ensemble. Elle attend si le joueur est **occupé** : ouverture de booster
-en cours (`etat.enCours`), page d'ouverture (cérémonie et bilan, où passe le
-colporteur), ou page du Donjon avec une descente en cours. Le guetteur regarde
+arrivés ensemble. Elle attend si le joueur est **occupé**, ce qui ne dépend
+que de la page où il se trouve (`joueurOccupe`) : page d'ouverture d'un booster
+(cérémonie et bilan, où passe le colporteur), ou page du Donjon avec une
+descente en cours. Un booster laissé en cours d'ouverture (`etat.enCours`) ne
+retient rien ailleurs : jusqu'à la 1.1.2 il bloquait tous les retours, sur
+toutes les pages, tant que le joueur ne l'avait pas terminé (correctif du
+30/11/2026). Le guetteur regarde
 toutes les 30 secondes, au retour sur l'onglet, et à la fin exacte de la
 prochaine route (un minuteur réglé dessus). Le crédit se fait une fois, à
 l'annonce ; « Renvoyer la même équipe » relance la route d'un clic.
@@ -227,6 +231,19 @@ vagues (`src/lib/prechargement.js`) : cadres et sachets, puis bandeaux et
 portraits, puis Comptoir, Mines, et les planches d'effet en dernier. Rien ne
 part en données restreintes ou en 2G. La liste est tenue à la main ;
 `tests/prechargement.test.js` vérifie qu'elle suit les dossiers de `public/`.
+
+Depuis la 1.1.2, seul le cœur (cadres, dos, sachets : 7 images) est décodé et
+gardé en mémoire. Le reste est seulement téléchargé : le fichier est dans le
+cache du navigateur, rien n'est décodé. Les images d'une page sont décodées
+quand le joueur approche son lien de navigation (survol, appui, focus), et
+une seule page à la fois est tenue ainsi. Avant, les 64 images étaient
+décodées et retenues toute la séance : 89 Mo. Maintenant 20 Mo en permanence,
+et 15 Mo au plus pour la page visée.
+
+Une image qui n'existe que pour une largeur d'écran (décor des Missions,
+grotte du Fossoyeur) se déclare dans `VARIANTES` : elle n'est demandée que sur
+l'écran qui l'affiche. Une nouvelle page illustrée s'ajoute à `DOSSIERS`, à
+une vague et à `PAGES`.
 
 
 

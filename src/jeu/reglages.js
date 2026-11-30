@@ -55,6 +55,9 @@ export function useReglages(etat, setEtat) {
   // La revente automatique était le comportement unique de l'app ; elle est
   // devenue une option, parce que le Comptoir a besoin d'exemplaires à écouler.
   const reventeAuto = reglages.reventeAuto === true;
+  // Pendant une saison, son thème remplace celui du Donjon, sauf si le joueur
+  // garde le thème habituel (profil). Activé par défaut : c'est la fête.
+  const musiqueSaison = reglages.musiqueSaison !== false;
   /* Les leviers de meneur — taux de tirage, cadrage des portraits, mode test,
      roster chargé à la main — ne se règlent qu'en développement. En
      production, des valeurs laissées par une ancienne version du site (où la
@@ -91,7 +94,7 @@ export function useReglages(etat, setEtat) {
   useEffect(() => { sonRef.current = son; }, [son]);
   const sfx = useAudio(sonRef);
   // Le moteur du Donjon suit le réglage tout de suite, ou à la création de son contexte.
-  useEffect(() => { reglerSonDonjon(reglageSon); }, [reglageSon.coupe, reglageSon.musique, reglageSon.effets]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { reglerSonDonjon(reglageSon); }, [reglageSon.coupe, reglageSon.musique, reglageSon.effets, reglageSon.ambiance]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const majReglages = useCallback(
     (patch) => setEtat((e) => ({ ...e, reglages: { ...e.reglages, ...patch } })),
@@ -100,7 +103,7 @@ export function useReglages(etat, setEtat) {
 
 
   return {
-    reglages, son, reglageSon, animations, reventeAuto, MJ, taux, cfgImage, test, gratuit,
+    reglages, son, reglageSon, animations, reventeAuto, musiqueSaison, MJ, taux, cfgImage, test, gratuit,
     sobreSysteme, mouvementReduit, sfx, majReglages,
   };
 }

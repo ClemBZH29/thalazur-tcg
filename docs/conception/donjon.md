@@ -12,7 +12,7 @@ Raisonnement de conception : ce que fait cette partie du site, et pourquoi elle 
 - **le donjon infini** : une graine neuve à chaque descente, des étages sans
   fin, de plus en plus durs (les PV et l'ATQ des adversaires montent avec
   l'étage, sans plafond ; la part des élites plafonne à l'étage 12).
-  Depuis le 06/10/2026 : **100 PO l'entrée**, **ni fuite ni remontée**,
+  Depuis le 06/10/2026 : **100 PO l'entrée** (depuis la 1.1.2, sous forme d'un **ticket** acheté à la boutique), **ni fuite ni remontée**,
   l'équipe descend jusqu'à tomber et rapporte **tout le sac**, sans plafond
   quotidien ; expérience ×0,5, sans la moitié retirée à la chute. Une défaite
   n'y coûte qu'un jour de repos, et c'est elle qui borne le nombre de
@@ -220,10 +220,48 @@ pour trois peu communes et une carte du rôle ; le débrouillard ramassait
 | Mage | 14 % | 21 % | Vague de brume : ×1 (au lieu de ×0,75), recharge 1 |
 | Débrouillard | 17 % | 21 % | Coup bas ×1,4 ; les artisans et les intendants en sortent |
 | Soigneur | 30 % | 29 % | Soin : ATQ + 2 (au lieu de + 3) |
-| Artificier | — | 21 % | Nouveau : Rempart, armure +3 à toute l'équipe, deux tours |
+| Artificier | — | 21 % | Nouveau : Rempart, armure +3 à toute l'équipe, deux tours (retravaillé en 1.1.1, ci-dessous) |
 | Intendant | — | 29 % | Nouveau : Ravitaillement, rend ATQ PV à toute l'équipe ; repos +25 % |
 
 Les PNJ rivaux ont les mêmes rôles et s'en servent contre l'équipe.
+
+### L'artificier, retravaillé (1.1.1)
+
+Treize artificiers sur quatorze sont des communes (Zemek, peu commun, est le
+seul au-dessus), et aucune carte rare ou légendaire du roster de La Troupe ne
+peut l'être. Ensuite, initiative 3 : il jouait après presque tous les
+adversaires, et son rempart couvrait la fin du premier tour et le deuxième,
+dans des combats de 2,8 tours. Il était dans la moyenne au jeu normal, mais
+dernier à l'infini (1,8 gardien en communes niveau 60, contre 2,2).
+
+- **Passif « Ouvrage solide »** : les remparts qu'il pose tiennent trois tours
+  au lieu de deux (`tenueRempart`). Le Rempart posé par une autre carte garde
+  ses deux tours.
+- **Deux remparts nouveaux, réservés à l'artificier** (`REMPARTS`) :
+  - *Boule fumigène* : 50 % d'esquive pour toute l'équipe, recharge 2 ;
+    étoilée, 60 % et recharge 1. L'esquive ne s'use pas en profondeur :
+    c'est le rempart de l'infini. Elle **fixe** l'esquive à sa valeur, elle
+    ne s'ajoute pas au Mirage (19/11/2026, Clément) : fumée étoilée, Forêt
+    de Nakova et pochon de Kramach faisaient deux dés de suite, 72 %
+    d'esquive (1 − 0,7 × 0,4), et l'équipe ne se faisait presque plus
+    toucher. Un seul dé, la plus forte des deux : 60 % au plus ;
+  - *Mur d'épines* : armure +2, et qui frappe se prend 100 % des dégâts qu'il
+    fait, recharge 3 ; étoilé, armure +3, 150 %, recharge 2. Sans l'armure,
+    le renvoi seul ne tenait pas (7 à 12 %) : les combats sont trop courts
+    pour qu'il rembourse le tour perdu.
+
+| Trois peu communes + un artificier peu commun | Descentes complètes | Infini (rares niv. 60, gardiens) |
+|---|---:|---:|
+| Avant (Rempart, sans passif) | 16 % | 4,1 |
+| Rempart + passif | 23 % | 4,6 |
+| Boule fumigène + passif | 22 % | 5,1 |
+| Mur d'épines + passif | 22 % | 4,6 |
+
+Repères à la même mesure : soigneur 23 %, intendant 23 %, frappeur 20 %,
+référence (quatre peu communes au hasard) 18 %. Écartés : initiative 4 en
+plus du passif (30 %, au-dessus du soigneur), armure indexée sur l'ATQ (l'ATQ
+d'un artificier va de 3 à 8 : sans effet), rempart d'office à l'ouverture de
+chaque combat (37 %).
 
 ### L'apprentissage
 
@@ -357,8 +395,11 @@ gagne de l'expérience et monte de niveau (`src/donjon/experience.js`,
 - **Gain** : à chaque combat remporté, toute l'équipe — tombés compris —
   reçoit un point par adversaire et par étage, trois pour une élite, cinq par
   étage pour le gardien. Une défaite n'en laisse que la moitié ; le compagnon
-  laissé derrière dans une fuite garde ce qu'il avait appris ; la recrue
-  ramassée en route n'est pas à nous.
+  laissé derrière dans une fuite garde ce qu'il avait appris. La recrue
+  ramassée en route en prend la moitié (`XP_RECRUE`, 1.1.2), marquée
+  `recrue` dans le bilan, et seulement si le joueur possède la carte : sinon
+  un palier rainbow lui offrirait un exemplaire jamais tiré. Elle n'entre pas
+  dans la moyenne qui fait apprendre la source.
 - **Courbe** : passer du niveau n à n + 1 coûte 5 + n points. Une descente
   rapporte en moyenne 45 points à chaque compagnon, 104 si elle va au bout.
 
@@ -556,8 +597,14 @@ journal. Les trésors et l'écho en donnent encore, sans combat.
 
 **Ce qui borne l'empilement.**
 
-- Entre reliques, **une même mécanique ne compte qu'une fois**, la plus forte
-  (la source, elle, s'y ajoute) ;
+- ~~Entre reliques, une même mécanique ne compte qu'une fois~~ : depuis le
+  19/11/2026, les reliques **s'additionnent**, doublons compris (décision de
+  Clément : les doublons étaient gâchés). Mesure à 120 descentes infinies :
+  un gardien de plus en médiane chez les profils avancé et fort, 5 à 12 %
+  de PO en plus, Donjon du jour inchangé. Le plafond de l'esquive passe de
+  30 à 60 %, celui de la boule fumigène étoilée : Forêt de Nakova étoilée
+  niveau 100 (30 %) et quatre pochons de Kramach l'atteignent, soit 0,1 %
+  des descentes à huit reliques (un pochon a 6,4 % de chances par relique) ;
 - **huit reliques au plus** (`RELIQUES_MAX`) : au-delà, elles partent au sac,
   en pièces ;
 - les plafonds des mécaniques.
@@ -727,7 +774,7 @@ dans `src/donjon/regles.js`) :
 | Levier | Valeur |
 |---|---:|
 | Donjon du jour | 1 descente par jour, composition imposée, butin ×2,5, 0,6 PO par pièce de barème, gains × étage |
-| Donjon infini | 100 PO l'entrée, jusqu'à la chute, 0,24 PO par pièce de barème, gains × √étage, expérience ×0,5 |
+| Donjon infini | un ticket à 100 PO l'entrée (acheté à la boutique), jusqu'à la chute, 0,24 PO par pièce de barème, gains × √étage, expérience ×0,5 |
 
 **Pourquoi une seule unité.** Jusqu'à la 1.1.0, le sac comptait des pièces,
 converties à la fin : 0,6 PO par pièce au donjon du jour, 1,1 × sac^0,7 à
@@ -865,3 +912,188 @@ la terminer (elle paierait un butin périmé). La page qui voit la descente
 avancer ailleurs reprend la copie la plus récente. L'entrée de l'infini se
 revérifie sur la bourse du moment.
 
+
+## Les tickets de l'infini (1.1.2)
+
+L'entrée de l'infini ne se paie plus au Donjon : on y descend avec un ticket, acheté à la boutique. Le ticket est un article de l'étagère, à côté des extensions (`src/components/TicketDonjon.jsx`) : un ticket doré dessiné en SVG, qu'une image peinte peut remplacer (`IMAGE`), et deux offres (`OFFRES_TICKETS`) : le ticket à 100 PO (`DONJON.modes.infini.entree`), le lot de dix à 900 PO. Le prix d'une descente ne change pas, le lot en retire un dixième. Une réserve de trente tickets au plus (`TICKETS_MAX`) évite d'y garer des PO. Les tickets sont un compteur de la sauvegarde (`tickets.donjon`), fusionné entre appareils comme les sachets : achetés ici, dépensés là, chaque mouvement compte une fois. Au Donjon, sans ticket, le bouton dit « Il faut un ticket » et un lien mène à la boutique. En mode test, l'entrée reste offerte.
+
+### Le cumul des reliques, étudié (19/11/2026)
+
+`node scripts/audit-cumul-reliques.mjs 200` (et le même script pointé sur
+les règles d'avant pour comparer). Sur une descente à huit reliques, avoir
+deux fois la même relique arrive 7 à 9 % du temps (1,6 % pour une
+légendaire), trois fois environ 1 %, quatre fois 0,1 %. Pire cas mesuré :
+une descente infinie où **toute** relique trouvée est la même (huit
+exemplaires, que portent aussi les élites et les gardiens). Aucune ne casse
+le jeu : les meilleures (Duo de larme, Hakaihane, Vif Écaille, Tête
+Mécanique) gagnent 1 à 2 gardiens en médiane par rapport à l'ancienne règle,
+la plus forte plafonne à 12 gardiens en médiane et 17 au 9/10ᵉ, et aucune
+descente n'approche les 200 étages. Seule la Contrebande (butin, Sacoche de
+bille) n'a pas de plafond : huit sacoches feraient +80 % de butin, une fois
+sur quelques milliards de descentes.
+
+### Les épines de l'Écaille de Ver Pourpre (19/11/2026)
+
+Retour des joueurs : l'Écaille portée par les adversaires (toujours un
+gardien, une élite sur deux) finissait des runs, et un compagnon mourait de
+ses propres coups. Mesure sur 800 descentes infinies (niv. 60 et 100), par
+combat selon la relique des adversaires :
+
+| Épines | Combats perdus | Compagnons tués par le renvoi /100 combats | Renvoi subi (% des PV de l'équipe) |
+|---|---:|---:|---:|
+| Aucune relique (référence) | 4,5 % | 0 | 0 % |
+| Avant : 30 % du coup porté | 9,7 % | 68 | 41 % |
+| Coup porté plafonné aux PV de la cible | 6,9 % | 52 | 33 % |
+| **Retenu : 30 % de l'ATQ de l'attaquant** (idée de Clément) | 4,7 % | 30 | 27 % |
+| ATQ, et les épines ne peuvent pas achever | 4,3 % | 0 | 26 % |
+
+Le renvoi au coup porté punissait précisément les critiques, les coups de
+grâce et les coups qui achèvent (40 de dégâts sur une cible à 3 PV
+renvoyaient 12). À l'ATQ, il ne dépend plus que de qui frappe : simple à
+lire, et l'Écaille redevient une menace qui use l'équipe sans finir les
+runs. Le Mur d'épines de l'artificier renvoie toujours le coup porté.
+
+### Trois lieux à mécanique propre (19/11/2026)
+
+Demandés par Clément, mesurés par `node scripts/audit-sources.mjs`
+(`SPECIALES`, src/donjon/pouvoirs.js). La source se choisit désormais avant
+l'équipe.
+
+- **Triple-Socle** (peu commune, remplace Second souffle) : un coup sur trois
+  de l'équipe est critique, au multiplicateur du lieu (×2 au niveau 1, ×3 au
+  niveau 100, ×4 étoilé). Le compteur est celui de toute l'équipe, ne compte
+  que les coups qui touchent, et court d'un combat à l'autre
+  (`partie.socle`) ; en combat, trois socles s'allument et le critique
+  s'annonce. Le multiplicateur pèse peu, la fréquence fait l'essentiel.
+- **Observatoire Sud** (peu commune, remplace Repérage) : la carte montre les
+  salles qui cachent une relique, jusqu'à 2 pas devant les salles ouvertes au
+  niveau 1, un pas de plus tous les 25 niveaux, tout l'étage au niveau 100 ;
+  étoilé, il dit laquelle. Pour cela, les reliques d'un étage (élites,
+  trésors, gardien) sont tirées à sa création (`prevoirReliques`), sur un
+  tirage à part ; la bonne fortune compte telle qu'elle est à l'arrivée sur
+  l'étage. Un trésor à relique peut toujours être une mimique.
+- **Grandes Ruines Centrales** (rare, remplace Bonne fortune et
+  Apprentissage) : une équipe de communes seulement prend une place de plus
+  (deux, étoilées), et ses compagnons +10 % d'ATQ et de PV au niveau 1, +30 %
+  au niveau 100. Choisies, elles ne laissent prendre que des communes. Jamais
+  imposées au donjon du jour.
+
+Mesure (300 descentes infinies par cas) :
+
+
+
+#### Triple-Socle — 4 Rares niv. 60
+
+| Source | Gardiens |
+|---|---|
+| Aucune source | 4 · 9 (moy. 4,5) |
+| Ruelle Sombre niv. 100 (20 % de coups critiques (dégâts ×2)) | 5 · 9 (moy. 4,9) |
+| Temple Panthéonique niv. 100 étoilé | 11 · 14 (moy. 10,1) |
+| Triple-Socle niv. 1 (×2) | 6 · 10 (moy. 5,8) |
+| Triple-Socle niv. 100 (×3) | 6 · 11 (moy. 6,1) |
+| Triple-Socle niv. 100 étoilé (×4) | 6 · 12 (moy. 6,4) |
+
+#### Triple-Socle — 4 Légendaires niv. 100
+
+| Source | Gardiens |
+|---|---|
+| Aucune source | 5 · 10 (moy. 6) |
+| Ruelle Sombre niv. 100 (20 % de coups critiques (dégâts ×2)) | 6 · 12 (moy. 6,8) |
+| Temple Panthéonique niv. 100 étoilé | 11 · 17 (moy. 11,6) |
+| Triple-Socle niv. 1 (×2) | 7 · 12 (moy. 7,3) |
+| Triple-Socle niv. 100 (×3) | 8 · 13 (moy. 7,7) |
+| Triple-Socle niv. 100 étoilé (×4) | 8 · 14 (moy. 8,3) |
+
+#### Grandes Ruines Centrales — cartes niv. 25
+
+| Équipe | Gardiens |
+|---|---|
+| 4 communes, sans source | 0 · 2 (moy. 0,9) |
+| 4 peu communes, sans source | 1 · 7 (moy. 2,5) |
+| 4 rares, sans source | 2 · 7 (moy. 3,5) |
+| 4 légendaires, sans source | 3 · 9 (moy. 3,8) |
+| 5 communes, Ruines niv. 1 (+10 %) | 1 · 5 (moy. 2,1) |
+| 5 communes, Ruines niv. 100 (+30 %) | 3 · 7 (moy. 3,5) |
+| 6 communes, Ruines niv. 100 étoilées (+30 %) | 5 · 9 (moy. 5,2) |
+
+#### Grandes Ruines Centrales — cartes niv. 60
+
+| Équipe | Gardiens |
+|---|---|
+| 4 communes, sans source | 1 · 5 (moy. 2,1) |
+| 4 peu communes, sans source | 3 · 8 (moy. 3,8) |
+| 4 rares, sans source | 4 · 9 (moy. 4,5) |
+| 4 légendaires, sans source | 4 · 10 (moy. 4,6) |
+| 5 communes, Ruines niv. 1 (+10 %) | 3 · 8 (moy. 4) |
+| 5 communes, Ruines niv. 100 (+30 %) | 5 · 9 (moy. 5,1) |
+| 6 communes, Ruines niv. 100 étoilées (+30 %) | 7 · 11 (moy. 7) |
+
+#### Grandes Ruines Centrales — cartes niv. 100
+
+| Équipe | Gardiens |
+|---|---|
+| 4 communes, sans source | 3 · 8 (moy. 3,7) |
+| 4 peu communes, sans source | 6 · 10 (moy. 6) |
+| 4 rares, sans source | 6 · 10 (moy. 5,9) |
+| 4 légendaires, sans source | 5 · 10 (moy. 6) |
+| 5 communes, Ruines niv. 1 (+10 %) | 6 · 10 (moy. 6) |
+| 5 communes, Ruines niv. 100 (+30 %) | 7 · 11 (moy. 6,9) |
+| 6 communes, Ruines niv. 100 étoilées (+30 %) | 8 · 14 (moy. 9,1) |
+
+### Grand Marais (19/11/2026)
+
+Remplace Brume familière (peu commune). Le marais engloutit les reliques
+adverses et les fait **changer de camp le temps du combat** : les adversaires
+n'en tirent rien, l'équipe en tire tout (PV, ATQ, INI, pouvoir), même si elle
+en a déjà huit (une neuvième, prêtée : `preter`, `rendrePret`). À la
+victoire, la relique est rendue puis gagnée comme toute relique d'adversaire :
+gardée s'il y a de la place, vendue sinon. Niveaux 1 à 99 : celles des
+gardiens ; niveau 100 : aussi celles des mimiques ; étoilé : celles de tous
+les adversaires. En combat, la carte de la relique flotte de notre côté
+(« Prêtée par le marais »).
+
+Mesure (300 descentes infinies, gardiens en moyenne) :
+
+| Source | 4 rares niv. 60 | 4 légendaires niv. 100 |
+|---|---:|---:|
+| Aucune | 4,5 | 6 |
+| Grand Marais niv. 1 | 4,8 | 6,5 |
+| Grand Marais niv. 100 | 4,9 | 6,6 |
+| Grand Marais étoilé | 5,3 | 6,7 |
+| Triple-Socle niv. 100 (repère) | 6 | 7,7 |
+
+Le seul « engloutissement » (version précédente, sans changement de camp)
+ne donnait que +0,2 gardien.
+
+
+### Le meneur et le décompte de ses effets (19/11/2026)
+
+Plainte des joueurs : l'initiative du meneur (4, +2 en rare) le fait jouer
+après les frappeurs, débrouillards et tireurs, ses partenaires naturels.
+Galvaniser, Cri de ralliement et Marque se décomptaient au début de chaque
+tour de combat : un allié qui avait déjà joué perdait un des tours promis
+(Galvaniser : 2 sur 3 pour les rapides, 3 sur 3 pour les lents ; Cri de
+ralliement : 1 sur 2).
+
+Un passif « joue en premier » a été écarté : le Cri de ralliement sert
+surtout à baisser les recharges, et vaut mieux lancé après les alliés.
+
+Décision : galvanisé et marqué se décomptent **aux tours de qui les a
+posés** (`galvaDe`, `marqueDe`, `decompter` dans `prochain`), même si ce
+lanceur perd son tour. Lanceur à terre : retour au décompte par tour de
+combat. Chaque allié en profite autant de fois, quel que soit l'ordre.
+Mesure (`scripts/audit-meneur.mjs`, 400 descentes infinies par cas,
+gardiens franchis : médiane · 9/10 sous) :
+
+| Équipe (rares niv. 60, tireur peu commun) | Avant | Après |
+|---|---|---|
+| Frappeur, tireur, soigneur, garde (repère) | 7 · 10 (moy. 6,8) | 7 · 10 (moy. 6,8) |
+| Frappeur, tireur, soigneur, frappeur (repère) | 7 · 11 (moy. 7) | 7 · 11 (moy. 7) |
+| Frappeur, tireur, soigneur, meneur (Galvaniser) | 6 · 10 (moy. 6,2) | 6 · 10 (moy. 6,2) |
+| Frappeur, tireur, soigneur, meneur (Cri de ralliement) | 6 · 10 (moy. 6,3) | 7 · 10 (moy. 6,5) |
+| Frappeur, tireur, soigneur, meneur (Marque du chasseur) | 6 · 11 (moy. 6,5) | 7 · 11 (moy. 6,7) |
+| Frappeur, débrouillard, soigneur, meneur (Galvaniser) | 6 · 10 (moy. 6,3) | 7 · 10 (moy. 6,4) |
+
+L'effet est réel mais petit (+0,1 à +0,2 gardien de moyenne) : il rend au
+meneur ce qui lui était promis. Il reste en dessous d'un second frappeur au
+pilote automatique, qui joue ses techniques sans calcul.

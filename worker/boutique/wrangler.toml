@@ -1,0 +1,6 @@
+# Le serveur de la boutique : il reçoit les paiements confirmés par Stripe et
+# livre les collections dans Firestore. Aucun secret ici : ils se posent avec
+# « npm run boutique:secret -- NOM » (voir docs/conception/boutique-collections.md).
+name = "thalazur-boutique"
+main = "src/index.js"
+compatibility_date = "2026-10-01"

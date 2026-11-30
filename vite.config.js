@@ -51,6 +51,36 @@ function csp(env) {
   return regles.join("; ");
 }
 
+/**
+ * Budget du paquet d'entrée : ce que tout visiteur télécharge avant de voir
+ * quoi que ce soit, quelle que soit la page. Garde-fou à cliquet, comme ceux
+ * de tests/charte.test.js : le build échoue si le paquet le dépasse.
+ *
+ * Il pesait 624 Ko avant la 1.1.2, 525 Ko depuis que quatre pages se chargent
+ * à la demande. Dépassé ? Charger la nouveauté à la demande (`lazy`, comme
+ * les pages de src/App.jsx) plutôt que relever le chiffre : le relever est
+ * une décision, pas une retouche. Le paquet a maigri ? Baisser le chiffre.
+ */
+export const BUDGET_ENTREE_KO = 550;
+
+function budgetPaquet() {
+  return {
+    name: "budget-paquet",
+    apply: "build",
+    generateBundle(_options, paquet) {
+      for (const morceau of Object.values(paquet)) {
+        if (morceau.type !== "chunk" || !morceau.isEntry) continue;
+        const ko = Math.round(Buffer.byteLength(morceau.code) / 1000);
+        if (ko > BUDGET_ENTREE_KO) {
+          this.error(`Le paquet d'entrée pèse ${ko} Ko, pour un budget de ${BUDGET_ENTREE_KO} Ko `
+            + "(BUDGET_ENTREE_KO, vite.config.js). Chargez à la demande ce qui vient d'être ajouté "
+            + "(lazy, voir src/App.jsx) au lieu de relever le budget.");
+        }
+      }
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   /* La phase du site (bêta, page d'attente, ouvert) est résolue ici, une fois,
      et posée dans l'environnement avant que Vite ne lise les VITE_* : le site
@@ -66,8 +96,14 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
   const phase = process.env.VITE_SITE_ETAT;
   return {
+    /* Les tests tournent dans des processus séparés, un par fichier en cours.
+       Sans plafond, Vitest en lance autant que de cœurs : sur un poste chargé,
+       Windows refusait la mémoire et les processus tombaient (18/11/2026).
+       Quatre suffisent : la suite tient en une vingtaine de secondes. */
+    test: { maxWorkers: 4 },
     plugins: [
       react(),
+      budgetPaquet(),
       {
         // Lue par la page d'attente, qui relit index.html de temps en temps :
         // quand la version publiée n'est plus la sienne, elle recharge.

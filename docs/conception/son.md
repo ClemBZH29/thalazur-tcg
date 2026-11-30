@@ -10,7 +10,7 @@ retoucher les valeurs validées à l'oreille.
 |---|---|
 | `banque.js` | Les recettes des bruitages, des données : `BANQUE` (un identifiant `donjon.…` par évènement, sa priorité, sa réverbération, ses couches), `RARETE` (couche ajoutée à l'éveil des artéfacts et à la pose des lieux), `FORCES` (frappe légère, moyenne, lourde), `NAPPES` (ambiances de lieu). Reprises du prototype `son-ecoute.js` **sans aucune valeur modifiée**. |
 | `moteur.js` | `creerMoteur` : le contexte Web Audio, le maître (compresseur, coupe des aigus), les bus musique et effets, la réverbération de caverne, la lecture des recettes (polyphonie bornée, priorités, frappes rapprochées fusionnées, durées raccourcies en ×2 et ×4), la brume, les nappes. La musique synthétisée du prototype n'y est plus : la musique vient de `musique.js`, branchée sur le bus musique. |
-| `musique.js` | Le thème orchestral, trois arrangements synchronisés (carte, combat, gardien), joué note à note avec les échantillons (`SOURCE_MUSIQUE = 'echantillons'`). Fichier livré **tel quel**, à une retouche près (voir plus bas). |
+| `musique.js` | Le thème orchestral, trois arrangements synchronisés (carte, combat, gardien), joué note à note avec les échantillons (`SOURCE_MUSIQUE = 'echantillons'`). Fichier livré **tel quel**, à une retouche près (voir plus bas) et l'extension des échantillons (`.mp3` depuis la 1.1.2). |
 | `index.js` | L'API pour le reste du site, une seule instance du moteur : `jouer(identifiant, options)`, `musique('carte' \| 'combat' \| 'gardien' \| null)`, `vitesse`, `etage`, `brume`, `nappe`, `regler`, `arreterTout`, plus `activer` (premier geste) et les témoins du profil. Quelques traducteurs du jeu vers la banque : `forceDe(dégâts)`, `rareteDe(palier)`, `familleArtefact(effets)`, `milieuDe(lieu)`. |
 
 Le contexte audio ne naît qu'au **premier geste dans le Donjon** (clic ou
@@ -70,11 +70,68 @@ milieux).
 
 ## Échantillons
 
-`public/son/orchestre/` : 53 fichiers WAV (mono, 22 050 Hz, 16 bits, 4,2 Mo)
-et `LICENCE.txt`. Source : **VSCO 2 Community Edition** (Versilian Studios
+`sources/son/orchestre/` : 71 fichiers WAV (mono, 22 050 Hz, 16 bits, 6,3 Mo),
+les 53 du thème du Donjon et les 18 ajoutés pour le Solstice Noir. Ils ne sont
+pas publiés. Le site sert leur copie en MP3 dans `public/son/orchestre/`
+(1,7 Mo, avec `LICENCE.txt`), produite par `npm run sons`
+(`scripts/sons.mjs`, qui demande `ffmpeg`). Les MP3 sont versionnés : ajouter
+ou retoucher un échantillon, c'est poser le WAV dans les sources, lancer
+`npm run sons` et commiter les deux ; `tests/echantillons.test.js` refuse une
+source sans copie.
+
+Le MP3 est encodé à 44 100 Hz et 96 kb/s. À 22 050 Hz, le format coupe tout ce
+qui dépasse 10 kHz quel que soit le débit : les grelots, l'arbre à cloches, le
+triangle et le glockenspiel y perdaient leur brillance. Mesuré sur les 71
+fichiers le 13/11/2026 (énergie par bande de 1 kHz, source contre MP3
+décodé) : 1 dB d'écart au plus, aucune avance ni retard, même durée. Certains
+décodeurs laissent quelques millisecondes de silence en tête d'un MP3 ; il est
+alors le même sur tous les échantillons, et la musique reste en mesure. Pour
+revenir au WAV : recopier les sources dans `public/son/orchestre/` et remettre
+`.wav` dans `musique.js`.
+
+Source : **VSCO 2 Community Edition** (Versilian Studios
 Chamber Orchestra 2, Sam Gossner, Simon Dalzell, Elan Hickler),
 <https://github.com/sgossner/VSCO-2-CE>, licence **CC0 1.0 Universal**
 (domaine public), vérifiée le 06/10/2026. La conversion (outil de
 l'environnement de Claude Design, non versionné) est décrite dans
 `LICENCE.txt`. Les bruitages, eux, n'utilisent aucun fichier : ils sont
 synthétisés.
+
+## Le thème du Solstice Noir (12/11/2026)
+
+`musique-solstice.js` : une valse d'hiver en 3/4 à 138 BPM, 32 mesures (sol
+mineur, si bémol majeur au milieu, retour au mineur), sur **le même
+séquenceur** que le thème du Donjon. `creerMusique` reçoit désormais une
+**partition** (`PARTITION` : tempo, longueur de boucle, évènements des trois
+arrangements, instruments, instruments qui alternent, réverbération) ; celle
+du Donjon est la partition par défaut, ses évènements n'ont pas changé.
+
+| Arrangement | Ce qu'on entend |
+|---|---|
+| carte | basse en pizz au premier temps, accord en pizz aux deux autres, nappe de cordes ; mélodie à la clarinette puis à la flûte au passage suivant, glockenspiel aux temps forts ; harpe aux départs de phrase, piano aigu en contre-chant, grelots à partir du milieu, triangle aux fins de phrase, arbre à cloches aux départs |
+| combat | staccato (basse, accords, croches qui tournent), timbales, grelots en croches, cor à l'octave grave, glockenspiel en doublure |
+| gardien | le combat, plus cordes graves tenues et timbales aux trois temps |
+
+Le moteur garde un séquenceur par thème, créé à sa première écoute (ses
+échantillons ne se chargent qu'alors) ; `musique(cible, { theme })` éteint
+l'autre thème en fondu.
+
+**Où il joue** (`themeDonjon`, src/saison/regles.js) :
+
+- dans l'onglet Saison, pendant le Solstice (arrangement carte) ;
+- au Donjon pendant la saison, sauf si le joueur garde le thème habituel
+  (profil, section Son : « Musique du Solstice Noir au Donjon »,
+  `reglages.musiqueSaison`, activé par défaut) ;
+- au Donjon toute l'année quand la source de pouvoir est le **Coin du feu**
+  (carte promo, `MUSIQUE_SOURCES` dans src/config/saisons.js).
+
+## L'ambiance, un volume à part (1.1.2)
+
+Les nappes de lieu (`NAPPES` : ressac de la côte, vent du désert, gouttes de
+la forêt et du souterrain, cloche de la cité) passaient par le bus des
+effets : baisser les effets de combat les baissait aussi. Elles ont leur bus,
+`busAmb`, et leur envoi de réverbération, `revAmb`, réglés par un troisième
+curseur du profil, **Ambiance** (`reglages.son.ambiance`, 50 % par défaut :
+le même niveau qu'avant pour qui n'avait pas touché aux effets). « Écouter »
+joue quatre secondes de ressac. La brume (la nappe grave qui monte après le
+dixième tour) reste dans la musique : elle en fait partie.

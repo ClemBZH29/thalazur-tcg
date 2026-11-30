@@ -37,7 +37,7 @@ export default function PageConfidentialite() {
             enregistrée <b>dans votre navigateur uniquement</b>, dans son stockage
             local, sous des clés commençant par <code>brume-thalazur:</code>. Elle ne
             quitte pas votre appareil et personne d'autre n'y a accès. Vous pouvez
-            l'exporter et l'effacer depuis votre profil, ou l'effacer en vidant
+            l'exporter et l'effacer depuis votre profil ou l'effacer en vidant
             les données du site dans votre navigateur.
           </p>
           {PORTRAITS_A_PART ? (
@@ -96,14 +96,14 @@ export default function PageConfidentialite() {
           <p>
             <b>Base légale :</b> l'exécution du service que vous demandez en créant
             un compte (article 6.1.b du RGPD). <b>Destinataires :</b> l'éditeur du
-            site, pour l'administration technique uniquement, et Google en tant que
+            site, pour l'administration technique uniquement et Google en tant que
             sous-traitant. Rien n'est vendu ni utilisé à des fins publicitaires,
             et rien n'est montré aux autres joueurs sans votre accord.
             <b>Classement :</b> il repose sur votre consentement (article 6.1.a),
             donné en cochant « apparaître au classement » et retiré en décochant
             la case au profil, ce qui efface aussitôt votre ligne. Votre nom
             Google, votre photo et votre adresse n'y figurent jamais : le pseudo
-            est saisi à la main, et n'a pas à être votre vrai nom. <b>Durée :</b> tant que vous utilisez le compte. Un compte
+            est saisi à la main et n'a pas à être votre vrai nom. <b>Durée :</b> tant que vous utilisez le compte. Un compte
             resté {LEGAL.conservationAns} ans sans aucune connexion ni partie jouée est
             supprimé, avec la partie qui l’accompagne. La
             suppression demandée depuis le profil efface tout sans délai.
@@ -115,6 +115,8 @@ export default function PageConfidentialite() {
             européenne. Votre partie est stockée dans une région européenne.
           </p>
         </div>
+
+        <BlocBoutique />
 
         {mesureDisponible && <BlocMesure />}
 
@@ -190,14 +192,31 @@ export default function PageConfidentialite() {
           <h2>Mentions légales</h2>
           <dl className="mentions">
             <dt>Site</dt><dd>{LEGAL.site}</dd>
-            <dt>Éditeur</dt><dd><A v={LEGAL.editeur} />, à titre personnel et non professionnel</dd>
+            <dt>Éditeur</dt><dd><A v={LEGAL.editeur} /> ({LEGAL.entreprise.forme})</dd>
+            <dt>Immatriculation</dt><dd>SIRET <A v={LEGAL.entreprise.siret} />, <A v={LEGAL.entreprise.rcs} /></dd>
+            {LEGAL.entreprise.adresse && (
+              <><dt>Adresse</dt><dd>{LEGAL.entreprise.adresse}</dd></>
+            )}
+            <dt>TVA</dt><dd><A v={LEGAL.entreprise.tva} /></dd>
+            <dt>Directeur de la publication</dt><dd><A v={LEGAL.directeur} /></dd>
             <dt>Contact</dt><dd><A v={LEGAL.contact} /></dd>
+            {LEGAL.entreprise.telephone && (
+              <><dt>Téléphone</dt><dd>{LEGAL.entreprise.telephone}</dd></>
+            )}
             <dt>Hébergement</dt><dd>{LEGAL.hebergeur.nom} — {LEGAL.hebergeur.adresse}</dd>
             {PORTRAITS_A_PART && (
               <><dt>Illustrations</dt><dd>{LEGAL.hebergeurImages.nom} — {LEGAL.hebergeurImages.adresse}</dd></>
             )}
             <dt>Comptes et sauvegardes</dt><dd>{LEGAL.sousTraitant.nom} — {LEGAL.sousTraitant.adresse}</dd>
           </dl>
+          {LEGAL.mediateur && (
+            <p>
+              <b>Médiation de la consommation.</b> {LEGAL.mediateur.mention}{" "}
+              {LEGAL.mediateur.nom}, {LEGAL.mediateur.adresse}, téléphone {LEGAL.mediateur.telephone},{" "}
+              {LEGAL.mediateur.courriel}. Saisine en ligne :{" "}
+              <a className="lien" href={LEGAL.mediateur.site} target="_blank" rel="noopener noreferrer">{LEGAL.mediateur.site}</a>
+            </p>
+          )}
           <p className="muted">
             L'univers, les personnages et les illustrations sont issus de la
             campagne La Brume de Thalazur. Politique mise à jour le {LEGAL.miseAJour}.
@@ -220,7 +239,7 @@ function BlocMesure() {
         Google Ireland Limited) pour compter ses visites : pages vues, durée,
         type d'appareil, pays approximatif. Ces statistiques servent uniquement
         à savoir quelles parties du jeu sont utilisées. Elles ne sont pas
-        reliées à votre compte, et aucun usage publicitaire n'en est fait :
+        reliées à votre compte et aucun usage publicitaire n'en est fait :
         le stockage publicitaire et les signaux Google sont désactivés.
       </p>
       <p>
@@ -234,6 +253,67 @@ function BlocMesure() {
       <p>
         Votre choix actuel : <b>{etat}</b>.{" "}
         <button type="button" className="lien lien-bouton" onClick={rouvrirBandeau}>Modifier mon choix</button>
+      </p>
+    </div>
+  );
+}
+
+/** Les achats en euros : ce que voient Stripe, le serveur de la boutique et le service d'e-mail. */
+function BlocBoutique() {
+  const { paiement, courriel, serveur, conservationAns } = LEGAL.boutique;
+  return (
+    <div className="bloc">
+      <h2>Achats dans la boutique</h2>
+      <p>Seulement si vous achetez une collection en euros.</p>
+      <table className="table-legal">
+        <thead>
+          <tr><th scope="col">Donnée</th><th scope="col">Pourquoi</th><th scope="col">Où</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Carte de paiement, adresse e-mail et nom saisis sur la page de paiement</td>
+            <td>Encaisser le paiement, lutter contre la fraude, vous envoyer le reçu</td>
+            <td>Stripe, seul à voir votre carte : le site ne la reçoit jamais</td>
+          </tr>
+          <tr>
+            <td>Référence et montant du paiement, date, collection, acceptation des conditions de vente</td>
+            <td>Livrer la collection sur votre compte</td>
+            <td>Cloud Firestore, avec votre partie</td>
+          </tr>
+          <tr>
+            <td>Numéro de commande, nom donné à Stripe, texte et date de la case cochée avant le paiement</td>
+            <td>Prouver la vente et l'accord donné à la livraison immédiate, traiter une demande de remboursement</td>
+            <td>Cloud Firestore, dans une fiche que seul le vendeur lit</td>
+          </tr>
+          <tr>
+            <td>Adresse e-mail donnée à Stripe</td>
+            <td>Vous envoyer la confirmation de commande</td>
+            <td>Transmise à {courriel.nom} pour l'envoi, puis non conservée par le vendeur (Stripe la garde avec le paiement)</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        <b>Base légale :</b> l'exécution du contrat de vente (article 6.1.b du
+        RGPD) et les obligations légales du vendeur, comptables et de
+        confirmation de commande (article 6.1.c). <b>Destinataires :</b>{" "}
+        {paiement.nom} ({paiement.adresse}), responsable des données de
+        paiement qu'il traite pour ses propres finalités et sous-traitant pour
+        celles qu'il traite pour le compte du vendeur ; {courriel.nom} ({courriel.adresse}),
+        sous-traitant pour l'envoi des e-mails, qui héberge ses données dans
+        l'Union européenne ; {serveur.nom} ({serveur.adresse}), sous-traitant
+        qui héberge le serveur de la boutique, par lequel passe la confirmation
+        du paiement. Chacun est lié au vendeur par un accord de sous-traitance
+        (article 28 du RGPD). <b>Durée :</b> les pièces d'une vente
+        se gardent {conservationAns} ans (article L. 123-22 du Code de
+        commerce) ; supprimer votre compte efface vos collections, pas ces
+        pièces.
+      </p>
+      <p>
+        Stripe et Cloudflare peuvent traiter ces données hors de l'Union
+        européenne ; ces transferts sont encadrés par le cadre de protection
+        des données UE – États-Unis et les clauses contractuelles types de la
+        Commission européenne. Le détail du traitement par Stripe :{" "}
+        <a className="lien" href="https://stripe.com/fr/privacy" target="_blank" rel="noopener noreferrer">politique de confidentialité de Stripe</a>.
       </p>
     </div>
   );

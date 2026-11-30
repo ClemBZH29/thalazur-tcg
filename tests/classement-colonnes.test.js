@@ -3,7 +3,9 @@ import { describe, expect, test } from "vitest";
 const { terminer, idPartie } = await import("../src/jeu/donjon.js");
 const { etatVide } = await import("../src/lib/storage.js");
 const { fusionnerDonjon } = await import("../src/lib/nuage/fusion.js");
-const { trier } = await import("../src/succes/Classement.jsx");
+const { trier, colonneSaison } = await import("../src/succes/Classement.jsx");
+const { assainirLigne } = await import("../src/succes/classement.js");
+const { resumeClassement } = await import("../src/succes/regles.js");
 
 const jour = new Date().toLocaleDateString("sv");
 const infini = { id: 1, graine: 3, jour, mode: "infini", etage: 7, equipe: [] };
@@ -31,5 +33,29 @@ describe("colonnes du classement", () => {
     ];
     expect(trier(l, "renommee").map((x) => x.pseudo)).toEqual(["B", "A", "C"]);
     expect(trier(l, "eclats").map((x) => x.pseudo)).toEqual(["C", "B", "A"]);
+  });
+});
+
+describe("la colonne de la saison (30/11/2026)", () => {
+  test("pendant le Solstice : « Kobolds du Solstice », le compte de cette saison seulement", () => {
+    const c = colonneSaison("2026-12-10");
+    expect(c.nom).toBe("Kobolds du Solstice");
+    expect(c.val({ saison: { id: "solstice-noir-2026", kobolds: 42 } })).toBe(42);
+    expect(c.val({ saison: { id: "autre-saison", kobolds: 42 } })).toBe(0);
+    expect(c.txt(42)).toBe("42");
+    expect(c.txt(0)).toBe("—");
+  });
+  test("hors saison : « Saison », et rien", () => {
+    const c = colonneSaison("2027-02-01");
+    expect(c.nom).toBe("Saison");
+    expect(c.txt(c.val({ saison: { id: "solstice-noir-2026", kobolds: 42 } }))).toBe("—");
+  });
+  test("lecture bornée d'une ligne écrite par un autre joueur", () => {
+    expect(assainirLigne({ pseudo: "a", saison: { id: "solstice-noir-2026", kobolds: 1e9 } }).saison.kobolds).toBe(1000000);
+    expect(assainirLigne({ pseudo: "a", saison: { id: 3 } }).saison).toBeUndefined();
+  });
+  test("publication : rien sans Kobold", () => {
+    const cat = { extensions: [], parId: new Map() };
+    expect(resumeClassement(cat, etatVide(), null).saison).toBeUndefined();
   });
 });

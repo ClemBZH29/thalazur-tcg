@@ -124,7 +124,7 @@ export const ECONOMIE = {
  *   moins forte que celle qu'on aurait choisie (butin −20 % pour une
  *   collection moyenne, presque −50 % pour un débutant) : le butin y compte
  *   ×2,5 au lieu de ×2 ;
- * - **le donjon infini** (06/10/2026) : 100 PO l'entrée, ni fuite ni
+ * - **le donjon infini** (06/10/2026) : une entrée de 100 PO, ni fuite ni
  *   remontée, l'équipe va jusqu'à la chute et rapporte tout le sac, sans
  *   plafond. La chute immobilise l'équipe un jour : c'est elle qui borne le
  *   nombre de descentes.
@@ -146,6 +146,9 @@ export const DONJON = {
   modes: {
     jour: { tentatives: 1, gain: 2.5, xp: 1, taux: 0.6 },
     infini: {
+      // `entree` : le prix d'un ticket, en PO. Depuis la 1.1.2, l'entrée ne se
+      // paie plus au Donjon : on y entre avec un ticket, acheté à la boutique
+      // (src/jeu/donjon.js, `acheterTickets`).
       tentatives: Infinity, gain: 1, xp: 0.5, entree: 100, taux: 0.24, racine: true,
       // Les descentes commencées avant la 1.1.0 (sac en pièces) finissent sur
       // l'ancienne courbe : voir `poDuSac`.

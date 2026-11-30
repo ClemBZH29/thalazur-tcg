@@ -14,9 +14,9 @@ export const INVITATION_DISCORD = "https://discord.gg/KCMksXg2uB";
 
 const TOUTES = [
   {
-    id: "notes", note: true, etiquette: "Mise à jour 1.1.0", titre: "Les coffres ont des dents",
-    texte: "Mimiques, Mirko qui rachète vos reliques, un Donjon tout en PO. Lire la note de version.",
-    image: "accueil/affiche-notes.webp", repli: "donjon/mimiques/mimique-vorace.webp", teinte: "#5a2a1e",
+    id: "notes", note: true, etiquette: "Mise à jour 1.1.2", titre: "Le Solstice Noir",
+    texte: "Une porte par jour jusqu'au 25/12, des cartes promo, la chasse aux Kobolds. Lire la note de version.",
+    image: "accueil/affiche-notes-1-1-2.webp", repli: "saison/mendares.webp", teinte: "#0f2a1f",
   },
   {
     id: "missions", vers: "/missions", etiquette: "Missions de Bodégué", titre: "Trois services par jour",

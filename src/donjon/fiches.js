@@ -24,7 +24,7 @@
  */
 import { PERSONNALISATION as P } from "../config/reliquaire.js";
 import { cleXP } from "./experience.js";
-import { COMPETENCES, ROLES, roleCarte } from "./regles.js";
+import { COMPETENCES, origineCarte, roleCarte } from "./regles.js";
 
 export const LIGNES = ["atq", "ini", "geste", "tech"];
 export const RANG_MAX = P.rangs.length;
@@ -45,7 +45,8 @@ export const possedee = (etat, c) => (entree(etat, c).normale || 0) > 0;
 export const rainbowEnTrop = (etat, c) => Math.max(0, (entree(etat, c).rainbow || 0) - 1);
 const vestigesDe = (etat) => etat.reliquaire?.vestiges || 0;
 
-export const origine = (c, place) => (place === "geste" ? "attaque" : ROLES[roleCarte(c)].tech);
+/** Le geste ou la technique d'origine : ceux du rôle, sauf carte qui en impose d'autres (roles-cartes.json). */
+export const origine = (c, place) => origineCarte(c, place);
 export const competenceDe = (c, f, place) => {
   const id = f[place];
   return COMPETENCES[id]?.place === place ? id : origine(c, place);

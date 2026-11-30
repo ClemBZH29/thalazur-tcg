@@ -10,7 +10,7 @@ import {
   gestes, graineDuJour, issue, ouverts, parUid, prochain, rapporte, repos, resoudre,
   tresor, victoire, vivants, allie, compositionDuJour, ciblesPossibles, convalescences, fiche, peutFuir, gainsXP,
   apprentissage, descentesJouees, brume, tirage, BRUME_TOUR, COMPETENCES, techDe, unites, roleCarte, RELIQUES_MAX,
-  impositionTenable, manqueSource,
+  impositionTenable, manqueSource, photoRecord,
 } from "./regles.js";
 import { etoiles, ficheDe, fichesDe } from "./fiches.js";
 import { effetsArtefact, effetsSource, sourceDe, texteEffets } from "./pouvoirs.js";
@@ -19,6 +19,7 @@ import { NIVEAU_MAX, PALIER_IRISEE, avancement, xpDe } from "./experience.js";
 import "../styles/donjon.css";
 import "../styles/donjon-animations.css";
 import * as Son from "../son/index.js";
+import { themeDonjon } from "../saison/regles.js";
 import { creerAnimationsDonjon } from "./animations.js";
 import { idPartie } from "../jeu/donjon.js";
 
@@ -99,6 +100,8 @@ function CarteDJ({ c, u = null, partie = null, rainbow = false, cfgImage, fichie
   if (u?.provoque) statuts.push("Provoque");
   if (u?.galva > 0) statuts.push("+3 ATQ");
   if (u?.rempart > 0) statuts.push("Rempart");
+  if (u?.fumee > 0) statuts.push("Fumée");
+  if (u?.epines > 0) statuts.push("Épines");
   if (u?.parade > 0) statuts.push(`Armure +${u.parade}`);
   if (u?.riposte > 0) statuts.push("Garde haute");
   if (u?.voile) statuts.push("Voilé");
@@ -113,7 +116,7 @@ function CarteDJ({ c, u = null, partie = null, rainbow = false, cfgImage, fichie
       {u && (
         <span className="dj-etats" aria-hidden="true">
           <i className="e-saigne"><b /><b /><b /></i><i className="e-marque" /><i className="e-piege" /><i className="e-voile" />
-          <i className="e-garde" /><i className="e-pavois" /><i className="e-provoque" /><i className="e-galva" />
+          <i className="e-garde" /><i className="e-pavois" /><i className="e-provoque" /><i className="e-galva" /><i className="e-ronces" />
         </span>
       )}
       {u && (
@@ -131,7 +134,7 @@ function CarteDJ({ c, u = null, partie = null, rainbow = false, cfgImage, fichie
             <b className="atq">{atqDe(partie, u)}</b>
             <b className={`pv${pct < 35 ? " bas" : ""}`}>{u.ko ? "×" : u.pv}</b>
           </span>
-          {(u.provoque > 0 || u.galva > 0 || u.rempart > 0 || u.parade > 0 || u.riposte > 0 || u.voile > 0 || u.marque > 0 || u.saigne > 0 || u.etourdi > 0) && <span className="dj-etat-point" />}
+          {(u.provoque > 0 || u.galva > 0 || u.rempart > 0 || u.fumee > 0 || u.epines > 0 || u.parade > 0 || u.riposte > 0 || u.voile > 0 || u.marque > 0 || u.saigne > 0 || u.etourdi > 0) && <span className="dj-etat-point" />}
         </div>
       )}
     </div>
@@ -268,7 +271,7 @@ function ChoixSortie({ po, infini, dernier, etageSuivant, onDescendre, onRemonte
 /** Les états d'une unité, en classes pour leurs calques (donjon-animations.css). */
 const etatsDe = (u) => [
   u.saigne > 0 && "etat-saigne", u.marque > 0 && "etat-marque", u.etourdi > 0 && "etat-piege", u.voile && "etat-voile",
-  u.riposte > 0 && "etat-garde", u.parade > 0 && "etat-bouclier", u.provoque && "etat-provoque", u.galva > 0 && "etat-galva",
+  u.riposte > 0 && "etat-garde", u.parade > 0 && "etat-bouclier", u.provoque && "etat-provoque", u.galva > 0 && "etat-galva", u.epines > 0 && "etat-epines",
 ].filter(Boolean).map((x) => ` ${x}`).join("");
 
 /** Les cartes hors collection (mimiques) portent leur image dans le site : on la sert telle quelle. */
@@ -356,7 +359,7 @@ function ReliqueTrouvee({ a, partie, cfgImage, fichiers }) {
           <>
             <span className="dj-trouvaille-effet">{bonusTexte(a.tier).replace(" à l'équipe", "")}</span>
             <span className="dj-trouvaille-pouvoir">{texteEffets(effetsArtefact(a))}</span>
-            <span className="muted petit" title="Une même mécanique ne compte qu'une fois, la plus forte.">Équipe : {totalTexte(partie)}</span>
+            <span className="muted petit" title="Les pouvoirs des reliques s'additionnent, jusqu'au plafond de chaque mécanique.">Équipe : {totalTexte(partie)}</span>
           </>
         )}
       </div>
@@ -366,9 +369,54 @@ function ReliqueTrouvee({ a, partie, cfgImage, fichiers }) {
 
 /* ── La carte d'un étage ─────────────────────────────────────────────── */
 
-function Plan({ partie, onEntrer, onSurvol, doigt, bulle, onBulle }) {
+/**
+ * Observatoire Sud : les salles qui cachent une relique, jusqu'à la portée
+ * du lieu (en pas devant les salles ouvertes, qui sont à un pas). Étoilé, il
+ * dit laquelle. Rend { id: relique } pour les salles vues.
+ */
+export function reliquesVues(partie) {
+  const vue = (partie.source?.effets || []).find((e) => e.mec === "vue");
+  const P = partie.plan;
+  if (!vue || !P) return {};
+  const dist = {};
+  let front = ouverts(P);
+  for (let d = 1; front.length && d <= vue.val; d++) {
+    const suite = [];
+    for (const id of front) if (dist[id] == null) { dist[id] = d; suite.push(...(P.noeuds[id]?.vers || [])); }
+    front = suite;
+  }
+  const sortie = {};
+  for (const [id, d] of Object.entries(dist)) if (d <= vue.val && P.noeuds[id]?.relique) sortie[id] = { relique: P.noeuds[id].relique, nom: vue.etoile };
+  return sortie;
+}
+
+/**
+ * Triple-Socle en combat : le compteur de l'équipe, trois socles qui
+ * s'allument coup après coup. Au troisième, le coup est critique : les
+ * socles éclatent et le multiplicateur s'affiche, à la manière d'un compteur
+ * de coups de boxe. Le compteur court d'un combat à l'autre.
+ */
+function Socle({ partie, calme }) {
+  const e = (partie.source?.effets || []).find((x) => x.mec === "socle");
+  if (!e) return null;
+  const n = partie.socle || 0;
+  const coups = partie.socleCoups || 0;
+  const mult = String(Math.round(e.val * 100) / 100).replace(".", ",");
+  return (
+    <div className={`dj-socle${calme ? " calme" : ""}`} role="status" aria-label={`Triple-Socle : ${n} coup${n > 1 ? "s" : ""} sur 3, le troisième est critique (×${mult})`}>
+      <span className="dj-socle-nom">Triple-Socle</span>
+      <span className="dj-socle-pas" aria-hidden="true">
+        {[0, 1, 2].map((i) => <i key={i} className={i < n ? "on" : ""} />)}
+      </span>
+      {coups > 0 && <span key={coups} className="dj-socle-coup" aria-hidden="true">Critique ×{mult} !</span>}
+    </div>
+  );
+}
+
+function Plan({ partie, onEntrer, onSurvol, doigt, bulle, onBulle, cfgImage, fichiers }) {
   const P = partie.plan;
   const dispo = new Set(ouverts(P));
+  const vues = reliquesVues(partie);
   const pris = new Set(P.pris);
   const passes = new Set([P.pos, ...P.pris.map((a) => a.split(">")[0])].filter(Boolean));
   const rangActuel = P.pos ? P.noeuds[P.pos].r : -1;
@@ -400,6 +448,19 @@ function Plan({ partie, onEntrer, onSurvol, doigt, bulle, onBulle }) {
             <svg x={-ico / 2} y={-ico / 2} width={ico} height={ico} viewBox="0 0 20 20" className="dj-ico" aria-hidden="true">
               <Icone nom={etat === "fait" ? "fait" : ICONE_GENRE[n.genre]} taille={20} />
             </svg>
+            {vues[n.id] && etat !== "fait" && vues[n.id].nom && (
+              // Étoilé : la carte de la relique, à côté de la salle.
+              <foreignObject x={r + 2} y={-22} width={30} height={45} className="dj-vue-carte">
+                <div title={vues[n.id].relique.nom}><CarteDJ c={vues[n.id].relique} cfgImage={cfgImage} fichiers={fichiers} /></div>
+              </foreignObject>
+            )}
+            {vues[n.id] && etat !== "fait" && !vues[n.id].nom && (
+              <g className="dj-vue-relique" transform={`translate(${r * 0.72},${-r * 0.72})`}>
+                <title>{vues[n.id].nom ? `Relique : ${vues[n.id].relique.nom}` : "Cache une relique"}</title>
+                <circle r={8} />
+                <svg x={-6} y={-6} width={12} height={12} viewBox="0 0 20 20" aria-hidden="true"><Icone nom="relique" taille={20} /></svg>
+              </g>
+            )}
           </g>
         );
       })}
@@ -413,8 +474,10 @@ function Plan({ partie, onEntrer, onSurvol, doigt, bulle, onBulle }) {
 
 export default function Donjon({ jeu }) {
   const { etat, cfgImage, fichiers, mouvementReduit, donjon, tentativesRestantes, illimite,
-    entreeInfini, peutPayerInfini, imposition, fixerImposition, recordInfini, commencerDonjon, sauverPartie, terminerDonjon,
-    convalescence, niveauCarte, enExpedition } = jeu;
+    ticketsInfini, entreeOfferte, peutPayerInfini, imposition, fixerImposition, recordInfini, etageMax = 0, equipeRecord = null, montrerEquipeRecord, commencerDonjon, sauverPartie, terminerDonjon,
+    convalescence, niveauCarte, enExpedition, saison, test } = jeu;
+  // La chasse aux Kobolds de la saison : rien ne compte en mode test.
+  const compteKobolds = !test?.actif;
   /** La rainbow de cette carte est-elle dans la collection ? */
   const enRainbow = (c) => (etat.collections?.[c?.ext]?.[c?.id]?.rainbow || 0) > 0;
 
@@ -488,8 +551,15 @@ export default function Donjon({ jeu }) {
     const possede = (c) => (etat.collections?.[c.ext]?.[c.id]?.normale || 0) > 0;
     const tri = (a, b) => ORDRE_PALIERS.indexOf(a.tier) - ORDRE_PALIERS.indexOf(b.tier) || a.nom.localeCompare(b.nom);
     const triLieu = (a, b) => ORDRE_PALIERS.indexOf(a.tier) - ORDRE_PALIERS.indexOf(b.tier) || a.nom.localeCompare(b.nom);
-    return { allies: POOLS.allies.filter(possede).sort(tri), lieux: POOLS.lieux.filter(possede).sort(triLieu) };
+    // Les cartes promo possédées s'ajoutent aux siennes (jamais aux listes communes).
+    return {
+      allies: [...POOLS.allies, ...POOLS.promo.allies].filter(possede).sort(tri),
+      lieux: [...POOLS.lieux, ...POOLS.promo.lieux].filter(possede).sort(triLieu),
+      // Les reliques des descentes de ce joueur : celles de tous, plus ses artéfacts promo.
+      artefacts: [...POOLS.artefacts, ...POOLS.promo.artefacts.filter(possede)],
+    };
   }, [etat.collections]);
+  const pools = useMemo(() => ({ ...POOLS, artefacts: collection.artefacts }), [collection]);
 
   /* ── Déroulé ─────────────────────────────────────────────────────── */
   const apprenti = apprentissage(descentesJouees(etat.stats), DONJON.apprentissage);
@@ -522,6 +592,19 @@ export default function Donjon({ jeu }) {
   const compoFaite = !quota || Object.entries(quota).every(([r, k]) => (composition[r] || 0) === k);
   // La source : imposée au donjon du jour, choisie à l'infini.
   const cleSource = impose ? impose.lieu : sourceCle;
+  // Grandes Ruines Centrales : une équipe de communes seulement, avec une
+  // place de plus (deux, étoilées). Jamais imposées au donjon du jour.
+  const lieuCle = cleSource ? collection.lieux.find((l) => `${l.ext}:${l.id}` === cleSource) : null;
+  const ruines = lieuCle ? effetsSource(lieuCle, niveauCarte(lieuCle), !!ficheDe(etat, lieuCle).etoiles?.source).find((e) => e.mec === "ruines") : null;
+  const taille = TAILLE_EQUIPE + (ruines ? (ruines.etoile ? 2 : 1) : 0);
+  const permise = (c) => !ruines || c.tier === "commun";
+  useEffect(() => {
+    // Les Ruines choisies, ou quittées : l'équipe se plie à la place et aux paliers permis.
+    setChoix((l) => {
+      const ok = l.filter((id) => permise(collection.allies.find((x) => x.id === id) || {})).slice(0, taille);
+      return ok.length === l.length ? l : ok;
+    });
+  }, [taille, !!ruines]); // eslint-disable-line react-hooks/exhaustive-deps
   const choisirMode = (m) => {
     setMode(m);
     const q = m === "jour" ? imposeDuJour?.roles : null;
@@ -539,7 +622,7 @@ export default function Donjon({ jeu }) {
 
   const partir = () => {
     const equipe = choix.map((id) => collection.allies.find((c) => c.id === id)).filter((c) => c && !enExpedition?.(c));
-    if (equipe.length !== TAILLE_EQUIPE || (mode === "jour" && (sansLieu || tentativesRestantes <= 0 || !impose || !compoFaite))) return;
+    if (equipe.length !== taille || !equipe.every(permise) || (mode === "jour" && (sansLieu || tentativesRestantes <= 0 || !impose || !compoFaite))) return;
     if (mode === "infini" && !peutPayerInfini) return;
     if (manqueSource({ impose, lieux: collection.lieux, cle: cleSource, enExpedition })) return;
     const jour = aujourdhui();
@@ -550,15 +633,18 @@ export default function Donjon({ jeu }) {
     const lieu = cleSource ? collection.lieux.find((l) => `${l.ext}:${l.id}` === cleSource && !enExpedition?.(l)) : null;
     const source = lieu ? { c: lieu, niveau: niveauCarte(lieu), etoile: !!ficheDe(etat, lieu).etoiles?.source } : null;
     // L'apprentissage adoucit les adversaires partout, mais ne rogne le butin qu'au
-    // donjon du jour : l'infini se paie à l'entrée.
+    // donjon du jour : l'infini s'ouvre avec un ticket.
     const ap = mode === "infini" ? { ...apprenti, gain: 1 } : apprenti;
-    const p = creerPartie({ equipe, source, graine, jour, pools: POOLS, niveaux, fiches, apprenti: ap, mode, gainMode: M.gain, xpMode: M.xp });
+    const p = creerPartie({ equipe, source, graine, jour, pools, niveaux, fiches, apprenti: ap, mode, gainMode: M.gain, xpMode: M.xp,
+      kobold: saison?.koboldDonjon || null });
     // L'identité de la descente : la graine ne suffit pas (celle du jour est la
     // même pour toutes les descentes du jour, en mode test). C'est elle qui
     // empêche un autre onglet de la sauver par-dessus une autre, ou de se la
     // faire payer deux fois (voir jeu/donjon.js).
     p.id = `${graine.toString(36)}-${Date.now().toString(36)}-${nouvelleGraine().toString(36)}`;
     if (!commencerDonjon(structuredClone(p))) { setAvis("Une descente est déjà en cours dans un autre onglet."); return; }
+    // Un ticket de l'infini dépensé pendant la chasse ouvre les paliers de la jauge.
+    if (mode === "infini" && !entreeOfferte) saison?.ajouterTicket?.();
     partieRef.current = p;
     setAvis(null);
     setEcran("carte");
@@ -584,7 +670,7 @@ export default function Donjon({ jeu }) {
       return lancerCombat("mimique");
     }
     if (n.genre === "tresor" || n.genre === "repos") {
-      const R = n.genre === "tresor" ? tresor(p, r, POOLS.artefacts) : repos(p);
+      const R = n.genre === "tresor" ? tresor(p, r, pools.artefacts) : repos(p);
       if (n.genre === "repos") Son.jouer("donjon.rencontre.repos");
       if (!R.relique) {
         sonPieces(R.po);
@@ -623,9 +709,10 @@ export default function Donjon({ jeu }) {
     if (CC.ennemis.some((x) => x.c?.type === "pnj")) differer(() => Son.jouer("donjon.rencontre.rival"), 700);
     setJournal([
       ...CC.ouverture.map((o) => o.note).reverse(),
-      ...(CC.relique ? [`Ils portent ${CC.relique.nom} : battez-les pour la prendre.`] : []),
+      ...(CC.relique ? [CC.annulee ? `Le marais engloutit ${CC.relique.nom} : elle combat pour vous le temps du combat.` : `Ils portent ${CC.relique.nom} : battez-les pour la prendre.`] : []),
       reprise ? "Le combat reprend à son premier tour." : p.combat.genre === "boss" ? "Le gardien de l'étage se dresse."
-        : p.combat.genre === "mimique" ? `Le coffre ouvre un œil : ${CC.ennemis[0].c.nom} !` : `${CC.ennemis.length} adversaires.`,
+        : p.combat.genre === "mimique" ? `Le coffre ouvre un œil : ${CC.ennemis[0].c.nom} !`
+          : `${CC.ennemis.length} adversaires.${CC.ennemis.some((m) => m.kobold) ? " Un Kobold du Solstice s'est glissé parmi eux !" : ""}`,
     ]);
     setGeste(null); setOccupe(true);
     setEcran("combat");
@@ -673,12 +760,15 @@ export default function Donjon({ jeu }) {
     const repos = convalescences(p, iss);
     const infini = p.mode === "infini";
     const record = infini && p.stats.gardiens > recordInfini;
-    const { po, bilan, refusee } = terminerDonjon(butin, { issue: iss, etage: p.etage, gardiens: p.stats.gardiens, complete, mode: p.mode || "jour", taux: p.taux, id: idPartie(p), pas: p.pas || 0 }, repos, gainsXP(p, iss));
+    // Un record de profondeur (la colonne du classement) : l'équipe est photographiée.
+    const recordEtage = infini && !test?.actif && p.etage > etageMax;
+    const { po, bilan, refusee } = terminerDonjon(butin, { issue: iss, etage: p.etage, gardiens: p.stats.gardiens, complete, mode: p.mode || "jour", taux: p.taux, id: idPartie(p), pas: p.pas || 0, ...(recordEtage ? { photo: photoRecord(p) } : {}) }, repos, gainsXP(p, iss));
     // Close ou remplacée ailleurs entre-temps : rien n'est payé, pas de bilan.
     if (refusee) return fermerDescente();
+    if (compteKobolds && p.stats.kobolds > 0) saison?.ajouterKobolds?.(p.stats.kobolds);
     const noms = new Map([...p.equipe.map((u) => u.c), ...p.perdus].map((c) => [`${c.ext}:${c.id}`, c.nom]));
     setFin({ issue: iss, butin, perdu: poDuSac(p.sac, p) - poDuSac(butin, p), po, stats: { ...p.stats }, etage: p.etage, debout: vivants(p.equipe).length,
-      mode: p.mode || "jour", record,
+      mode: p.mode || "jour", record, recordEtage,
       total: p.equipe.length, reliques: p.reliques.map((a) => a.nom), repos: repos.map((x) => ({ nom: noms.get(x.cle), cle: x.cle, jours: x.jours })), xp: bilan,
       tombes: p.equipe.filter((u) => u.ko).map((u) => `${u.c.ext}:${u.c.id}`) });
     combatRef.current = null;
@@ -773,11 +863,14 @@ export default function Donjon({ jeu }) {
   // La musique suit l'écran : la carte (rencontres et résultats compris), le
   // combat, le gardien ; rien à la préparation ni au bilan.
   const genreCombat = C?.genre;
+  // Le thème : celui de la source (le Coin du feu), sinon celui de la saison
+  // si le joueur l'a gardé, sinon le thème du Donjon (src/saison/regles.js).
+  const theme = themeDonjon({ saison: jeu.saison?.saison, source: partieRef.current?.source?.c, musiqueSaison: jeu.musiqueSaison });
   useEffect(() => {
-    if (ecran === "combat") Son.musique(genreCombat === "boss" ? "gardien" : "combat", { delai: genreCombat === "boss" ? 1.1 : .3 });
-    else if (["carte", "rencontre", "resultat", "sortie"].includes(ecran)) { Son.musique("carte", { delai: delaiMusique.current }); delaiMusique.current = .6; }
+    if (ecran === "combat") Son.musique(genreCombat === "boss" ? "gardien" : "combat", { delai: genreCombat === "boss" ? 1.1 : .3, theme });
+    else if (["carte", "rencontre", "resultat", "sortie"].includes(ecran)) { Son.musique("carte", { delai: delaiMusique.current, theme }); delaiMusique.current = .6; }
     else Son.musique(null);
-  }, [ecran, genreCombat]);
+  }, [ecran, genreCombat, theme]);
   // La nappe du lieu de la salle où l'on est (neutre avant la première).
   const salle = partie?.noeud ? partie.plan.noeuds[partie.noeud]?.lieu : null;
   const dedans = !!partie && ecran !== "preparation" && ecran !== "fin";
@@ -879,6 +972,11 @@ export default function Donjon({ jeu }) {
     for (const f of effets) {
       const e = el(f.uid); if (!e) continue;
       if (f.anim) reagir(e, f.anim);
+      // Les remparts de l'artificier réagissent au coup : l'acier qui amortit, la fumée qui fait glisser, les ronces qui renvoient.
+      const qui = (uid) => parUid(partieRef.current, combatRef.current, uid);
+      if (f.anim === "fumee") animRef.current?.animerEvenement("glisse", qui(f.uid));
+      if (f.ronces != null) animRef.current?.animerEvenement("ronces", qui(f.ronces), { attaquant: qui(f.uid), txt: f.txt });
+      if (f.amorti > 0 && qui(f.uid)?.rempart > 0) animRef.current?.animerEvenement("amorti", qui(f.uid));
       // Les chiffres d'une même carte s'empilent au lieu de se recouvrir, et
       // durent moins longtemps quand le combat va vite.
       const deja = e.querySelectorAll(".dj-flottant").length;
@@ -982,7 +1080,7 @@ export default function Donjon({ jeu }) {
       Son.jouer(CC.genre === "boss" ? "donjon.combat.gardien.vaincu" : "donjon.combat.victoire");
       delaiMusique.current = CC.genre === "boss" ? 2 : .6;
       const avant = aTerre();
-      const r = victoire(p, CC, rngCombat.current, POOLS.artefacts);
+      const r = victoire(p, CC, rngCombat.current, pools.artefacts);
       animerChutes(avant); // la relève d'après victoire
       animerPouvoirs(r.pouvoirs);
       if (CC.relique) animRef.current.animerRelique?.(CC.relique, { moment: r.relique?.vendue ? "vendue" : "prise", equipe: vivants(p.equipe) });
@@ -1092,6 +1190,12 @@ export default function Donjon({ jeu }) {
           Apprentissage · {pourcent(partie.difficulte)}
         </span>
       )}
+      {/* Développement et mode test : arrêter une descente infinie sans la finir. */}
+      {partie.mode === "infini" && (import.meta.env.DEV || test?.actif) && (
+        <button type="button" className="btn quiet sm dj-arret-test" onClick={() => { combatRef.current = null; terminer("sortie"); }}>
+          Arrêter la descente (test)
+        </button>
+      )}
     </div>
   );
 
@@ -1105,25 +1209,26 @@ export default function Donjon({ jeu }) {
     const indispo = (c) => !choix.includes(c.id) && (!!enExpedition?.(c) || (!!convalescence(c) && !illimite));
     const enFin = (l) => [...l.filter((c) => !indispo(c)), ...l.filter(indispo)];
     // Au donjon du jour, seules les rangées des rôles imposés.
+    // Avec les Grandes Ruines, seules les communes se montrent.
     const parRole = Object.keys(ROLES).filter((r) => !quota || quota[r])
-      .map((r) => [r, enFin(collection.allies.filter((c) => roleCarte(c) === r))]).filter(([, l]) => l.length);
+      .map((r) => [r, enFin(collection.allies.filter((c) => roleCarte(c) === r && permise(c)))]).filter(([, l]) => l.length);
     const lieuxRangee = [...collection.lieux.filter((l) => !enExpedition?.(l)), ...collection.lieux.filter((l) => enExpedition?.(l))];
     const MJ = DONJON.modes.jour, MI = DONJON.modes.infini;
     const unite = (c) => allie({ uid: 0 }, c, niveauCarte(c), ficheDe(etat, c));
     // La barre d'équipe : quatre emplacements, marqués du rôle attendu au donjon du jour.
     const choisis = choix.map((id) => collection.allies.find((c) => c.id === id)).filter(Boolean);
-    const attendus = quota ? Object.keys(ROLES).flatMap((r) => Array(quota[r] || 0).fill(r)) : Array(TAILLE_EQUIPE).fill(null);
+    const attendus = quota ? Object.keys(ROLES).flatMap((r) => Array(quota[r] || 0).fill(r)) : Array(taille).fill(null);
     const reste = [...choisis];
     const emplacements = attendus.map((r) => { const i = reste.findIndex((c) => !r || roleCarte(c) === r); return { role: r, c: i >= 0 ? reste.splice(i, 1)[0] : null }; });
     const lieuSource = cleSource ? collection.lieux.find((l) => `${l.ext}:${l.id}` === cleSource) : null;
     const effSource = lieuSource ? effetsSource(lieuSource, niveauCarte(lieuSource), !!ficheDe(etat, lieuSource).etoiles?.source) : [];
     const etatJour = sansLieu ? "Découvrez un lieu dans un booster pour profiter du donjon du jour"
       : illimite ? "Mode test" : tentativesRestantes <= 0 ? "Déjà tenté" : imposeDuJour ? "Disponible" : "Pas assez de compagnons";
-    const bouton = mode === "infini" && !peutPayerInfini ? `Il faut ${entreeInfini} PO`
+    const bouton = mode === "infini" && !peutPayerInfini ? "Il faut un ticket"
       : !plus ? (tentativesRestantes > 0 ? "Pas assez de compagnons" : "Déjà tenté aujourd'hui")
-      : n !== TAILLE_EQUIPE ? `${n} / ${TAILLE_EQUIPE}`
+      : n !== taille ? `${n} / ${taille}`
       : sourceManque ? { expedition: "Lieu en expédition", perdu: "Lieu indisponible", choisir: "Choisissez un lieu" }[sourceManque]
-      : mode === "infini" ? `Descendre · ${entreeInfini} PO` : "Descendre";
+      : mode === "infini" ? (entreeOfferte ? "Descendre · entrée offerte" : `Descendre · 1 ticket sur ${ticketsInfini}`) : "Descendre";
     const premiere = !Object.keys(etat.xp || {}).length;
     return (
       <div className="dj dj-prep">
@@ -1143,9 +1248,15 @@ export default function Donjon({ jeu }) {
           <button type="button" role="radio" aria-checked={mode === "infini"} className={`dj-mode${mode === "infini" ? " on" : ""}`}
             onClick={() => choisirMode("infini")}
             title="Des étages sans fin, de plus en plus durs. Ni fuite ni remontée : l'équipe descend jusqu'à tomber et rapporte tout le sac. Un jour de repos ensuite ; expérience réduite.">
-            <span className="dj-mode-tete"><b>{MODES.infini.nom}</b><span className="dj-mode-etat">{peutPayerInfini ? "" : `Il faut ${entreeInfini} PO`}</span></span>
+            <span className="dj-mode-tete"><b>{MODES.infini.nom}</b><span className="dj-mode-etat">{peutPayerInfini ? "" : "Il faut un ticket"}</span></span>
             <span className="dj-puces">
-              <Puce icone="etage">∞</Puce><Puce icone="butin" or>{entreeInfini ? `entrée ${entreeInfini}` : "entrée offerte"}</Puce>
+              <Puce icone="etage">∞</Puce>{entreeOfferte ? <Puce>entrée offerte</Puce> : (
+                <span className={`dj-puce dj-puce-ticket${ticketsInfini ? " or" : ""}`}
+                  title="Un ticket par descente, à acheter à la boutique">
+                  <img src={`${import.meta.env.BASE_URL}boutique/ticket-donjon.webp`} alt="" />
+                  {ticketsInfini} ticket{ticketsInfini > 1 ? "s" : ""}
+                </span>
+              )}
               <Puce icone="tombe">sans retour</Puce><Puce icone="gardien">record {recordInfini}</Puce>
             </span>
           </button>
@@ -1165,64 +1276,9 @@ export default function Donjon({ jeu }) {
             <p className="muted">Il faut au moins {TAILLE_EQUIPE} PNJ alliés dans votre collection pour descendre. Les créatures, les animaux et les criminels sont dans l'autre camp.</p></section>
         ) : (
           <>
-            <div className="section-titre sous-titre">
-              <h2>Compagnons</h2>
-              <button type="button" className="dj-lex-bouton" onClick={() => { Son.jouer("donjon.ui.dialogue"); setLexique(""); }}><Icone nom="lexique" taille={16} /> Lexique</button>
-            </div>
-            {/* Une rangée par rôle, qui défile à l'horizontale. Ce que partagent
-                toutes ses cartes (passif, compétence, stats de base) est lu une
-                fois en tête ; sous chaque carte, seulement ce qui la distingue. */}
-            {parRole.map(([role, cartes]) => {
-              const us = new Map(cartes.map((c) => [c.id, unite(c)]));
-              const frequent = (k) => { const m = {}; for (const u of us.values()) m[u[k]] = (m[u[k]] || 0) + 1; return Number(Object.entries(m).sort((x, y) => y[1] - x[1])[0][0]); };
-              const base = { pvMax: frequent("pvMax"), atq: frequent("atq"), ini: frequent("ini") };
-              const pris = cartes.filter((c) => choix.includes(c.id)).length;
-              return (
-                <Rangee key={role} titre={ROLES[role].nom} icone={role} nb={cartes.length} pris={pris}
-                  quota={quota ? `${pris} / ${quota[role]}` : null} complet={!!quota && pris >= quota[role]} classe={`r-${role}`}
-                  aide={<>{ROLES[role].passif ? `${ROLES[role].passif} · ` : ""}{COMPETENCES[ROLES[role].tech].nom}
-                    <span className="dj-stats-base"><Stat icone="pv">{base.pvMax}</Stat><Stat icone="atq">{base.atq}</Stat><Stat icone="ini">{base.ini}</Stat></span></>}>
-                  {cartes.map((c) => {
-                    const pris = choix.includes(c.id);
-                    const niv = niveauCarte(c);
-                    const fc = ficheDe(etat, c);
-                    const u = us.get(c.id), R = ROLES[u.role], nEt = etoiles(fc);
-                    const palier = PALIER_IRISEE[c.tier] || 20;
-                    // Mode test : la convalescence s'affiche mais n'empêche rien.
-                    const repos = convalescence(c);
-                    // Partie en expédition : elle ne descend pas avant son retour, mode test compris.
-                    const partie = enExpedition?.(c);
-                    const bloque = partie || (repos && !illimite);
-                    const ecarts = [["pv", u.pvMax, base.pvMax], ["atq", u.atq, base.atq], ["ini", u.ini, base.ini]].filter(([, v, b]) => v !== b);
-                    return (
-                      <div key={`${c.ext}:${c.id}`}
-                        className={`dj-choix${nEt ? " star" : ""}${nEt === 4 ? " star-pleine" : ""}${pris ? " pris" : ""}${((n >= TAILLE_EQUIPE || !peutPrendre(c)) && !pris) || bloque ? " grise" : ""}${repos || partie ? " repos" : ""}`}>
-                        <button type="button" className="dj-choix-carte" aria-pressed={pris} disabled={bloque && !pris}
-                          title={`${c.nom} · ${u.pvMax} PV · ${u.atq} ATQ · INI ${u.ini}`}
-                          aria-label={`${c.nom}, ${R.nom}, niveau ${niv}, ${u.pvMax} PV, ${u.atq} ATQ, initiative ${u.ini}${nEt ? `, ${nEt === 4 ? "STAR" : `${nEt} ligne${nEt > 1 ? "s" : ""} étoilée${nEt > 1 ? "s" : ""}`}` : ""}${partie ? ", en expédition" : repos ? `, au repos jusqu'au ${dateFr(repos)}` : ""}`}
-                          onClick={() => setChoix((l) => (l.includes(c.id) ? l.filter((x) => x !== c.id) : l.length < TAILLE_EQUIPE && peutPrendre(c) ? [...l, c.id] : l))}>
-                          {pris && <span className="dj-coche" aria-hidden="true">✓</span>}
-                          {/* La carte STAR se voit de loin : pastille irisée et cadre irisé. */}
-                          {nEt > 0 && <EtoilesCarte n={nEt} />}
-                          {partie ? <span className="dj-repos">En expédition</span>
-                            : repos && <span className="dj-repos"><Icone nom="repos" taille={12} /> {dateFr(repos).slice(0, 5)}</span>}
-                          <CarteDJ c={c} rainbow={enRainbow(c)} cfgImage={cfgImage} fichiers={fichiers} />
-                        </button>
-                        <div className="dj-choix-pied">
-                          <span className="dj-ligne1">
-                            <span className="dj-niv" title={niv < palier ? `Rainbow au niveau ${palier}` : niv < NIVEAU_MAX ? `Booster offert au niveau ${NIVEAU_MAX}` : "Niveau maximal"}>Niv. {niv}</span>
-                            {ecarts.length > 0 && <span className="dj-ecarts">{ecarts.map(([k, v]) => <Stat key={k} icone={k}>{v}</Stat>)}</span>}
-                          </span>
-                          <span className="dj-xp" aria-hidden="true"><span style={{ width: `${Math.round(avancement(xpDe(etat, c)) * 100)}%` }} /></span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </Rangee>
-              );
-            })}
-            {/* La source : choisie à l'infini ; au donjon du jour, elle est imposée
-                et se lit dans la barre d'équipe. */}
+            {/* La source d'abord (19/11/2026) : elle oriente le choix de l'équipe.
+                Choisie à l'infini ; au donjon du jour, elle est imposée et se
+                lit dans la barre d'équipe. */}
             {!impose && collection.lieux.length > 0 && (
               <>
                 <div className="section-titre sous-titre"><h2>Source de pouvoir</h2></div>
@@ -1254,6 +1310,63 @@ export default function Donjon({ jeu }) {
               </>
             )}
 
+            <div className="section-titre sous-titre">
+              <h2>Compagnons</h2>
+              {ruines && <span className="dj-ruines">{ruines.texte.replace(/^./, (x) => x.toUpperCase())}</span>}
+              <button type="button" className="dj-lex-bouton" onClick={() => { Son.jouer("donjon.ui.dialogue"); setLexique(""); }}><Icone nom="lexique" taille={16} /> Lexique</button>
+            </div>
+            {/* Une rangée par rôle, qui défile à l'horizontale. Ce que partagent
+                toutes ses cartes (passif, compétence, stats de base) est lu une
+                fois en tête ; sous chaque carte, seulement ce qui la distingue. */}
+            {parRole.map(([role, cartes]) => {
+              const us = new Map(cartes.map((c) => [c.id, unite(c)]));
+              const frequent = (k) => { const m = {}; for (const u of us.values()) m[u[k]] = (m[u[k]] || 0) + 1; return Number(Object.entries(m).sort((x, y) => y[1] - x[1])[0][0]); };
+              const base = { pvMax: frequent("pvMax"), atq: frequent("atq"), ini: frequent("ini") };
+              const pris = cartes.filter((c) => choix.includes(c.id)).length;
+              return (
+                <Rangee key={role} titre={ROLES[role].nom} icone={role} nb={cartes.length} pris={pris}
+                  quota={quota ? `${pris} / ${quota[role]}` : null} complet={!!quota && pris >= quota[role]} classe={`r-${role}`}
+                  aide={<>{ROLES[role].passif ? `${ROLES[role].passif} · ` : ""}{COMPETENCES[ROLES[role].tech].nom}
+                    <span className="dj-stats-base"><Stat icone="pv">{base.pvMax}</Stat><Stat icone="atq">{base.atq}</Stat><Stat icone="ini">{base.ini}</Stat></span></>}>
+                  {cartes.map((c) => {
+                    const pris = choix.includes(c.id);
+                    const niv = niveauCarte(c);
+                    const fc = ficheDe(etat, c);
+                    const u = us.get(c.id), R = ROLES[u.role], nEt = etoiles(fc);
+                    const palier = PALIER_IRISEE[c.tier] || 20;
+                    // Mode test : la convalescence s'affiche mais n'empêche rien.
+                    const repos = convalescence(c);
+                    // Partie en expédition : elle ne descend pas avant son retour, mode test compris.
+                    const partie = enExpedition?.(c);
+                    const bloque = partie || (repos && !illimite);
+                    const ecarts = [["pv", u.pvMax, base.pvMax], ["atq", u.atq, base.atq], ["ini", u.ini, base.ini]].filter(([, v, b]) => v !== b);
+                    return (
+                      <div key={`${c.ext}:${c.id}`}
+                        className={`dj-choix${nEt ? " star" : ""}${nEt === 4 ? " star-pleine" : ""}${pris ? " pris" : ""}${((n >= taille || !peutPrendre(c) || !permise(c)) && !pris) || bloque ? " grise" : ""}${repos || partie ? " repos" : ""}`}>
+                        <button type="button" className="dj-choix-carte" aria-pressed={pris} disabled={bloque && !pris}
+                          title={`${c.nom} · ${u.pvMax} PV · ${u.atq} ATQ · INI ${u.ini}`}
+                          aria-label={`${c.nom}, ${R.nom}, niveau ${niv}, ${u.pvMax} PV, ${u.atq} ATQ, initiative ${u.ini}${nEt ? `, ${nEt === 4 ? "STAR" : `${nEt} ligne${nEt > 1 ? "s" : ""} étoilée${nEt > 1 ? "s" : ""}`}` : ""}${partie ? ", en expédition" : repos ? `, au repos jusqu'au ${dateFr(repos)}` : ""}`}
+                          onClick={() => setChoix((l) => (l.includes(c.id) ? l.filter((x) => x !== c.id) : l.length < taille && peutPrendre(c) && permise(c) ? [...l, c.id] : l))}>
+                          {pris && <span className="dj-coche" aria-hidden="true">✓</span>}
+                          {/* La carte STAR se voit de loin : pastille irisée et cadre irisé. */}
+                          {nEt > 0 && <EtoilesCarte n={nEt} />}
+                          {partie ? <span className="dj-repos">En expédition</span>
+                            : repos && <span className="dj-repos"><Icone nom="repos" taille={12} /> {dateFr(repos).slice(0, 5)}</span>}
+                          <CarteDJ c={c} rainbow={enRainbow(c)} cfgImage={cfgImage} fichiers={fichiers} />
+                        </button>
+                        <div className="dj-choix-pied">
+                          <span className="dj-ligne1">
+                            <span className="dj-niv" title={niv < palier ? `Rainbow au niveau ${palier}` : niv < NIVEAU_MAX ? `Booster offert au niveau ${NIVEAU_MAX}` : "Niveau maximal"}>Niv. {niv}</span>
+                            {ecarts.length > 0 && <span className="dj-ecarts">{ecarts.map(([k, v]) => <Stat key={k} icone={k}>{v}</Stat>)}</span>}
+                          </span>
+                          <span className="dj-xp" aria-hidden="true"><span style={{ width: `${Math.round(avancement(xpDe(etat, c)) * 100)}%` }} /></span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </Rangee>
+              );
+            })}
             {/* La barre d'équipe : toujours en vue, elle dit ce qui manque et lance la descente. */}
             <div className="dj-barre-equipe" role="group" aria-label="Votre équipe">
               <div className="dj-emplacements">
@@ -1275,7 +1388,7 @@ export default function Donjon({ jeu }) {
                 </span>
               ) : impose && !impose.lieu ? <span className="dj-barre-source vide"><Icone nom="source" taille={16} /><small>sans source</small></span>
                 : collection.lieux.length > 0 && <span className="dj-barre-source vide"><Icone nom="source" taille={16} /><small>source à choisir</small></span>}
-              <button className="btn dj-descendre" type="button" onClick={partir} disabled={n !== TAILLE_EQUIPE || !plus || sourceManque || !compoFaite}>{bouton}</button>
+              <button className="btn dj-descendre" type="button" onClick={partir} disabled={n !== taille || !plus || sourceManque || !compoFaite}>{bouton}</button>
             </div>
           </>
         )}
@@ -1299,9 +1412,21 @@ export default function Donjon({ jeu }) {
             : "La brume se referme derrière vous."}</p>
           <p className="dj-fin-gain"><span className="dj-butin">+{fin.po} PO</span>
             {fin.perdu > 0 && <span className="dj-puce" title={`${fin.po} PO rapportées`}>{fin.perdu} PO perdues en bas</span>}
-            {fin.mode === "infini" && <span className="dj-puce">entrée {DONJON.modes.infini.entree} PO</span>}
+            {fin.mode === "infini" && <span className="dj-puce">1 ticket</span>}
             {fin.record && <span className="dj-puce or"><Icone nom="gardien" taille={13} /> record : {fin.stats.gardiens}</span>}
+            {fin.stats.kobolds > 0 && (
+              <span className="dj-puce or" title="Ajoutés à la jauge de la chasse, onglet Saison">
+                {fin.stats.kobolds} Kobold{fin.stats.kobolds > 1 ? "s" : ""} du Solstice {compteKobolds ? "pour la chasse" : "(mode test, non comptés)"}
+              </span>
+            )}
           </p>
+          {fin.recordEtage && equipeRecord && (
+            <label className="dj-montrer-record">
+              <input type="checkbox" checked={!!equipeRecord.montrer} onChange={(e) => montrerEquipeRecord?.(e.target.checked)} />
+              <span><b>Afficher mon équipe au classement</b>
+                <span className="muted petit">Nouveau record : étage {fin.etage}. Votre équipe, votre source et vos reliques apparaîtront derrière un signet, à côté de votre étage.</span></span>
+            </label>
+          )}
           <div className="dj-chiffres-fin">
             {chiffres.map(([v, lib, ic]) => <div key={lib}><Icone nom={ic} taille={15} /><b>{v}</b><span>{lib}</span></div>)}
           </div>
@@ -1318,7 +1443,8 @@ export default function Donjon({ jeu }) {
                     <span className="dj-xp" aria-hidden="true"><span style={{ width: `${Math.round(avancement(l.xp || 0) * 100)}%` }} /></span>
                     <span className="dj-portrait-l"><Icone nom="xp" taille={11} />+{l.gain}{monte && <b> niv. {l.apres}</b>}</span>
                     {j ? <span className="dj-portrait-l repos"><Icone nom="repos" taille={11} />{j} j</span>
-                      : l.c.type === "lieu" ? <span className="dj-portrait-l muted"><Icone nom="source" taille={11} />source</span> : null}
+                      : l.c.type === "lieu" ? <span className="dj-portrait-l muted"><Icone nom="source" taille={11} />source</span>
+                      : l.recrue ? <span className="dj-portrait-l muted" title="Ramassée en route : la moitié de l'expérience">recrue</span> : null}
                     {(l.irisee || l.po > 0 || l.sachet) && <span className="dj-portrait-l gain">{l.irisee ? "rainbow !" : l.po > 0 ? `+${l.po} PO` : "booster !"}</span>}
                   </li>
                 );
@@ -1348,6 +1474,7 @@ export default function Donjon({ jeu }) {
     const H = 60 + RANGS * 84 + 70;
     const nb = bulle ? partie.plan.noeuds[bulle] : null;
     const debout = vivants(partie.equipe).length;
+    const vues = reliquesVues(partie);
     return (
       <div className="dj">
         {entete}
@@ -1373,7 +1500,7 @@ export default function Donjon({ jeu }) {
               </div>
             )}
             <div className="dj-plan-zone" onClick={() => setBulle(null)}>
-              <Plan partie={partie} onEntrer={entrerSalle} onSurvol={survoler} doigt={doigt} bulle={bulle} onBulle={setBulle} />
+              <Plan partie={partie} onEntrer={entrerSalle} onSurvol={survoler} doigt={doigt} bulle={bulle} onBulle={setBulle} cfgImage={cfgImage} fichiers={fichiers} />
               {doigt && nb && (
                 <div className={`dj-bulle${nb.y / H < 0.28 ? " dessous" : ""}`} role="dialog" aria-label={nb.lieu.nom}
                   style={{ left: `clamp(112px, ${(nb.x / 400) * 100}%, calc(100% - 112px))`, top: `${(nb.y / H) * 100}%` }}
@@ -1381,6 +1508,7 @@ export default function Donjon({ jeu }) {
                   <span className="genre"><Icone nom={ICONE_GENRE[nb.genre]} taille={14} /> {GENRES[nb.genre].nom}</span>
                   <b className="lieu">{nb.lieu.nom}</b>
                   <span className="aide">{GENRES[nb.genre].aide}</span>
+                  {vues[nb.id] && <span className="dj-vue-texte"><Icone nom="relique" taille={13} /> {vues[nb.id].nom ? vues[nb.id].relique.nom : "Une relique attend ici"}</span>}
                   {dispo.includes(nb.id)
                     ? <button className="btn sm" type="button" onClick={() => { setBulle(null); entrerSalle(nb.id); }}>Y aller</button>
                     : <span className="muted petit">{partie.plan.pos === nb.id || nb.r <= (partie.plan.noeuds[partie.plan.pos]?.r ?? -1) ? "Déjà derrière vous." : "Pas encore accessible d'ici."}</span>}
@@ -1401,6 +1529,8 @@ export default function Donjon({ jeu }) {
                   <span className="genre"><Icone nom={ICONE_GENRE[vu.genre]} taille={14} /> {GENRES[vu.genre].nom}</span>
                   <h3>{vu.lieu.nom}</h3>
                   <p className="muted petit">{GENRES[vu.genre].aide}</p>
+                  {vues[vu.id] && <p className="dj-vue-texte">{vues[vu.id].nom
+                    ? <>Relique : <b>{vues[vu.id].relique.nom}</b></> : "L'observatoire y voit une relique."}</p>}
                   {dispo.includes(vu.id) && <button className="btn sm" type="button" onClick={() => entrerSalle(vu.id)}>Y aller</button>}
                 </div>
               </div>
@@ -1434,10 +1564,10 @@ export default function Donjon({ jeu }) {
       const ciblable = def && !u.ko && ((def.cible === "e") ? frappables.has(u.uid) : u.camp === "a");
       const f = inspecte === u.uid ? fiche(partie, u) : null;
       const R = ROLES[u.role];
-      const etiquette = u.boss ? "Gardien · Balayage" : R ? `${R.nom} · ${COMPETENCES[techDe(u)].nom}${u.etoiles?.tech ? " ★" : ""}` : `${u.elite ? "Élite · " : ""}${TRAITS[u.role].nom}`;
+      const etiquette = `${u.kobold ? "Solstice · " : ""}${u.boss ? "Gardien · Balayage" : R ? `${R.nom} · ${COMPETENCES[techDe(u)].nom}${u.etoiles?.tech ? " ★" : ""}` : `${u.elite ? "Élite · " : ""}${TRAITS[u.role].nom}`}`;
       return (
         <div key={u.uid} data-uid={u.uid}
-          className={`dj-u${u.uid === C.actif ? " actif" : ""}${koAffiche(u) ? " ko" : ""}${etatsDe(u)}${ciblable ? ` ciblable${u.camp === "a" ? " allie" : ""}` : ""}${u.boss ? " boss" : ""}`}
+          className={`dj-u${u.uid === C.actif ? " actif" : ""}${koAffiche(u) ? " ko" : ""}${etatsDe(u)}${ciblable ? ` ciblable${u.camp === "a" ? " allie" : ""}` : ""}${u.boss ? " boss" : ""}${u.kobold ? " kobold" : ""}`}
           {...(doigt ? {} : { onMouseEnter: () => setInspecte(u.uid), onMouseLeave: () => setInspecte((x) => (x === u.uid ? null : x)) })}
           {...(ciblable ? { role: "button", tabIndex: 0, "aria-label": `Cibler ${u.nomAffiche || u.c.nom}`,
             onClick: () => cibler(u), onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cibler(u); } } }
@@ -1468,6 +1598,13 @@ export default function Donjon({ jeu }) {
       <div className="dj" ref={zone}>
         {entete}
         <div className={`dj-arene${doigt ? " telephone" : ""}`}>
+          {/* Grand Marais : la relique volée plane au-dessus du combat, en huit. */}
+          {C.annulee && C.relique && (
+            <div className={`dj-relique-pretee${mouvementReduit ? " calme" : ""}`}
+              title={`${C.relique.nom}, prêtée par le marais : ${texteEffets(effetsArtefact(C.relique))}`}>
+              <CarteDJ c={C.relique} cfgImage={cfgImage} fichiers={fichiers} />
+            </div>
+          )}
           <div className="dj-coeur">
           <div className="dj-frise" aria-label="Ordre d'initiative du tour">
             <span className="tour">Tour {C.round}</span>
@@ -1476,13 +1613,18 @@ export default function Donjon({ jeu }) {
               <Jeton key={`${u.uid}-${i}`} u={u} cls={u.uid === C.actif ? "actif" : i < C.idx ? "passe" : ""} cfgImage={cfgImage} fichiers={fichiers} />
             ))}
           </div>
-          {C.relique && (
+          {C.relique && (C.annulee ? (
+            <p className="dj-relique-ennemie annulee">
+              Le marais engloutit <b data-palier={C.relique.tier}>{C.relique.nom}</b>
+              <span> : elle combat pour vous le temps du combat. Battez-les pour la garder.</span>
+            </p>
+          ) : (
             <p className="dj-relique-ennemie" title={`${bonusTexte(C.relique.tier).replace(" à l'équipe", "")} ; ${texteEffets(effetsArtefact(C.relique))}`}>
               Ils portent <b data-palier={C.relique.tier}>{C.relique.nom}</b>
               <span> — {texteEffets(effetsArtefact(C.relique))}. Battez-les pour la prendre.</span>
             </p>
-          )}
-          <div className={`dj-rang ennemis${C.ennemis.some((x) => !x.ko && x.rempart > 0) ? " etat-rempart" : ""}${C.relique ? " porte-relique" : ""}`}><span className="dj-rempart" aria-hidden="true" />{C.ennemis.map(unite)}</div>
+          ))}
+          <div className={`dj-rang ennemis${C.ennemis.some((x) => !x.ko && x.rempart > 0) ? " etat-rempart" : ""}${C.ennemis.some((x) => !x.ko && x.fumee > 0) ? " etat-fumee" : ""}${C.relique && !C.annulee ? " porte-relique" : ""}`}><span className="dj-rempart" aria-hidden="true" /><span className="dj-brouillard" aria-hidden="true" />{C.ennemis.map(unite)}</div>
           <div className="dj-milieu">
             <div className="dj-consigne" aria-live="polite">{consigne}
               <div className="dj-journal">{journal.slice(0, 2).map((t, i) => <div key={i}>{t}</div>)}</div>
@@ -1504,7 +1646,8 @@ export default function Donjon({ jeu }) {
               })}
             </div>
           </div>
-          <div className={`dj-rang equipe${partie.equipe.some((x) => !x.ko && x.rempart > 0) ? " etat-rempart" : ""}`}><span className="dj-rempart" aria-hidden="true" />{partie.equipe.map(unite)}</div>
+          <Socle partie={partie} calme={mouvementReduit} />
+          <div className={`dj-rang equipe${partie.equipe.some((x) => !x.ko && x.rempart > 0) ? " etat-rempart" : ""}${partie.equipe.some((x) => !x.ko && x.fumee > 0) ? " etat-fumee" : ""}`}><span className="dj-rempart" aria-hidden="true" /><span className="dj-brouillard" aria-hidden="true" />{partie.equipe.map(unite)}</div>
           </div>
           {/* Le pilotage sur une ligne : auto et sa stratégie, vitesse, lexique, fuite. */}
           <div className="dj-pilote">
@@ -1722,7 +1865,9 @@ function Lexique({ focus, onFermer }) {
         <dl>
           {entree("provoc", "Provoque", "Seule cible possible pour le camp d'en face, armure +2, jusqu'à son prochain tour.")}
           {entree("galva", "+3 ATQ", "Galvanisé par un meneur, pour trois tours.")}
-          {entree("rempart", "Rempart", "Armure +3, posée par un artificier sur toute l'équipe, pour deux tours.")}
+          {entree("rempart", "Rempart", "Armure +3 sur toute l'équipe, pour deux tours (trois si un artificier l'a posé).")}
+          {entree("fumee", "Fumée", "Boule fumigène d'un artificier : chaque coup a une chance de se perdre dans la fumée.")}
+          {entree("epines", "Épines", "Mur d'épines d'un artificier : un peu d'armure, et qui frappe se prend en retour les dégâts qu'il fait.")}
           {entree("saigne", "Saigne", "Perd une part de l'ATQ de qui l'a entaillé à chacun de ses tours.")}
           {entree("marque", "Marqué", "Prend plus de dégâts, pour deux tours.")}
           {entree("piege", "Piégé", "Perd son prochain tour. Un gardien y résiste.")}
@@ -1731,7 +1876,7 @@ function Lexique({ focus, onFermer }) {
           {entree("brume", "Brume", `Passé le tour ${BRUME_TOUR}, la brume se referme : chaque tour ajoute 20 % aux dégâts des deux camps. Aucun combat ne dure toujours.`)}
           {entree("recharge", "Recharge", "Tours avant que la capacité serve à nouveau.")}
           {entree("repos", "Au repos", "Convalescence après une défaite (un jour par étage atteint) ou une fuite (un jour) : la carte ne peut pas redescendre avant.")}
-          {entree("artefact", "Relique", `Un artéfact trouvé en route : dans un trésor, une rencontre, ou sur les adversaires d'une élite ou d'un gardien, qui s'en servent contre vous tant qu'ils sont debout. Son bonus vaut pour toute l'équipe jusqu'à la sortie : commun +2 PV, peu commun +1 ATQ, rare +1 ATQ et +3 PV, légendaire +2 ATQ et +5 PV, et un pouvoir propre. Sur une même mécanique, seule la relique la plus forte compte. ${RELIQUES_MAX} au plus : au-delà, elles partent au sac.`)}
+          {entree("artefact", "Relique", `Un artéfact trouvé en route : dans un trésor, une rencontre, ou sur les adversaires d'une élite ou d'un gardien, qui s'en servent contre vous tant qu'ils sont debout. Son bonus vaut pour toute l'équipe jusqu'à la sortie : commun +2 PV, peu commun +1 ATQ, rare +1 ATQ et +3 PV, légendaire +2 ATQ et +5 PV, et un pouvoir propre. Les pouvoirs de même nature s'additionnent, jusqu'à leur plafond. ${RELIQUES_MAX} au plus : au-delà, elles partent au sac.`)}
           {entree("source", "Source de pouvoir", "Un de vos lieux, choisi au départ. Son pouvoir vaut pour toute l'équipe toute la descente ; il grandit avec la rareté du lieu, son niveau (jusqu'au double au niveau 100) et son étoile (une rainbow en trop du lieu, ×1,5). Le lieu gagne de l'expérience avec l'équipe.")}
         </dl>
       </section>
@@ -1752,7 +1897,7 @@ function Regles({ ouvert = false }) {
         <li><b>Gardien</b> : vaincu, il donne une relique, et le choix de remonter avec tout ou de descendre. On peut aussi remonter après n'importe quelle salle.</li>
         <li><b>Fuir</b> : deux cinquièmes du sac tombent, chacun est blessé, et le compagnon le plus mal en point reste derrière pour couvrir la retraite — il quitte l'expédition et reste au repos jusqu'au lendemain. On ne fuit pas un gardien, ni seul.</li>
         <li><b>Défaite</b> : il ne reste qu'un quart du sac, et les compagnons restent au repos un jour par étage atteint.</li>
-        <li><b>Donjon infini</b> : {DONJON.modes.infini.entree} PO l'entrée. On n'y fuit pas et on n'en remonte pas : l'équipe descend jusqu'à tomber, rapporte tout le sac, et reste au repos un jour.</li>
+        <li><b>Donjon infini</b> : un ticket l'entrée, acheté à la boutique ({DONJON.modes.infini.entree} PO, ou {DONJON.modes.infini.entree * 9} PO les dix). On n'y fuit pas et on n'en remonte pas : l'équipe descend jusqu'à tomber, rapporte tout le sac, et reste au repos un jour.</li>
         <li><b>Soins</b> : le repos avant chaque gardien rend 30 % des PV et relève les tombés ; les autres repos sont rares. Entre deux étages, seuls les tombés se relèvent.</li>
         <li><b>Fiches</b> : survolez ou touchez une carte en combat pour lire son rôle, sa capacité et son état.</li>
       </ul>

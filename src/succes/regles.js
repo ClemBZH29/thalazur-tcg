@@ -14,6 +14,7 @@
  * réclament le même palier chacun de leur côté, `fusion.js` sait ce qu'il faut
  * reprendre sans relire le barème (voir `fusionnerSucces`).
  */
+import { lireSaison, saisonDuJour, titresSaisons } from "../saison/regles.js";
 import { construirePool, deduireGrades } from "../lib/roster.js";
 import { PJ, specialesPour } from "../config/speciales.js";
 import { crediterGain } from "../lib/economie.js";
@@ -337,7 +338,8 @@ export function titresObtenus(catalogue, etat) {
   for (const [id, titre] of Object.entries(TITRES_ANCIENS)) {
     if (reclames[id] && !catalogue.parId.has(id)) sortie.push({ id, titre });
   }
-  return sortie;
+  // Les titres des saisons : paliers de la jauge communautaire réclamés.
+  return [...sortie, ...titresSaisons(etat)];
 }
 
 /**
@@ -393,6 +395,20 @@ export function carteDuCatalogue(catalogue, ext, id) {
  * mille : une légendaire pèse huit communes. Il récompense le collectionneur
  * plutôt que qui a ouvert le plus de sachets — les boosters ont leur colonne.
  */
+function saisonPubliee(etat, jour = new Date().toLocaleDateString("sv")) {
+  const s = saisonDuJour(jour);
+  if (!s?.communaute) return {};
+  const kobolds = Math.max(0, Math.floor(Number(lireSaison(etat, s).kobolds) || 0));
+  return kobolds ? { saison: { id: s.id, kobolds } } : {};
+}
+
+function equipePubliee(etat) {
+  const er = etat.donjon?.equipeRecord;
+  if (!er?.montrer || (er.etage || 0) < (etat.donjon?.etageMax || 0)) return {};
+  const { montrer: _m, maj: _t, ...equipe } = er;
+  return { equipe };
+}
+
 export function resumeClassement(catalogue, etat, mine) {
   const g = mesuresGlobales(etat, mine);
   const reclames = etat.succes || {};
@@ -427,6 +443,13 @@ export function resumeClassement(catalogue, etat, mine) {
     // gardiens : un gardien par étage, l'étage atteint est au moins celui-là.
     etage: Math.max(etat.donjon?.etageMax || 0, etat.donjon?.recordInfini || 0),
     carte: cartePreferee(etat),
+    // L'équipe du record (1.1.2), si le joueur la montre et qu'elle est bien
+    // celle de l'étage affiché.
+    ...equipePubliee(etat),
+    // La colonne de la saison (30/11/2026) : les Kobolds vaincus pendant la
+    // chasse en cours, avec l'identité de la saison pour qu'un compte d'une
+    // saison passée ne s'affiche pas dans la suivante.
+    ...saisonPubliee(etat),
   };
 }
 

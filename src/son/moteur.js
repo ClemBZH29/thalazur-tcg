@@ -10,7 +10,11 @@
  * se crée pas, tout devient muet.
  */
 import { BANQUE, NAPPES, RARETE, demi, midi } from "./banque.js";
-import { creerMusique } from "./musique.js";
+import { creerMusique, PARTITION as THEME_DONJON } from "./musique.js";
+import { PARTITION as THEME_SOLSTICE } from "./musique-solstice.js";
+
+/** Les thèmes que le moteur sait jouer, chacun avec son séquenceur. */
+export const THEMES = { donjon: THEME_DONJON, solstice: THEME_SOLSTICE };
 import { SON_DEFAUT } from "../config/son.js";
 
 export { SON_DEFAUT };
@@ -19,7 +23,9 @@ export { SON_DEFAUT };
 const gainDe = (pct, defaut) => Math.max(0, Math.min(100, Number.isFinite(+pct) ? +pct : defaut)) / 100;
 
 export function creerMoteur({ dossier } = {}) {
-  let ctx = null, maitre, busMus, busOrch, busFx, ducking, revFx, bruitBuf, orchestre = null;
+  let ctx = null, maitre, busMus, busOrch, busFx, busAmb, ducking, revFx, revAmb, bruitBuf, orchestre = null;
+  // Un séquenceur par thème, créé à sa première écoute : ses échantillons ne se chargent qu'alors.
+  const orchestres = {}, enCours = { theme: "donjon" };
   let vit = 1, derniereFrappe = -1, voix = [];
   let brumeN = null, nappeN = null;
   let reglage = { ...SON_DEFAUT };
@@ -36,6 +42,8 @@ export function creerMoteur({ dossier } = {}) {
     busMus = ctx.createGain(); busMus.connect(ducking);
     busOrch = ctx.createGain(); busOrch.connect(ducking);
     busFx = ctx.createGain(); busFx.connect(maitre);
+    // L'ambiance des lieux (1.1.2) : son propre volume, ni musique ni effets.
+    busAmb = ctx.createGain(); busAmb.connect(maitre);
     // Réverbération de caverne : réponse impulsionnelle générée (bruit qui décroît)
     const reverb = ctx.createConvolver();
     const n = ctx.sampleRate * 2.8, ir = ctx.createBuffer(2, n, ctx.sampleRate);
@@ -43,10 +51,11 @@ export function creerMoteur({ dossier } = {}) {
     reverb.buffer = ir;
     const revSortie = ctx.createGain(); revSortie.gain.value = .5; reverb.connect(revSortie); revSortie.connect(maitre);
     revFx = ctx.createGain(); revFx.connect(reverb);
+    revAmb = ctx.createGain(); revAmb.connect(reverb);
     const revMus = ctx.createGain(); revMus.gain.value = .35; busMus.connect(revMus); revMus.connect(reverb);
     bruitBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const b = bruitBuf.getChannelData(0); for (let i = 0; i < b.length; i++) b[i] = Math.random() * 2 - 1;
-    try { orchestre = creerMusique(ctx, busOrch, dossier ? { dossier } : {}); } catch (e) { orchestre = null; console.warn("Musique indisponible", e); }
+    orchestre = orchestreDe("donjon");
     appliquer(true);
     document.addEventListener("visibilitychange", () => {
       if (!ctx) return;
@@ -207,7 +216,7 @@ export function creerMoteur({ dossier } = {}) {
     }
     if (!milieu || !NAPPES[milieu]) return;
     const def = NAPPES[milieu], g = ctx.createGain(); g.gain.value = 0;
-    g.connect(busFx); const envoi = ctx.createGain(); envoi.gain.value = milieu === "souterrain" ? .9 : .5; g.connect(envoi); envoi.connect(revFx);
+    g.connect(busAmb); const envoi = ctx.createGain(); envoi.gain.value = milieu === "souterrain" ? .9 : .5; g.connect(envoi); envoi.connect(revAmb);
     g.gain.setTargetAtTime(1, now, .5);
     const n = { g, sources: [], actif: true };
     for (const b of def.bruits) {
@@ -240,29 +249,54 @@ export function creerMoteur({ dossier } = {}) {
     if (!ctx) return;
     const now = ctx.currentTime, T = immediat ? 0 : .05;
     const m = gainDe(reglage.musique, SON_DEFAUT.musique), f = gainDe(reglage.effets, SON_DEFAUT.effets);
+    const a = gainDe(reglage.ambiance, SON_DEFAUT.ambiance);
     const poser = (p, v) => { if (T) p.setTargetAtTime(v, now, T); else p.value = v; };
     poser(maitre.gain, reglage.coupe ? 0 : 1);
     poser(busMus.gain, m); poser(busOrch.gain, m);
     poser(busFx.gain, f); poser(revFx.gain, f);
+    poser(busAmb.gain, a); poser(revAmb.gain, a);
   }
   function regler(r = {}) {
     reglage = { ...reglage, ...r };
     appliquer();
   }
 
+  function orchestreDe(theme) {
+    const t = THEMES[theme] ? theme : "donjon";
+    if (!(t in orchestres)) {
+      try { orchestres[t] = creerMusique(ctx, busOrch, { ...(dossier ? { dossier } : {}), partition: THEMES[t] }); }
+      catch (e) { orchestres[t] = null; console.warn("Musique indisponible", e); }
+    }
+    return orchestres[t];
+  }
+  /**
+   * La musique : `cible` (carte, combat, gardien, ou null) dans le thème
+   * `o.theme` (donjon par défaut). Changer de thème éteint l'autre en fondu
+   * pendant que le nouveau monte.
+   */
   function musique(cible, o = {}) {
-    if (!assurer() || !orchestre) return;
-    orchestre.jouer(cible || null, o);
+    if (!assurer()) return;
+    const theme = THEMES[o.theme] ? o.theme : "donjon";
+    for (const [t, orc] of Object.entries(orchestres)) if (t !== theme && orc) orc.jouer(null);
+    enCours.theme = theme;
+    orchestreDe(theme)?.jouer(cible || null, o);
     if (!cible || cible === "carte") brume(0);
   }
-  function temoinMusique() { if (assurer() && orchestre) orchestre.temoin(); }
+  function temoinMusique(theme = "donjon") { if (assurer()) orchestreDe(theme)?.temoin(); }
+  /** Quatre secondes de ressac, pour régler l'ambiance ; rien si un lieu sonne déjà. */
+  function temoinAmbiance() {
+    if (!assurer() || nappeN) return;
+    nappe("cote");
+    const n = nappeN;
+    setTimeout(() => { if (nappeN === n) nappe(null); }, 4000);
+  }
 
   return {
-    assurer, jouer, musique, brume, nappe, regler, temoinMusique,
+    assurer, jouer, musique, brume, nappe, regler, temoinMusique, temoinAmbiance,
     actif: () => !!ctx,
     vitesse: (v) => { vit = v; },
     etage: (e) => { orchestre?.etage?.(e); },
     stats: () => ({ ...stats, voix: ctx ? voix.filter((v) => v.fin > ctx.currentTime).length : 0 }),
-    arreterTout: () => { if (ctx) { orchestre?.jouer(null); brume(0); nappe(null); } },
+    arreterTout: () => { if (ctx) { for (const orc of Object.values(orchestres)) orc?.jouer(null); brume(0); nappe(null); } },
   };
 }

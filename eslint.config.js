@@ -10,7 +10,7 @@ import reactHooks from "eslint-plugin-react-hooks";
  *    relance pas), exactement ceux qu'on ne voit pas en testant à la main.
  */
 export default [
-  { ignores: ["dist/**", "node_modules/**"] },
+  { ignores: ["dist/**", "node_modules/**", "**/.wrangler/**"] },
   js.configs.recommended,
   {
     files: ["**/*.{js,jsx,mjs}"],

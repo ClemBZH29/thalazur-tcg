@@ -46,6 +46,19 @@ repli à deux secondes), et le clic ne trouve qu'un module déjà en cache. Mesu
 sur le site construit : 142 ms avant, 82 ms après — et l'écart est bien plus
 large là où la compilation compte.
 
+Depuis la 1.1.2, les six modules (Comptoir, Mines, Donjon, Expéditions,
+Reliquaire, Saison) et quatre pages hors du premier écran (Succès, Missions,
+Profil, Confidentialité) sont chargés ainsi. Le paquet d'entrée passe de
+624 Ko à 524 Ko (210 à 179 Ko compressés). Ajouter une page lourde : un
+`lazy(() => import(…))` dans `src/App.jsx`, et son `charger…()` dans le
+préchargement au repos si on y va souvent.
+
+Firebase n'est jamais importé en entier : `src/lib/nuage/sdk-firestore.js` et
+`sdk-auth.js` ne réexportent que les fonctions utilisées, ce qui laisse le
+compilateur retirer le reste (Firestore de 562 à 443 Ko, Auth de 129 à 71 Ko).
+Une fonction lue par `F.xxx` ou `A.xxx` dans `src/jeu/Compte.jsx` doit y
+figurer ; `tests/nuage-sdk.test.js` le vérifie.
+
 L'accueil et la boutique tiennent chacun sur un écran et ne défilent pas
 au-dessus de 1024 × 680 ; les Mines font de même au-dessus de 1024 × 700.
 

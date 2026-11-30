@@ -351,3 +351,11 @@ test("Mines : le solde de remise payé sur deux appareils avant la synchro n'est
   const ensuite = fusionner3(paye, { ...paye, bourse: { ...paye.bourse, po: 260 } }, paye, vide);
   assert.equal(ensuite.bourse.po, 260);
 });
+
+test("tickets du donjon infini : achetés ici, dépensés là, chaque mouvement compte une fois", async () => {
+  const { etatVide: vide } = await import("../src/lib/storage.js");
+  const base = { ...vide(), tickets: { donjon: 2 } };
+  const ici = { ...base, tickets: { donjon: 5 } }; // trois achetés ici
+  const la = { ...base, tickets: { donjon: 1 } };  // un dépensé là
+  assert.deepEqual(fusionner3(base, ici, la, vide()).tickets, { donjon: 4 });
+});

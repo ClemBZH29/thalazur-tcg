@@ -20,11 +20,42 @@ import { useSucces } from "./succes.js";
 import { useDonjon } from "./donjon.js";
 import { useExpeditions } from "./expeditions.js";
 import { useMissions } from "./missions.js";
+import { useSaison } from "./saison.js";
 import { compteSuivi } from "../lib/nuage/firebase.js";
 import { APERCU } from "../config/apercu.js";
 import { doterApercu } from "../lib/sauvegarde/apercu.js";
 import { dosChoisi } from "../config/dos.js";
 import { poserDos } from "./dos.js";
+import { RECETTE_BOUTIQUE, achatsRetenus, memesAchats } from "./achats.js";
+import { COSMETIQUES } from "../config/saisons.js";
+import { purgerAvantSaisons } from "../saison/regles.js";
+import { jourLocal } from "../missions/regles.js";
+import { ornementsPossedes } from "../succes/classement.js";
+
+/**
+ * La version d'essai (npm run recette:boutique) joue la saison dans un bac à
+ * sable, sur cet appareil seulement (`brume-thalazur:saison-essai-2`) : le
+ * calendrier, et les cartes promo gagnées, que le site montre par-dessus la
+ * partie (bibliothèque, Donjon) sans les y écrire. Les PO, les boosters et
+ * l'ensemble ne sont versés nulle part. Rien de ce qui s'y ouvre ne rejoint
+ * la partie, ni donc le compte et le site publié.
+ */
+const CLE_SAISON_ESSAI = "brume-thalazur:saison-essai-2";
+const PROMO = "saison";
+const BAC_VIDE = { saisons: {}, cartes: {} };
+const AUCUN = [];
+const ESSAIS = {
+  dos: Object.values(COSMETIQUES).map((c) => c.dos).filter(Boolean),
+  ornements: Object.values(COSMETIQUES).flatMap((c) => [c.bordure, c.typo]).filter(Boolean),
+};
+const lireSaisonEssai = () => {
+  try { return { ...BAC_VIDE, ...(JSON.parse(localStorage.getItem(CLE_SAISON_ESSAI)) || {}) }; } catch { return BAC_VIDE; }
+};
+/** La partie vue à travers le bac à sable : ses cartes promo et son calendrier. */
+const parDessus = (e, bac) => ({
+  ...e, saisons: bac.saisons,
+  collections: { ...(e.collections || {}), [PROMO]: { ...(e.collections?.[PROMO] || {}), ...bac.cartes } },
+});
 const DEFAUT = BOOSTER_DEFAUT;
 
 
@@ -48,7 +79,9 @@ export { TEST_DEFAUT } from "./reglages.js";
 
 export function Jeu({ children }) {
   // L'aperçu des testeurs dote toute nouvelle partie (src/config/apercu.js).
-  const [etat, setEtat] = useState(() => (APERCU ? doterApercu(charger()) : charger()));
+  // Une saison pas encore ouverte n'a rien dans la partie (voir Compte.jsx).
+  const [etat, setEtat] = useState(() => (APERCU ? doterApercu(charger())
+    : import.meta.env?.DEV ? charger() : purgerAvantSaisons(charger(), jourLocal(new Date()))));
   const [boosterId, setBoosterId] = useState(DEFAUT);
   const [loupe, setLoupe] = useState(null);
   const [avis, setAvis] = useState(null);
@@ -83,9 +116,29 @@ export function Jeu({ children }) {
    * réalisées sur l'ordinateur. Le gain passif, lui, continue : la fusion de
    * la bourse sait qu'il court sur l'horloge.
    */
+  // Les achats de la boutique : `{ clé de collection: { session, reel } }`.
+  // Ils ne sont pas dans `etat` : seul le serveur les écrit, dans
+  // `achats/{uid}`, et `EcouteAchats.jsx` les pose ici à mesure qu'il les lit.
+  const [achats, setAchats] = useState(achatsRetenus);
+  const poserAchats = useCallback((nouveaux) => setAchats((a) => (memesAchats(a, nouveaux) ? a : nouveaux)), []);
+  const collections = useMemo(() => Object.keys(achats), [achats]);
+  // Les seules collections payées pour de vrai : ce qui part au classement,
+  // vu de tous, n'en vient jamais d'un achat de test.
+  const collectionsReelles = useMemo(() => Object.keys(achats).filter((c) => achats[c].reel), [achats]);
+
+  // Version d'essai : les ensembles de saison (dos, bordure, typographie) se
+  // choisissent au profil comme s'ils étaient gagnés. Ils ne sont pas versés
+  // dans la partie : sur le site publié, le choix n'a rien à montrer.
+  const dosEssais = RECETTE_BOUTIQUE ? ESSAIS.dos : AUCUN;
+  // Les bordures et typographies proposées au profil.
+  const ornements = useMemo(
+    () => [...new Set([...ornementsPossedes(etat, collections), ...(RECETTE_BOUTIQUE ? ESSAIS.ornements : [])])],
+    [etat, collections],
+  );
+
   // Le dos choisi au profil habille toutes les cartes retournées du site.
   // (`dosChoisi` rend un objet du catalogue : stable d'un rendu à l'autre.)
-  const dos = dosChoisi(etat);
+  const dos = dosChoisi(etat, collections, dosEssais);
   useEffect(() => { poserDos(dos); }, [dos]);
 
   const [compteLu, setCompteLu] = useState(() => !compteSuivi());
@@ -101,7 +154,7 @@ export function Jeu({ children }) {
   }, []);
 
   const {
-    reglages, son, reglageSon, animations, reventeAuto, MJ, taux, cfgImage: cfgImageBase, test, gratuit,
+    reglages, son, reglageSon, animations, reventeAuto, musiqueSaison, MJ, taux, cfgImage: cfgImageBase, test, gratuit,
     sobreSysteme, mouvementReduit, sfx, majReglages,
   } = useReglages(etat, setEtat);
   const inventaire = useInventaire(cfgImageBase.base);
@@ -346,6 +399,29 @@ export function Jeu({ children }) {
   const donjon = useDonjon(etat, setEtat, test);
   const expeditions = useExpeditions(etat, setEtat, compteLu);
   const missions = useMissions(etat, setEtat, compteLu);
+  // En essai, la saison lit la partie mais n'écrit que dans le bac à sable.
+  const [bac, setBac] = useState(() => (RECETTE_BOUTIQUE ? lireSaisonEssai() : null));
+  useEffect(() => {
+    if (!RECETTE_BOUTIQUE) return;
+    try { localStorage.setItem(CLE_SAISON_ESSAI, JSON.stringify(bac)); } catch { /* quota */ }
+  }, [bac]);
+  const etatSaison = useMemo(() => (RECETTE_BOUTIQUE ? parDessus(etat, bac) : etat), [etat, bac]);
+  const setEtatSaison = useCallback((f) => {
+    if (!RECETTE_BOUTIQUE) { setEtat(f); return; }
+    setBac((avant) => {
+      const e = typeof f === "function" ? f(parDessus(etatCourant.current, avant)) : f;
+      // Les cartes promo gagnées dans le bac, et elles seules (pas celles de la partie).
+      const promo = e?.collections?.[PROMO] || {};
+      const reelles = etatCourant.current.collections?.[PROMO] || {};
+      const cartes = Object.fromEntries(Object.entries(promo).filter(([id, x]) => x !== reelles[id]));
+      return { saisons: e?.saisons ?? avant.saisons, cartes };
+    });
+  }, [setEtat]);
+  const saisonBrute = useSaison(etatSaison, setEtatSaison, compteLu);
+  const saison = useMemo(() => (RECETTE_BOUTIQUE ? {
+    ...saisonBrute,
+    essai: { reinitialiser: () => setBac(BAC_VIDE) },
+  } : saisonBrute), [saisonBrute]);
 
   /**
    * Le sachet offert que l'ouverture de cette extension consommerait : un
@@ -364,9 +440,10 @@ export function Jeu({ children }) {
   const achetable = peutAcheter(etat.bourse, gratuit);
 
   const valeur = {
-    etat, setEtat, stockageKo, versionMine, rechargerMine, compteLu, lireCompteFait, attendreCompte,
+    // En essai, les cartes promo du bac à sable se voient par-dessus la partie.
+    etat: RECETTE_BOUTIQUE ? etatSaison : etat, etatPartie: etat, setEtat, stockageKo, versionMine, rechargerMine, compteLu, lireCompteFait, attendreCompte,
     boosterId, setBoosterId, booster,
-    reglages, son, reglageSon, reventeAuto, taux, cfgImage, test, gratuit, majReglages,
+    reglages, son, reglageSon, reventeAuto, musiqueSaison, taux, cfgImage, test, gratuit, majReglages,
     animations, sobreSysteme, mouvementReduit,
     rows, source, grades, pool, speciales, jeuComplet, carteParId, paliersVides,
     ouverts, pity, garantirLegendaire,
@@ -375,11 +452,12 @@ export function Jeu({ children }) {
     recolter, majProgres, finirOuverture,
     vendreExemplaires, acheterExemplaire, appliquerMarche, compter,
     crediterCommande, crediterRemise, remisePayee, majTafix, tafix: etat.tafix, signalerAutoclic, repriseMine,
-    succes, missions, sachetOffert, ...donjon, ...expeditions,
+    succes, missions, saison, sachetOffert, ...donjon, ...expeditions,
     tirerVisiteColporteur,
     comptoirSauve: (etat.comptoir || {})[boosterId] || null, majComptoir,
     sfx, fichiers, setFichiers, nbImages, setNbImages,
     loupe, setLoupe, avis, setAvis,
+    achats, collections, collectionsReelles, poserAchats, ornements, dosEssais,
   };
 
   return <Ctx.Provider value={valeur}>{children}</Ctx.Provider>;

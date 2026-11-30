@@ -1,6 +1,37 @@
 import { useCallback } from "react";
 import { DONJON, poDuSac } from "../config/tiers.js";
 import { crediterGain, debiterLibre } from "../lib/economie.js";
+
+/** Le prix d'un ticket du donjon infini, en PO. */
+export const PRIX_TICKET = DONJON.modes.infini.entree;
+/**
+ * Ce que vend la boutique : le ticket seul, et le lot de dix à 900 PO
+ * (un dixième de moins). Le prix d'un lot se calcule depuis celui du ticket.
+ */
+export const OFFRES_TICKETS = [
+  { id: "un", n: 1, prix: PRIX_TICKET },
+  { id: "lot", n: 10, prix: PRIX_TICKET * 9 },
+];
+/** Combien on peut en garder d'avance : de quoi prendre un lot avec une réserve entamée. */
+export const TICKETS_MAX = 30;
+
+/** Les tickets du donjon infini en poche. */
+export const ticketsDe = (e) => Math.max(0, Math.floor(Number(e?.tickets?.donjon) || 0));
+
+/** L'offre peut-elle être prise : bourse suffisante, réserve pas dépassée. */
+export const offrePossible = (e, offre) =>
+  !!offre && ticketsDe(e) + offre.n <= TICKETS_MAX && (e.bourse?.po || 0) >= offre.prix;
+
+/**
+ * Prend une offre de la boutique (`id` de OFFRES_TICKETS). Rien si elle est
+ * inconnue, si la bourse ne suffit pas ou si la réserve serait dépassée :
+ * l'état est rendu tel quel.
+ */
+export function acheterTickets(e, id = "un") {
+  const offre = OFFRES_TICKETS.find((o) => o.id === id);
+  if (!offrePossible(e, offre)) return e;
+  return { ...e, bourse: debiterLibre(e.bourse, offre.prix), tickets: { ...(e.tickets || {}), donjon: ticketsDe(e) + offre.n } };
+}
 import { crediterXP, niveauDe } from "../donjon/experience.js";
 import { descentesJouees } from "../lib/compteurs.js";
 
@@ -36,13 +67,17 @@ function avecDonjon(e, champs) {
  * par-dessus une autre, ni se la faire payer une seconde fois.
  */
 
-/** Commence une descente, sauf si une autre est en cours. */
-export function commencer(e, partie, entree = 0) {
+/**
+ * Commence une descente, sauf si une autre est en cours. L'infini consomme
+ * un ticket (`ticket` faux : mode test, entrée offerte) ; sans ticket, on ne
+ * descend pas.
+ */
+export function commencer(e, partie, { ticket = true } = {}) {
   if (e.donjon?.partie) return e;
   if (partie.mode === "infini") {
-    // L'entrée se paie sur la bourse du moment : insuffisante, on ne descend pas.
-    if ((e.bourse?.po || 0) < entree) return e;
-    return avecDonjon({ ...e, bourse: debiterLibre(e.bourse, entree) }, { partie });
+    if (!ticket) return avecDonjon(e, { partie });
+    if (ticketsDe(e) < 1) return e;
+    return avecDonjon({ ...e, tickets: { ...e.tickets, donjon: ticketsDe(e) - 1 } }, { partie });
   }
   return avecDonjon(e, (d) => ({ tentatives: (d.tentatives || 0) + 1, partie }));
 }
@@ -62,7 +97,7 @@ export const sauver = (e, partie) => (enCours(e, idPartie(partie)) && pasDe(part
 /** Clôt la partie `resume.id` et crédite son butin ; rien si elle n'est plus en cours. */
 export function terminer(e0, { butin, resume, repos = [], gains = [] }) {
   if (!enCours(e0, resume.id) || !aJour(e0, resume.pas)) return e0;
-  const { id: _id, pas: _pas, ...res } = resume;
+  const { id: _id, pas: _pas, photo = null, ...res } = resume;
   const infini = res.mode === "infini";
   const po = poDuSac(butin, { mode: res.mode || "jour", taux: res.taux });
   const { etat: e, po: bonus } = crediterXP(e0, gains);
@@ -83,6 +118,17 @@ export function terminer(e0, { butin, resume, repos = [], gains = [] }) {
   }
   const suite = { ...d, partie: null, convalescence, dernier: { ...res, jour: j, butin, po, repos: repos.length } };
   if (infini) {
+    // Un nouveau record de profondeur : la photo de l'équipe, montrée au
+    // classement si le joueur le veut (il le choisit au bilan), avec les
+    // niveaux d'après l'expérience de la descente.
+    if (photo && (res.etage || 0) > (d.etageMax || 0)) {
+      const niveau = (c) => (e.xp?.[`${c.ext}:${c.id}`] ? niveauDe(e.xp[`${c.ext}:${c.id}`].xp) : c.niveau);
+      suite.equipeRecord = {
+        ...photo, jour: j, montrer: true, maj: Date.now(),
+        cartes: photo.cartes.map((c) => ({ ...c, niveau: niveau(c) })),
+        source: photo.source ? { ...photo.source, niveau: niveau(photo.source) } : null,
+      };
+    }
     suite.recordInfini = Math.max(d.recordInfini || 0, res.gardiens || 0);
     // L'étage le plus profond atteint à l'infini, pour le classement.
     suite.etageMax = Math.max(d.etageMax || 0, res.etage || 0);
@@ -104,12 +150,13 @@ export function useDonjon(etat, setEtat, test) {
     : { jour: aujourdhui(), tentatives: 0, partie: etat.donjon?.partie ?? null, dernier: etat.donjon?.dernier ?? null };
   const illimite = test.actif;
   const gratuit = test.actif && test.sansPO;
-  const MJ = DONJON.modes.jour, MI = DONJON.modes.infini;
+  const MJ = DONJON.modes.jour;
   // `tentatives` compte les descentes du donjon du jour ; l'infini n'en prend
-  // pas, il se paie à l'entrée.
+  // pas, il s'ouvre avec un ticket.
   const restantes = illimite ? Infinity : Math.max(0, MJ.tentatives - (brut.tentatives || 0));
-  const entreeInfini = gratuit ? 0 : MI.entree;
-  const peutPayerInfini = (etat.bourse?.po || 0) >= entreeInfini;
+  // L'infini s'ouvre avec un ticket, acheté à la boutique (1.1.2).
+  const ticketsInfini = ticketsDe(etat);
+  const peutPayerInfini = gratuit || ticketsInfini > 0;
   // La composition et la source imposées du donjon du jour : tirées une fois
   // par jour, à la première visite, puis figées (voir compositionDuJour).
   const imposition = brut.imposition?.jour === brut.jour ? brut.imposition : null;
@@ -123,13 +170,20 @@ export function useDonjon(etat, setEtat, test) {
    */
   const commencerDonjon = useCallback((partie) => {
     if (etat.donjon?.partie) return false;
-    setEtat((e) => commencer(e, partie, entreeInfini));
+    setEtat((e) => commencer(e, partie, { ticket: !gratuit }));
     return true;
-  }, [setEtat, entreeInfini, etat]);
+  }, [setEtat, gratuit, etat]);
+
+  /** La boutique : une offre de OFFRES_TICKETS, par son `id`. */
+  const acheterTicketsDonjon = useCallback((id) => setEtat((e) => acheterTickets(e, id)), [setEtat]);
 
   const fixerImposition = useCallback((i) => majDonjon((d) => ({ imposition: { ...i, jour: d.jour } })), [majDonjon]);
 
   const sauverPartie = useCallback((partie) => setEtat((e) => sauver(e, partie)), [setEtat]);
+
+  /** Montrer ou non l'équipe de son record au classement (voir terminer). */
+  const montrerEquipeRecord = useCallback((montrer) => setEtat((e) => (e.donjon?.equipeRecord
+    ? { ...e, donjon: { ...e.donjon, equipeRecord: { ...e.donjon.equipeRecord, montrer: !!montrer, maj: Date.now() } } } : e)), [setEtat]);
 
   /**
    * Fin de descente : le butin rapporté part à la bourse, converti, et la
@@ -158,7 +212,8 @@ export function useDonjon(etat, setEtat, test) {
 
   return {
     donjon: brut, convalescence, niveauCarte, tentativesRestantes: restantes, tentativesParJour: MJ.tentatives, illimite,
-    entreeInfini, peutPayerInfini, imposition, recordInfini: etat.donjon?.recordInfini || 0,
-    commencerDonjon, sauverPartie, terminerDonjon, fixerImposition,
+    ticketsInfini, entreeOfferte: gratuit, peutPayerInfini, imposition, recordInfini: etat.donjon?.recordInfini || 0,
+    etageMax: etat.donjon?.etageMax || 0, equipeRecord: etat.donjon?.equipeRecord || null, montrerEquipeRecord,
+    commencerDonjon, sauverPartie, terminerDonjon, fixerImposition, acheterTicketsDonjon,
   };
 }

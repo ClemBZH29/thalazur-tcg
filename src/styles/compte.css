@@ -262,3 +262,14 @@
   .profil-tete-nom h2 { font-size: 21px; }
   .dos-galerie { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 }
+
+/* La bordure et la typographie portées au classement (onglet Apparence). */
+.orn-apercu { max-width: 420px; margin: 16px 0 18px; }
+.orn-choix { display: grid; gap: 8px; margin-top: 14px; }
+.orn-puces { display: flex; gap: 8px; flex-wrap: wrap; }
+.orn-choix > .champ-titre { font-size: 12px; color: var(--ink4); }
+.orn-puce { min-height: 36px; padding: 0 14px; border-radius: 100px; border: 1px solid var(--edge-ui);
+  background: transparent; color: var(--ink2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.orn-puce:hover { color: var(--ink); border-color: var(--ink3); }
+.orn-puce[aria-pressed="true"] { border-color: var(--lamp); color: var(--lamp);
+  background: color-mix(in srgb, var(--lamp) 8%, transparent); }

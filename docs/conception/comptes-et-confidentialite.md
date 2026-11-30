@@ -20,6 +20,13 @@ Raisonnement de conception : ce que fait cette partie du site, et pourquoi elle 
   compte par une fusion à trois voies (`src/lib/nuage/fusion.js`, testée par
   `tests/fusion.test.js`) : les exemplaires et boosters des deux côtés
   s'additionnent, le gain passif n'est pas payé deux fois.
+- **Jamais de fusion sans base** (30/11/2026). Un appareil sans base (marque
+  du compte perdue, base illisible) fusionnait sa partie avec celle du compte
+  comme une partie d'invité : toute sa partie s'additionnait (exemplaires et
+  boosters doublés) et sa version gagnait sur le reste. Un téléphone resté
+  deux semaines sans servir a ainsi remplacé la progression d'un joueur. Sans
+  base, la copie du compte fait foi et celle de l'appareil part en copie de
+  secours (reprise au profil, au plus grand des deux et sans addition).
 - **Rien d'automatique avant d'avoir lu le compte** (09/10/2026). Un appareil
   qui suit un compte attend la copie du compte (15 s au plus) avant de tirer
   les missions du jour ou d'accueillir les expéditions rentrées (`compteLu`
@@ -104,6 +111,46 @@ La configuration passe par `VITE_FIREBASE_*` (voir `.env.example`) :
 `.env.local` en développement, variables du dépôt GitHub pour le déploiement.
 Sans elles, le build sort un site entièrement local, sans bouton de connexion.
 Les mentions légales se tiennent dans `src/config/legal.js`.
+
+**Éditeur professionnel** (13/11/2026). Le site est édité par une entreprise
+individuelle, créée le 01/11/2026 en vue de la boutique : la page
+Confidentialité publie l'identité de l'éditeur (dénomination suivie de « EI »,
+SIRET et RCS, mention de TVA, directeur de la publication, contact), et non
+plus les seules coordonnées de l'hébergeur. Un champ encore à `null` s'affiche
+« à compléter », à deux exceptions près, qui n'apparaissent que renseignées.
+
+- **L'adresse d'établissement et le téléphone** ne sont pas publiés (décision
+  du 16/11/2026) : ceux de l'entreprise individuelle sont l'adresse et le
+  numéro personnels de l'éditeur. Les textes les attendent pourtant d'un
+  éditeur professionnel et d'un vendeur à distance ; une adresse de
+  domiciliation et un numéro dédié y répondraient sans exposer le domicile.
+  L'éditeur a confirmé sa décision en connaissance de cause : les conditions
+  de vente sont publiées sans eux.
+- **Le médiateur de la consommation** est exigé par le test depuis que les
+  conditions de vente sont publiées. C'est le CM2C (16/11/2026) : la page et les
+  conditions de vente portent la mention et les coordonnées que le CM2C
+  demande d'afficher. L'adhésion vaut jusqu'au 16/11/2029 ; le test échoue
+  passé ce jour, pour qu'un médiateur périmé ne reste pas affiché.
+
+**Conditions de vente** (`public/conditions-de-vente.html`, version du
+15/11/2026). C'est une page statique, sans script ni ressource d'un autre
+domaine, pour être lisible telle quelle par un visiteur comme par le contrôle
+de Stripe. Elle est publiée dès la 1.1.2, avant l'ouverture de la boutique :
+Stripe en demande l'adresse pour faire accepter les conditions au paiement.
+Elle n'a pas la CSP d'`index.html` ; `tests/legal.test.js` tient donc la règle
+à sa place, et vérifie aussi qu'elle reprend l'identité et le médiateur de
+`config/legal.js`, qu'elle ne contient ni passage surligné ni blanc, et
+qu'elle porte l'encadré sur les garanties légales. Cet encadré (section 8)
+reprend mot pour mot l'annexe à l'article D. 211-3 du Code de la consommation,
+relevée sur Légifrance le 16/11/2026 : c'est le modèle pour un contenu
+numérique fourni en une fois (garantie de deux ans).
+
+La section 7 (rétractation) engage la boutique sur trois points, à tenir avant
+d'ouvrir : la case par laquelle l'acheteur demande la livraison immédiate et
+reconnaît perdre son droit de rétractation ; un reçu par e-mail qui confirme
+l'une et l'autre ; et le lien « Renoncer au contrat ici », la fonctionnalité de
+rétractation en ligne exigée depuis le 19/06/2026, pour un achat qui n'aurait
+pas encore été livré.
 
 **Mesure d'audience.** Google Analytics (via Firebase) ne se charge qu'après
 « Accepter » dans le bandeau (`src/lib/mesure.js`) : ni script, ni requête,

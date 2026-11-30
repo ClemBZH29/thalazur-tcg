@@ -233,6 +233,53 @@ export const BANQUE = {
     { k: 'ton', forme: 'sine', f: 293.7, t: .3, d: 1.6, a: .5, g: .06, env: 'tenu', vib: [3, 14], seq: [[0, 0], [4, 0], [7, 0]] },
     { k: 'ton', forme: 'sine', f: 73.4, t: 0, d: 1.8, a: .1, g: .14 }] },
 
+  // 5.9 Saison : le calendrier (à valider à l'oreille, comme le reste)
+  // Le grincement : une scie basse qui frotte (vibrato rapide et large, le
+  // « collé-glissé » d'un gond sec), un second gond plus aigu, le souffle du
+  // battant, et le bois qui bute en fin de course.
+  'saison.porte.grincement': { prio: 2, rev: .35, couches: [
+    { k: 'ton', forme: 'sawtooth', f: 170, f2: 245, t: 0, d: .62, a: .06, g: .055, env: 'tenu', pb: 1300, vib: [24, 90] },
+    { k: 'ton', forme: 'sawtooth', f: 340, f2: 410, t: .16, d: .42, a: .05, g: .03, env: 'tenu', pb: 1900, vib: [31, 70] },
+    { k: 'bruit', filtre: 'bandpass', f: 950, f2: 1500, q: 5, t: 0, d: .6, a: .08, g: .07, env: 'tenu' },
+    { k: 'peau', f: 120, f2: 75, t: .7, d: .1, g: .28 },
+    { k: 'bruit', filtre: 'lowpass', f: 600, t: .7, d: .06, g: .18 }] },
+  // Ce qu'il y a derrière, de plus en plus généreux : des pièces, une bourse
+  // (les boosters), une carte (sa rareté s'entend), l'ensemble.
+  'saison.porte.po': { prio: 3, rev: .35, chaud: true, couches: [
+    { k: 'cloche', ...piece, f: 2000, t: 0, d: .14, g: .05, rep: [4, .06, 3, .5] }] },
+  'saison.porte.sachets': { prio: 3, rev: .45, chaud: true, couches: [
+    { k: 'cloche', ...piece, f: 2100, t: 0, d: .1, g: .04, rep: [10, .045, 2, .2] },
+    { k: 'peau', f: 160, f2: 100, t: .55, d: .1, g: .35 },
+    { k: 'cloche', f: 1318.5, t: .6, d: .9, g: .05 }] },
+  'saison.porte.carte': { prio: 3, rev: .55, chaud: true, duck: true, rarete: true, couches: [
+    { k: 'ton', forme: 'triangle', f: 293.7, t: 0, d: .75, a: .02, g: .11, pb: 2600, seq: [[0, 0], [4, .07], [7, .14], [12, .21]] },
+    { k: 'cloche', f: 1174.7, t: .21, d: .8, g: .04 },
+    { k: 'ton', forme: 'sine', f: 146.8, t: 0, d: .75, a: .05, g: .12 }] },
+  'saison.porte.ensemble': { prio: 3, rev: .85, chaud: true, duck: true, couches: [
+    { k: 'cloche', f: 587.3, t: 0, d: 1.6, g: .05, seq: [[0, 0], [4, .13], [7, .26], [12, .39], [16, .55]] },
+    { k: 'corde', forme: 'triangle', f: 146.8, eclat: 10, t: 0, d: 1.2, g: .16, seq: [[0, 0], [7, .09], [12, .18], [16, .27], [19, .36], [24, .45]] },
+    { k: 'ton', forme: 'sine', f: 293.7, t: .3, d: 1.6, a: .5, g: .06, env: 'tenu', vib: [3, 14], seq: [[0, 0], [4, 0], [7, 0]] },
+    { k: 'ton', forme: 'sine', f: 73.4, t: 0, d: 1.8, a: .1, g: .14 }] },
+
+  // Le Coffre de Mendares : il tombe et tremble (le bois et le fer qui
+  // cognent, de plus en plus serrés), puis le verrou saute et le couvercle
+  // s'ouvre sur un accord qui monte et une pluie de pièces.
+  'saison.coffre.secousse': { prio: 3, rev: .4, chaud: true, couches: [
+    { k: 'peau', f: 70, f2: 45, t: 0, d: .3, g: .9 },
+    { k: 'bruit', filtre: 'lowpass', f: 400, t: 0, d: .2, g: .35 },
+    { k: 'peau', f: 140, f2: 95, t: .35, d: .07, g: .32, rep: [7, .095, 2, .3] },
+    { k: 'bruit', filtre: 'bandpass', f: 1800, q: 4, t: .35, d: .03, g: .12, rep: [7, .095, 0, .3] },
+    { k: 'cloche', f: 1760, t: .38, d: .12, g: .02, rep: [5, .12, 3, .4] }] },
+  'saison.coffre.ouverture': { prio: 3, rev: .9, chaud: true, duck: true, couches: [
+    { k: 'bruit', filtre: 'highpass', f: 2500, t: 0, d: .05, g: .4 },
+    { k: 'peau', f: 220, f2: 140, t: 0, d: .08, g: .45 },
+    { k: 'ton', forme: 'sawtooth', f: 150, f2: 210, t: .02, d: .35, a: .03, g: .04, env: 'tenu', pb: 1200, vib: [26, 80] },
+    { k: 'corde', forme: 'triangle', f: 146.8, eclat: 10, t: .25, d: 1.4, g: .18, seq: [[0, 0], [7, .08], [12, .16], [16, .24], [19, .32], [24, .4]] },
+    { k: 'ton', forme: 'sine', f: 293.7, t: .3, d: 2.2, a: .6, g: .07, env: 'tenu', vib: [3, 14], seq: [[0, 0], [4, 0], [7, 0], [12, 0]] },
+    { k: 'cloche', f: 587.3, t: .35, d: 1.8, g: .05, seq: [[0, 0], [4, .13], [7, .26], [12, .39], [16, .55], [19, .7]] },
+    { k: 'cloche', ...piece, f: 2100, t: .5, d: .1, g: .035, rep: [22, .05, 3, .5] },
+    { k: 'ton', forme: 'sine', f: 73.4, t: .25, d: 2.2, a: .1, g: .16 }] },
+
   // 5.8 Interface
   'donjon.ui.pilote': { prio: 0, rev: .2, couches: [
     { k: 'bruit', filtre: 'bandpass', f: 800, q: 3, t: 0, d: .05, g: .4 },

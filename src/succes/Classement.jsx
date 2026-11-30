@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useJeu } from "../jeu/Jeu.jsx";
 import { useCompte } from "../jeu/Compte.jsx";
 import { Lien } from "../lib/routeur.jsx";
-import Artwork from "../components/Artwork.jsx";
-import { carteDuCatalogue, primautes } from "./regles.js";
-import { pseudoValide } from "./classement.js";
+import LigneClassement from "./LigneClassement.jsx";
+import { primautes } from "./regles.js";
+import { ornementsPortes, pseudoValide } from "./classement.js";
+import { PAIEMENT_DE_TEST } from "../jeu/achats.js";
+import { saisonDuJour } from "../saison/regles.js";
 
 const nombre = (n) => Math.floor(n || 0).toLocaleString("fr-FR");
 const pourcent = (score) =>
@@ -23,7 +25,24 @@ export const COLONNES = [
   { id: "ventes", nom: "Ventes", aide: "Exemplaires vendus au Comptoir", val: (l) => l.ventes, txt: nombre },
   { id: "heures", nom: "Expéditions", aide: "Heures de route menées au bout", val: (l) => l.heures, txt: (n) => (n ? `${nombre(n)} h` : "—") },
   { id: "etage", nom: "Donjon", aide: "Étage le plus profond du donjon infini", val: (l) => l.etage, txt: (n) => (n ? `étage ${n}` : "—") },
+  colonneSaison(),
 ];
+
+/**
+ * La colonne de la saison (30/11/2026). Pendant une saison qui a sa chasse,
+ * elle porte son nom (« Kobolds du Solstice ») et compte les Kobolds vaincus
+ * par chacun pendant cette saison-là. Hors saison, elle s'appelle « Saison »
+ * et n'affiche rien.
+ */
+export function colonneSaison(jour = new Date().toLocaleDateString("sv")) {
+  const s = saisonDuJour(jour);
+  const chasse = s?.communaute;
+  if (!chasse) return { id: "saison", nom: "Saison", aide: "La colonne de la saison en cours, vide entre deux saisons", val: () => 0, txt: () => "—" };
+  return {
+    id: "saison", nom: chasse.colonne || "Saison", aide: `${chasse.nom} : Kobolds vaincus pendant ${s.nom}`,
+    val: (l) => (l.saison?.id === s.id ? l.saison.kobolds || 0 : 0), txt: (n) => (n ? nombre(n) : "—"),
+  };
+}
 
 /** Trie les lignes sur une colonne ; à égalité, la renommée, puis le pseudo. */
 export function trier(lignes, colonne) {
@@ -32,28 +51,13 @@ export function trier(lignes, colonne) {
     || a.pseudo.localeCompare(b.pseudo, "fr"));
 }
 
-function Ligne({ l, rang, colonne, moi, badges, catalogue }) {
-  const fiche = l.carte ? carteDuCatalogue(catalogue, l.carte.ext, l.carte.id) : null;
-  return (
-    <div role="row" className={`cl-ligne${moi ? " moi" : ""}${rang === 1 ? " premier" : ""}${fiche ? " illustree" : ""}`}>
-      {fiche && <Artwork carte={fiche} ext={l.carte.ext} rainbow={l.carte.rainbow} className="cl-art"
-        cadre={typeof l.carte.x === "number" ? l.carte : null} />}
-      <span role="cell" className="cl-rang">{rang}</span>
-      <span role="cell" className="cl-joueur">
-        <span className="joueur">{l.pseudo}</span>
-        {l.titre && <span className="joueur-titre">{l.titre}</span>}
-        {badges.map((b) => <span key={b} className="joueur-primaute">★ {b}</span>)}
-      </span>
-      {COLONNES.map((c) => (
-        <span key={c.id} role="cell" className={`cl-nb${c.id === colonne ? " actif" : ""}`}>{c.txt(c.val(l))}</span>
-      ))}
-    </div>
-  );
-}
-
 export default function Classement() {
   const compte = useCompte();
-  const { etat, setEtat, succes } = useJeu();
+  const { etat, setEtat, succes, ornements } = useJeu();
+  // En version d'essai, sa propre ligne montre la bordure et la typographie
+  // choisies, même venues d'un achat de test : sur cet écran seulement, rien
+  // n'en est publié.
+  const ornementsEssai = PAIEMENT_DE_TEST ? ornementsPortes(etat.profil, ornements) : null;
   const { lireClassement, statut, utilisateur, sessionPrete } = compte;
   const [lignes, setLignes] = useState(null);
   const [erreur, setErreur] = useState(null);
@@ -138,8 +142,10 @@ export default function Classement() {
             ))}
           </div>
           {triees.map((l, i) => (
-            <Ligne key={l.uid} l={l} rang={i + 1} colonne={colonne} moi={l.uid === utilisateur.uid}
-              badges={badges(l.uid)} catalogue={succes.catalogue} />
+            <LigneClassement key={l.uid} l={l} rang={i + 1} colonnes={COLONNES} colonne={colonne}
+              moi={l.uid === utilisateur.uid} badges={badges(l.uid)} catalogue={succes.catalogue}
+              bordure={ornementsEssai && l.uid === utilisateur.uid ? ornementsEssai.bordure : l.bordure}
+              typo={ornementsEssai && l.uid === utilisateur.uid ? ornementsEssai.typo : l.typo} />
           ))}
         </div>
       )}

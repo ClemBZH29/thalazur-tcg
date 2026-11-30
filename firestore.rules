@@ -79,18 +79,61 @@ service cloud.firestore {
             && (!('z' in d.carte) || (entierBorne(d.carte.z, 300) && d.carte.z >= 100)));
     }
 
-    function ligneValide() {
+    // La bordure et la typographie d'une collection de la boutique (1.1.2),
+    // facultatives : portées seulement si la collection figure dans les
+    // achats du joueur, que seul le serveur de la boutique écrit, et qu'elle a
+    // été payée pour de vrai : un achat de test ne se montre à personne.
+    // Les ornements des ensembles de saison (src/config/saisons.js) sont gagnés
+    // en jeu : la partie est tenue par le navigateur, aucun serveur ne peut le
+    // vérifier, ils sont donc admis tels quels.
+    function ornementValide(d, champ, uid) {
+      return !(champ in d) || d[champ] == null
+        || d[champ] in ['solstice-noir']
+        || (d[champ] is string && d[champ].size() <= 40
+            && exists(/databases/$(database)/documents/achats/$(uid))
+            && d[champ] in get(/databases/$(database)/documents/achats/$(uid)).data.collections
+            && get(/databases/$(database)/documents/achats/$(uid)).data.collections[d[champ]].reel == true);
+    }
+
+    // L'équipe d'un record (1.1.2), facultative. Le langage des règles ne
+    // parcourt pas une liste : il en borne la longueur, le client assainit
+    // le contenu à la lecture (assainirEquipe, src/succes/classement.js).
+    function equipeValide(d) {
+      return !('equipe' in d) || d.equipe == null
+        || (d.equipe is map
+            && d.equipe.keys().hasOnly(['etage', 'gardiens', 'autels', 'jour', 'cartes', 'source', 'reliques'])
+            && d.equipe.cartes is list && d.equipe.cartes.size() <= 6
+            && (!('reliques' in d.equipe) || (d.equipe.reliques is list && d.equipe.reliques.size() <= 9))
+            && (!('source' in d.equipe) || d.equipe.source == null || d.equipe.source is map)
+            && optionnelBorne(d.equipe, 'etage', 100000) && optionnelBorne(d.equipe, 'gardiens', 100000)
+            && optionnelBorne(d.equipe, 'autels', 1000)
+            && (!('jour' in d.equipe) || (d.equipe.jour is string && d.equipe.jour.size() <= 10)));
+    }
+
+    // La colonne de la saison (30/11/2026), facultative : une saison nommée
+    // et le nombre de Kobolds vaincus pendant sa chasse.
+    function saisonValide(d) {
+      return !('saison' in d) || d.saison == null
+        || (d.saison is map && d.saison.keys().hasOnly(['id', 'kobolds'])
+            && d.saison.id is string && d.saison.id.size() <= 60
+            && entierBorne(d.saison.kobolds, 1000000));
+    }
+
+    function ligneValide(uid) {
       let d = request.resource.data;
       let champs = ['pseudo', 'titre', 'score', 'extensions', 'boosters', 'strate',
                     'succes', 'premiers', 'maj', 'expire'];
-      let nouveaux = ['renommee', 'eclats', 'ventes', 'heures', 'etage', 'carte'];
+      let nouveaux = ['renommee', 'eclats', 'ventes', 'heures', 'etage', 'carte', 'equipe', 'saison', 'bordure', 'typo'];
       return d.keys().hasOnly(champs.concat(nouveaux)) && d.keys().hasAll(champs)
+        && ornementValide(d, 'bordure', uid) && ornementValide(d, 'typo', uid)
         && optionnelBorne(d, 'renommee', 1000000)
         && optionnelBorne(d, 'eclats', 100000000)
         && optionnelBorne(d, 'ventes', 10000000)
         && optionnelBorne(d, 'heures', 10000000)
         && optionnelBorne(d, 'etage', 100000)
         && carteValide(d)
+        && equipeValide(d)
+        && saisonValide(d)
         && d.pseudo is string && d.pseudo.size() >= 2 && d.pseudo.size() <= 24
         && d.titre is string && d.titre.size() <= 80
         && entierBorne(d.score, 10000)
@@ -105,11 +148,52 @@ service cloud.firestore {
 
     match /classement/{uid} {
       allow read: if request.auth != null;
-      allow create, update: if proprietaire(uid) && ligneValide();
+      allow create, update: if proprietaire(uid) && ligneValide(uid);
       allow delete: if proprietaire(uid);
     }
 
-    // Tout le reste est fermé.
+    // Les achats de la boutique (collections payées en euros). Ils sont écrits
+    // par le seul serveur de la boutique (worker/boutique), qui passe par un
+    // compte de service et non par ces règles : aucun navigateur ne peut
+    // s'offrir une collection. Le joueur lit les siens, et peut les effacer
+    // avec son compte (droit à l'effacement).
+    match /achats/{uid} {
+      allow read, delete: if proprietaire(uid);
+      allow create, update: if false;
+    }
+
+    // La jauge des saisons, la chasse aux Kobolds (1.1.2). Chaque joueur tient
+    // sa ligne : le nombre de Kobolds qu'il a abattus, qui ne fait que monter,
+    // et pas plus vite que 40 d'avance plus 3 par minute depuis son dernier
+    // envoi (bien au-dessus du jeu le plus assidu, bien en dessous d'une
+    // jauge falsifiée). La vraie jauge n'accepte d'écriture que pendant la
+    // chasse, du 01/12 au 26/12 à minuit, heure de Paris ; celle de la
+    // version d'essai, toujours. Lecture ouverte : la somme se lit sans compte,
+    // une ligne ne porte qu'un nombre.
+    function chasseValide(saison) {
+      let d = request.resource.data;
+      let avant = resource == null ? 0 : resource.data.kobolds;
+      let ecoule = resource == null ? 0 : (request.time - resource.data.maj).seconds();
+      return d.keys().hasOnly(['kobolds', 'maj']) && d.kobolds is int
+        && d.maj == request.time
+        && d.kobolds >= avant
+        && d.kobolds <= avant + 40 + ecoule / 20
+        && (saison == 'essai-solstice-noir-2026'
+            || (saison == 'solstice-noir-2026'
+                && request.time >= timestamp.value(1796079600000)
+                && request.time < timestamp.value(1798326000000)));
+    }
+
+    match /communaute/{saison}/joueurs/{uid} {
+      allow read: if true;
+      allow create, update: if proprietaire(uid) && chasseValide(saison);
+      allow delete: if proprietaire(uid);
+    }
+
+    // Tout le reste est fermé, dont `achatsSansCompte` (paiements que le
+    // serveur n'a pas pu rattacher à un joueur, à traiter depuis la console),
+    // `commandes` (preuve de l'accord des acheteurs), `factures` et
+    // `compteurs` : seul le serveur de la boutique les lit et les écrit.
     match /{document=**} {
       allow read, write: if false;
     }

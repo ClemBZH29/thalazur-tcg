@@ -1,7 +1,22 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useJeu } from "./Jeu.jsx";
 import { CLE_COMPTE, chargerFirebase, nuageConfigure, sessionMemorisee } from "../lib/nuage/firebase.js";
-import { empreinte, fusionner3, fusionnerMine, signature } from "../lib/nuage/fusion.js";
+import { empreinte, fusionner3 as fusionnerBrut, fusionnerMine, signature } from "../lib/nuage/fusion.js";
+import { purgerAvantSaisons } from "../saison/regles.js";
+import { SAISONS } from "../config/saisons.js";
+import { jourLocal } from "../missions/regles.js";
+import { APERCU } from "../config/apercu.js";
+
+/**
+ * Une saison pas encore ouverte n'a rien dans une partie (voir
+ * `purgerAvantSaisons`) : ce qui viendrait d'un essai est retiré de chaque
+ * fusion et de ce qu'on adopte du compte, avant l'envoi. Sauf en aperçu et en
+ * développement, où l'on joue la saison en avance.
+ */
+const PURGER = !(APERCU || import.meta.env?.DEV);
+const purger = (e) => (PURGER ? purgerAvantSaisons(e, jourLocal(new Date())) : e);
+// Chaque côté est purgé avant la fusion : un essai d'un appareil ne se mêle pas à une vraie saison de l'autre.
+const fusionner3 = (b, i, l, ...r) => purger(fusionnerBrut(purger(b), purger(i), purger(l), ...r));
 import { assainirLigne, ligneClassement, pseudoValide } from "../succes/classement.js";
 import {
   CLE_SECOURS, classerDonnees, effacer, ecrireMine, etatVide, lireMine, relireJeu, suivreMine, viderMine,
@@ -173,7 +188,9 @@ function expliquer(e) {
 }
 
 export function Compte({ children }) {
-  const { etat, setEtat, rechargerMine, succes, compteLu, lireCompteFait, attendreCompte } = useJeu();
+  // `etatPartie` : la partie elle-même. En version d'essai, `etat` montre les
+  // cartes promo du bac à sable par-dessus ; elles ne doivent jamais partir.
+  const { etatPartie: etat, setEtat, rechargerMine, succes, compteLu, lireCompteFait, attendreCompte, collectionsReelles: collections } = useJeu();
 
   // inactif : pas de Firebase dans ce build · invite : personne n'est connecté
   // ouverture : le SDK arrive ou la session se rétablit · connecte
@@ -208,15 +225,31 @@ export function Compte({ children }) {
   const succesRef = useRef(succes);
   useEffect(() => { succesRef.current = succes; }, [succes]);
   const publie = useRef(lireJSON(CLE_CLASSEMENT));
+  // Les collections payées pour de vrai (achats/{uid}, `reel`) : la bordure
+  // et la typographie publiées au classement doivent en faire partie. Un
+  // achat de test ne part jamais vers les autres joueurs.
+  const collectionsRef = useRef(collections);
+  useEffect(() => { collectionsRef.current = collections; }, [collections]);
 
   const refDoc = useCallback(() => fb.current.F.doc(fb.current.db, "joueurs", user.current.uid), []);
 
   const retenir = useCallback((revision, etatBase, mineBase) => {
     if (estGele()) return;
     marque.current = { uid: user.current.uid, revision };
-    base.current = { etat: etatBase, mine: mineBase };
+    // Pas de base (copie du compte illisible) : `null`, jamais une partie
+    // vide, qui ferait additionner toute la partie au prochain conflit.
+    base.current = etatBase ? { etat: etatBase, mine: mineBase } : null;
     ecrireJSON(CLE_COMPTE, marque.current);
     ecrireJSON(CLE_BASE, base.current);
+  }, []);
+
+  /** Garde la partie de l'appareil à part, telle quelle (copie de secours). */
+  const garderDeCote = useCallback(() => {
+    const avant = etatRef.current;
+    if (!Object.values(avant?.boosters || {}).some((n) => n > 0) && !lireMine()) return;
+    let mineAvant = null;
+    try { mineAvant = JSON.parse(lireMine()); } catch { /* pas de mine */ }
+    ecrireJSON(CLE_SECOURS, { t: Date.now(), format: "brume-thalazur", schema: SCHEMA, jeu: avant, mine: mineAvant });
   }, []);
 
   /** Remplace l'état local par une version réconciliée. */
@@ -278,23 +311,37 @@ export function Compte({ children }) {
     }
     if (!lisible) {
       // Rien à reprendre du compte : la partie de l'appareil le remplacera.
-      retenir(doc.revision, etatVide(), null);
+      retenir(doc.revision, null, null);
       return true;
     }
     const b = base.current;
-    const rejouer = (cur) => fusionner3(b ? b.etat : null, cur, la, etatVide());
+    if (!b) {
+      // Sans base, rien ne dit ce que cet appareil a fait depuis la copie du
+      // compte : la fusion additionnait alors toute sa partie à celle du
+      // compte (exemplaires et boosters doublés) et sa version gagnait sur
+      // tout le reste (bourse, expéditions, donjon). Une partie vieille de
+      // deux semaines a ainsi remplacé la progression d'un joueur (30/11/2026).
+      // La copie du compte fait foi ; celle de l'appareil est mise de côté
+      // (copie de secours, que le profil propose de reprendre sans rien
+      // additionner).
+      garderDeCote();
+      adopter(purger(la), laMine);
+      retenir(doc.revision, la, laMine);
+      return false;
+    }
+    const rejouer = (cur) => fusionner3(b.etat, cur, la, etatVide());
     if (!aChange()) {
-      adopter(la, laMine, rejouer);
+      adopter(purger(la), laMine, rejouer);
       retenir(doc.revision, la, laMine);
       return false;
     }
     const ici = etatRef.current;
-    const fusion = fusionner3(b ? b.etat : null, ici, la, etatVide());
+    const fusion = fusionner3(b.etat, ici, la, etatVide());
     const mine = fusionnerMine(lireMine(), laMine);
     adopter(fusion, mine, rejouer);
     retenir(doc.revision, la, laMine);
     return signature(fusion, mine) !== signature(la, laMine);
-  }, [adopter, aChange, retenir]);
+  }, [adopter, aChange, garderDeCote, retenir]);
 
   /**
    * Met à jour la ligne publique du classement, ou la retire.
@@ -324,7 +371,7 @@ export function Compte({ children }) {
         }
         return;
       }
-      const ligne = ligneClassement(s.catalogue, e, s.mine, s.titres);
+      const ligne = ligneClassement(s.catalogue, e, s.mine, s.titres, collectionsRef.current);
       const emp = empreinte(JSON.stringify(ligne));
       if (avant?.empreinte === emp && Date.now() - avant.t < RAFRAICHIR) return;
       // Un compte supprimé depuis un autre appareil ne doit pas retrouver sa
@@ -487,12 +534,16 @@ export function Compte({ children }) {
             if (lisible) {
               adopter(la, laMine);
               retenir(doc.revision, la, laMine);
-            } else retenir(doc.revision, etatVide(), null);
+            } else retenir(doc.revision, null, null);
             if (vieillie || !lisible) await envoyer(true); else setSync("a-jour");
           } else {
-            reconcilier(doc);
-            setAnnonce("La partie jouée sur cet appareil avant la connexion a été ajoutée à votre compte.");
-            await envoyer();
+            // Plus d'addition automatique : une partie trouvée ici peut être
+            // une vieille copie de ce même compte. Elle part en copie de
+            // secours, que le joueur reprend depuis son profil s'il le veut.
+            base.current = null; // sans marque, une base restée là ne vaut rien
+            const purgee = reconcilier(doc);
+            setAnnonce("Votre partie a été reprise depuis votre compte. Celle qui se trouvait sur cet appareil est gardée à part dans votre profil.");
+            if (purgee) await envoyer(); else setSync("a-jour");
           }
         } else if (doc.revision !== marque.current.revision || Number(doc.schema) < SCHEMA) {
           // Une copie à un format plus ancien se relit toujours, même à la
@@ -753,6 +804,14 @@ export function Compte({ children }) {
       clearTimeout(minuteur.current); minuteur.current = null;
       await attendreEnvoi(enVol);
       await F.deleteDoc(F.doc(fb.current.db, "classement", u.uid));
+      // Les achats de la boutique partent avec le compte. Tant que les règles
+      // qui ouvrent `achats/{uid}` ne sont pas publiées, l'effacement est
+      // refusé : il n'y a alors aucun achat, et le compte doit pouvoir partir.
+      await F.deleteDoc(F.doc(fb.current.db, "achats", u.uid)).catch(() => {});
+      // Sa ligne de la jauge des saisons (chasse aux Kobolds).
+      for (const s of SAISONS.filter((x) => x.communaute)) {
+        await F.deleteDoc(F.doc(fb.current.db, "communaute", s.id, "joueurs", u.uid)).catch(() => {});
+      }
       await F.deleteDoc(refDoc());
       await A.deleteUser(u);
       oublierAppareil();
@@ -765,6 +824,12 @@ export function Compte({ children }) {
       return false;
     }
   }, [oublierAppareil, refDoc]);
+
+  // Une collection arrive ou s'en va (achat, remise à zéro d'essai) : la
+  // bordure portée au classement suit, sans attendre le prochain envoi.
+  useEffect(() => {
+    if (sessionPrete) publierClassement();
+  }, [collections, sessionPrete, publierClassement]);
 
   const valeur = useMemo(() => ({
     disponible: nuageConfigure,

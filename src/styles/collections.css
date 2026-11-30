@@ -1,0 +1,204 @@
+/* ------------------------------------------------------------------
+   Le rayon « Collections » de la boutique, sa fenêtre d'achat, et le retour
+   de la page de paiement. Chargée avec eux (src/boutique/), pas avec le site.
+
+   Les prix en euros sont à l'encre de brume (`--brume`), jamais à la lampe :
+   la lampe reste la couleur des pièces d'or, et les deux monnaies ne se
+   confondent pas.
+   ------------------------------------------------------------------ */
+.col-rayon .section-titre p { margin: 0; color: var(--ink3); font-size: 13.5px; }
+.col-rayon > .avis { margin: 0 0 18px; }
+
+/* --- La vitrine ---
+   Chaque article montre, dans l'ordre : le dos, la ligne de classement du
+   joueur avec la bordure et la typographie de la collection, le nom, une
+   description, puis le prix. */
+.col-vitrine { list-style: none; margin: 0; padding: 0; display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; }
+.col-vitrine > li { display: flex; min-width: 0; }
+.col-article { position: relative; width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 10px;
+  padding: 14px; background: var(--panel); border: 1px solid var(--edge); border-radius: var(--r-lg);
+  transition: border-color .18s, transform .18s, background .18s; }
+.col-article:hover { border-color: var(--edge-hi); transform: translateY(-3px); background: var(--panel2); }
+/* L'article entier se clique : le bouton du nom s'étend à toute la case. */
+.col-ouvrir { all: unset; cursor: pointer; }
+.col-ouvrir::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-lg); }
+.col-ouvrir:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; border-radius: 4px; }
+@supports selector(:has(a)) {
+  .col-ouvrir:focus-visible { outline: none; }
+  .col-article:has(.col-ouvrir:focus-visible) { outline: 2px solid var(--lamp); outline-offset: 3px; }
+}
+.col-scene { height: 210px; border-radius: var(--r-md); display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 35%, var(--panel2), var(--ground));
+  box-shadow: inset 0 0 0 1px var(--edge); }
+.col-scene img { height: 170px; width: auto; aspect-ratio: 2 / 3; border-radius: 5px;
+  box-shadow: var(--shadow-flat); transform: rotate(-4deg); transition: transform .3s ease; }
+.col-article:hover .col-scene img { transform: rotate(0) translateY(-4px) scale(1.04); }
+.col-nom { margin: 0; font-family: var(--font-display); font-variation-settings: var(--wonk);
+  font-size: 19px; font-weight: 600; line-height: 1.2; }
+.col-resume { margin: 0; font-size: 13px; color: var(--ink3); line-height: 1.45; }
+.col-prix { margin: auto 0 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 2px; }
+.col-euro { font-size: 12.5px; font-weight: 700; color: var(--brume); padding: 4px 11px; border-radius: 100px;
+  border: 1px solid color-mix(in srgb, var(--brume) 45%, transparent); font-variant-numeric: tabular-nums; }
+.col-possede { font-size: 12px; font-weight: 600; color: var(--ink2); padding: 4px 10px; border-radius: 100px;
+  background: var(--panel2); border: 1px solid var(--edge-hi); }
+.col-porte { font-size: 12px; font-weight: 600; color: var(--lamp); }
+.col-nouveau { position: absolute; top: 10px; left: 10px; z-index: 1; font-size: 11px; font-weight: 700;
+  padding: 3px 9px; border-radius: 100px; background: var(--ground); color: var(--brume);
+  border: 1px solid color-mix(in srgb, var(--brume) 45%, transparent); }
+
+/* Sous la vitrine : les dos déjà possédés, et le chemin du profil. */
+.col-vos-dos { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  margin-top: 20px; padding: 12px 16px; border: 1px dashed var(--edge-hi); border-radius: var(--r-md);
+  font-size: 13.5px; color: var(--ink3); }
+.col-vos-dos-etat { display: flex; align-items: center; gap: 12px; }
+.col-pile { display: flex; flex: none; }
+.col-pile img { width: 28px; aspect-ratio: 2 / 3; border-radius: 3px; margin-left: -8px;
+  border: 1px solid var(--ground); box-shadow: var(--shadow-flat); }
+.col-pile img:first-child { margin-left: 0; }
+.col-vos-dos a { color: var(--ink); font-weight: 600; }
+.col-remise { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px;
+  font-size: 13px; color: var(--ink3); }
+.col-mention { font-size: 12.5px; color: var(--ink4); margin: 14px 0 0; }
+.col-mention a, .col-pied a { color: var(--ink2); }
+
+/* --- La fenêtre d'une collection --- */
+.col-voile { padding: 24px; }
+.col-volet { width: min(940px, 100%); max-height: calc(100dvh - 48px); overflow: auto;
+  background: var(--ground2); border: 1px solid var(--edge-hi); border-radius: 14px;
+  box-shadow: var(--shadow-lift); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+
+/* L'aperçu a une hauteur fixe : la scène prend la place libre, l'emplacement
+   du bouton « Ouvrir un autre booster » et les puces de vue restent posés en
+   bas, quelle que soit la vue. Il reste en place quand la fiche défile. */
+.col-essai { position: sticky; top: 0; align-self: start; height: min(600px, calc(100dvh - 50px));
+  padding: 26px; display: flex; flex-direction: column; gap: 12px; align-items: center;
+  border-right: 1px solid var(--edge);
+  background: radial-gradient(ellipse at 50% 40%, var(--panel2), var(--ground)); }
+.col-scene-essai { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; }
+.col-rejouer { flex: none; height: 36px; display: flex; align-items: center; justify-content: center; }
+.col-vues { flex: none; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.col-puce { height: 32px; padding: 0 12px; border-radius: 100px; border: 1px solid var(--edge-ui);
+  background: transparent; color: var(--ink2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  transition: border-color .15s, color .15s, background .15s; }
+.col-puce:hover { border-color: var(--ink3); color: var(--ink); }
+.col-puce[aria-pressed="true"] { border-color: var(--lamp); color: var(--lamp);
+  background: color-mix(in srgb, var(--lamp) 8%, transparent); }
+
+/* Vue « Dos » : la grande carte, qui s'incline sous le pointeur. */
+.col-grande { width: min(230px, 52vw); aspect-ratio: 2 / 3; perspective: 900px; touch-action: none; }
+.col-grande-in { position: relative; width: 100%; height: 100%; border-radius: 9px; overflow: hidden;
+  box-shadow: var(--shadow-lift);
+  transform: rotateY(var(--ty, 0deg)) rotateX(var(--tx, 0deg)); transition: transform .12s ease-out; }
+.col-grande-in img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.col-reflet { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(circle at var(--lx, 50%) var(--ly, 30%),
+    color-mix(in srgb, var(--ink) 16%, transparent), transparent 45%); }
+
+/* Vue « À l'ouverture » : le sachet est celui du site (classes de app.css),
+   à une largeur réduite ; seules les cartes qui sortent sont redessinées ici,
+   parce que leur course se mesure à la largeur du sachet. */
+.col-ouverture { --sachet: 170px; --sachet-marge: calc(var(--sachet) * .24); position: relative; isolation: isolate;
+  flex: none; width: calc(var(--sachet) * 1.54); padding-top: var(--sachet-marge); }
+.col-ouverture .sachet { margin: 0 auto; cursor: default; }
+.col-sortante { position: absolute; left: 50%; z-index: 0;
+  top: calc(var(--sachet-marge) + var(--sachet) / var(--sachet-r) * .25);
+  width: calc(var(--sachet) * .538); aspect-ratio: 2 / 3; border-radius: 5px; box-shadow: var(--shadow-flat);
+  opacity: 0; transform: translate(-50%, 0) scale(.86);
+  animation: col-sortie .52s cubic-bezier(.2, .8, .3, 1) forwards;
+  animation-delay: calc(220ms + var(--i) * 72ms); }
+@keyframes col-sortie {
+  0%   { opacity: 0; transform: translate(-50%, 30px) scale(.86); }
+  35%  { opacity: 1; }
+  100% { opacity: 1;
+         transform: translate(calc(-50% + (var(--i) - 2) * var(--sachet) * .13), calc(var(--sachet) * -.6295))
+                    rotate(calc((var(--i) - 2) * 6deg)) scale(1); } }
+
+/* Vue « Au classement » : sept lignes, celle du joueur seule porte la collection. */
+.col-classement { width: min(400px, 100%); display: flex; flex-direction: column; gap: 6px;
+  font-variant-numeric: tabular-nums; }
+.col-classement .cl-ligne.mini { min-height: 52px; padding-top: 6px; padding-bottom: 6px; }
+
+.col-fiche { padding: 26px 26px 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.col-fiche-haut { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.col-fiche h2 { font-family: var(--font-display); font-variation-settings: var(--wonk);
+  font-size: 28px; font-weight: 600; line-height: 1.1; }
+.col-fermer { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 1px solid var(--edge-ui);
+  background: transparent; color: var(--ink2); cursor: pointer; display: grid; place-items: center; }
+.col-fermer:hover { border-color: var(--ink3); color: var(--ink); }
+.col-desc { margin: 0; color: var(--ink2); font-size: 14.5px; }
+.col-contenu { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.col-contenu li { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start;
+  font-size: 13.5px; color: var(--ink3); line-height: 1.4; }
+.col-contenu b { display: block; color: var(--ink); font-weight: 600; }
+.col-ico { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--edge-hi);
+  display: grid; place-items: center; color: var(--brume); background: var(--panel); }
+.col-ico-lettres { font-family: Georgia, serif; font-size: 15px; font-style: italic; }
+.col-pied { font-size: 12px; color: var(--ink4); margin: 0; display: flex; align-items: flex-start; gap: 6px;
+  line-height: 1.5; }
+.col-pied svg { flex: none; margin-top: 2px; }
+
+/* --- L'achat --- */
+.col-etat { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; border-top: 1px solid var(--edge); }
+.col-montant { margin: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.col-montant b { font-family: var(--font-display); font-variation-settings: var(--wonk); font-size: 34px;
+  font-weight: 600; line-height: 1; color: var(--brume); font-variant-numeric: tabular-nums; }
+.col-montant span { font-size: 12.5px; color: var(--ink3); }
+.col-acquise { margin: 0; font-family: var(--font-display); font-variation-settings: var(--wonk);
+  font-size: 22px; font-weight: 600; color: var(--ink2); }
+/* Le consentement prend la forme des choix du site : une puce à bascule. */
+.col-accord { display: flex; align-items: flex-start; gap: 12px; text-align: left; font: inherit;
+  font-size: 13px; line-height: 1.45; color: var(--ink2); cursor: pointer; padding: 12px 14px;
+  background: var(--panel); border: 1px solid var(--edge-ui); border-radius: var(--r-md); }
+.col-bascule { position: relative; flex: none; width: 38px; height: 22px; margin-top: 1px; border-radius: 20px;
+  background: var(--edge); border: 1px solid var(--edge-ui); transition: background .15s; }
+.col-bascule::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+  border-radius: 50%; background: var(--ink3); transition: transform .15s, background .15s; }
+.col-accord[aria-checked="true"] { border-color: var(--brume); color: var(--ink); }
+.col-accord[aria-checked="true"] .col-bascule { background: color-mix(in srgb, var(--brume) 25%, transparent);
+  border-color: var(--brume); }
+.col-accord[aria-checked="true"] .col-bascule::after { transform: translateX(16px); background: var(--brume); }
+.col-payer { min-height: 48px; padding: 8px 18px; border: 0; border-radius: var(--r-md); cursor: pointer;
+  font: inherit; font-size: 15px; font-weight: 700; text-align: center; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--brume); color: var(--ground); transition: filter .15s, opacity .15s; }
+.col-payer:hover { filter: brightness(1.08); }
+.col-payer:disabled { opacity: .4; cursor: not-allowed; filter: none; }
+.col-payer.secondaire { background: transparent; color: var(--ink); border: 1px solid var(--edge-ui); }
+.col-payer.secondaire:hover { filter: none; border-color: var(--ink3); }
+.col-attente { margin: 0; display: flex; align-items: center; gap: 12px; color: var(--ink2); font-size: 14px; }
+.col-roue { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--edge-hi);
+  border-top-color: var(--brume); animation: col-tourne .9s linear infinite; }
+@keyframes col-tourne { to { transform: rotate(360deg); } }
+.col-simuler { align-self: flex-start; }
+
+[data-mouvement="reduit"] .col-roue { animation-duration: 2.4s; }
+[data-mouvement="reduit"] .col-grande-in { transform: none; transition: none; }
+[data-mouvement="reduit"] .col-sortante { animation-duration: .01s; animation-delay: 0s; }
+[data-mouvement="reduit"] .col-article, [data-mouvement="reduit"] .col-scene img { transition: none; }
+[data-mouvement="reduit"] .col-article:hover { transform: none; }
+[data-mouvement="reduit"] .col-article:hover .col-scene img { transform: rotate(-4deg); }
+@media (hover: none) {
+  .col-article:hover { transform: none; }
+  .col-article:hover .col-scene img { transform: rotate(-4deg); }
+}
+
+/* --- Téléphone : une collection par ligne, sans description ; la fenêtre
+   monte du bas, l'aperçu au-dessus de la fiche --- */
+@media (max-width: 720px) {
+  .col-vitrine { grid-template-columns: 1fr; gap: 14px; }
+  .col-article { padding: 10px; }
+  .col-scene { height: 170px; }
+  .col-scene img { height: 140px; }
+  .col-resume { display: none; }
+  .col-puce { min-height: 44px; }
+  .col-voile { padding: 0; place-items: end center; }
+  .col-volet { grid-template-columns: 1fr; border-radius: 14px 14px 0 0; max-height: 92dvh; }
+  .col-essai { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--edge); padding: 18px; }
+  .col-scene-essai { flex: none; height: 400px; }
+  .col-scene-essai.vue-dos { height: 300px; }
+  .col-grande { width: min(180px, 46vw); }
+  .col-fiche { padding: 20px 18px 22px; }
+  .col-fiche h2 { font-size: 24px; }
+}

@@ -14,7 +14,7 @@
        fragment plutôt que d'afficher une erreur. La liste suit les pages
        de src/App.jsx (vérifié par tests/routes.test.js). */
     (function () {
-      var connues = ["boutique", "bibliotheque", "comptoir", "mines", "donjon", "expeditions", "reliquaire", "missions", "succes", "profil", "confidentialite", "reglages"];
+      var connues = ["boutique", "bibliotheque", "comptoir", "mines", "donjon", "expeditions", "reliquaire", "missions", "saison", "succes", "profil", "confidentialite", "reglages"];
       var p = location.pathname.replace(/\/+$/, "").replace(/^\/+/, "");
       var tete = p.split("/")[0];
       if (connues.indexOf(tete) >= 0) location.replace("/#/" + p);

@@ -124,10 +124,34 @@ describe("Donjon : une copie plus ancienne de la descente", () => {
     expect(terminer(e, { butin: { po: 20 }, resume })).toBe(e);
   });
 
-  test("l'entrée de l'infini ne se paie pas avec une bourse insuffisante", async () => {
+  test("l'infini ne s'ouvre pas sans ticket, et en consomme un", async () => {
     const { commencer } = await import("../src/jeu/donjon.js");
-    const e = { ...S.etatVide(), bourse: { po: 10, credite: 0, gagne: 0 } };
-    expect(commencer(e, { id: "i1", mode: "infini" }, 50)).toBe(e);
+    const sans = { ...S.etatVide(), bourse: { po: 900, credite: 0, gagne: 0 } };
+    expect(commencer(sans, { id: "i1", mode: "infini" })).toBe(sans);
+    const avec = { ...sans, tickets: { donjon: 2 } };
+    const parti = commencer(avec, { id: "i1", mode: "infini" });
+    expect(parti.tickets.donjon).toBe(1);
+    expect(parti.bourse.po).toBe(900);
+    expect(parti.donjon.partie.id).toBe("i1");
+    // Mode test, entrée offerte : ni ticket ni PO.
+    expect(commencer(sans, { id: "i2", mode: "infini" }, { ticket: false }).donjon.partie.id).toBe("i2");
+  });
+
+  test("les tickets s'achètent en PO, à l'unité ou par dix, dans la limite de la réserve", async () => {
+    const { acheterTickets, OFFRES_TICKETS, PRIX_TICKET, TICKETS_MAX } = await import("../src/jeu/donjon.js");
+    expect(OFFRES_TICKETS.map((o) => [o.id, o.n, o.prix])).toEqual([["un", 1, 100], ["lot", 10, 900]]);
+    const e = { ...S.etatVide(), bourse: { po: 950, credite: 0, gagne: 0 } };
+    const un = acheterTickets(e, "un");
+    expect(un.tickets.donjon).toBe(1);
+    expect(un.bourse.po).toBe(950 - PRIX_TICKET);
+    const lot = acheterTickets(e, "lot");
+    expect(lot.tickets.donjon).toBe(10);
+    expect(lot.bourse.po).toBe(50);
+    expect(acheterTickets(lot, "lot")).toBe(lot); // 50 PO ne paient pas un lot
+    expect(acheterTickets(e, "inconnue")).toBe(e);
+    const presque = { ...e, bourse: { ...e.bourse, po: 99999 }, tickets: { donjon: TICKETS_MAX - 5 } };
+    expect(acheterTickets(presque, "lot")).toBe(presque);
+    expect(acheterTickets(presque, "un").tickets.donjon).toBe(TICKETS_MAX - 4);
   });
 });
 

@@ -80,13 +80,16 @@ src/
   jeu/          l'état du jeu partagé par les pages (Jeu.jsx) et le compte (Compte.jsx)
   <module>/     donjon, mines, comptoir, expeditions, reliquaire, missions, succes
                 — chacun avec ses règles pures (regles.js), testées à nu
+  boutique/     le rayon des collections (achats en euros) et le retour de paiement
   extensions/   une extension par dossier
   lib/          stockage et migrations, synchro (nuage/), tirage, routeur, audio
   routes/       une page par adresse
   components/   cartes, ouverture, bibliothèque, fenêtres partagées
-  config/       paliers, économie, mentions légales
+  config/       paliers, économie, mentions légales, collections de la boutique
+worker/
+  boutique/     le serveur qui livre les collections payées (Cloudflare Worker)
 tests/          Vitest
-scripts/        roster, portraits, audits d'économie, purge des comptes
+scripts/        roster, portraits, audits d'économie, purge des comptes, contrôle des liens de paiement
 docs/           conception, charte graphique, audits
 ```
 

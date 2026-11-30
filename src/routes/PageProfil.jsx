@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Curseur from "../components/Curseur.jsx";
-import { temoinEffets, temoinMusique } from "../son/index.js";
+import { temoinAmbiance, temoinEffets, temoinMusique } from "../son/index.js";
 import { compterCartes, useCompte } from "../jeu/Compte.jsx";
 import { useJeu } from "../jeu/Jeu.jsx";
 import { Lien } from "../lib/routeur.jsx";
@@ -11,7 +11,13 @@ import { LEGAL } from "../config/legal.js";
 import { PSEUDO_MAX, nettoyerPseudo, pseudoValide } from "../succes/classement.js";
 import ChoixCartePreferee from "../components/ChoixCartePreferee.jsx";
 import Icone from "../components/Icone.jsx";
-import { dosChoisi, dosDisponibles } from "../config/dos.js";
+import { choisirDos, dosChoisi, dosDisponibles } from "../config/dos.js";
+import { COLLECTIONS } from "../config/boutique.js";
+import { COSMETIQUES } from "../config/saisons.js";
+import { BORDURES, TYPOS } from "../config/bordures.js";
+import { ligneClassement, ornementsPortes } from "../succes/classement.js";
+import { COLONNES } from "../succes/Classement.jsx";
+import LigneClassement from "../succes/LigneClassement.jsx";
 
 const ETAT_SYNC = {
   "a-jour": ["Partie à jour sur votre compte", "ok"],
@@ -24,7 +30,7 @@ const ETAT_SYNC = {
 /** Les onglets du profil, chacun à son adresse (#/profil/dos…). */
 const ONGLETS = [
   { id: "", nom: "Profil" },
-  { id: "dos", nom: "Dos de cartes" },
+  { id: "dos", nom: "Apparence" },
   { id: "preferences", nom: "Préférences" },
   { id: "compte", nom: "Compte et données" },
 ];
@@ -60,7 +66,8 @@ function Invite() {
         </p>
         <p className="muted">
           Ce que vous avez déjà joué ici n'est pas perdu : à la première connexion,
-          cette partie est ajoutée à votre compte.
+          cette partie devient celle de votre compte s'il est neuf. Sinon elle est
+          gardée à part dans votre profil, d'où vous pouvez la reprendre.
         </p>
         <button type="button" className="btn google" onClick={connecter} disabled={attente}>
           <MarqueGoogle />
@@ -85,11 +92,11 @@ function Invite() {
  */
 function EnTete() {
   const compte = useCompte();
-  const { etat, bourse, succes } = useJeu();
+  const { etat, bourse, succes, collections, dosEssais } = useJeu();
   const u = compte.statut === "connecte" ? compte.utilisateur : null;
   const nom = etat.profil?.pseudo || u?.nom || "Aventurier";
   const titre = succes.titres.find((t) => t.id === etat.profil?.titre)?.titre;
-  const dos = dosChoisi(etat);
+  const dos = dosChoisi(etat, collections, dosEssais);
   const boosters = Object.values(etat.boosters || {}).reduce((n, v) => n + v, 0);
   const cartes = Object.values(etat.collections || {}).reduce(
     (n, coll) => n + Object.values(coll).filter((e) => e.normale > 0 || e.rainbow > 0).length, 0);
@@ -216,15 +223,17 @@ function ComptesIndisponibles() {
 }
 
 /**
- * Onglet Dos de cartes : les dos que le joueur possède, et eux seuls. Un dos
- * exclusif ne s'affiche pas à qui ne l'a pas : ce serait montrer une
- * récompense qu'il ne pourra jamais obtenir.
+ * Onglet Dos de cartes : les dos que le joueur possède, et eux seuls (gagnés
+ * (ou prêtés par la version d'essai)
+ * en jeu, ou venus d'une collection de la boutique). Un dos exclusif ne
+ * s'affiche pas à qui ne l'a pas : ce serait montrer une récompense qu'il ne
+ * pourra jamais obtenir.
  */
 function OngletDos() {
-  const { etat, setEtat } = useJeu();
-  const choisi = dosChoisi(etat);
-  const possedes = dosDisponibles(etat);
-  const choisir = (id) => setEtat((s) => ({ ...s, dos: { gagnes: s.dos?.gagnes || [], choisi: id } }));
+  const { etat, setEtat, collections, dosEssais } = useJeu();
+  const choisi = dosChoisi(etat, collections, dosEssais);
+  const possedes = dosDisponibles(etat, collections, dosEssais);
+  const choisir = (id) => setEtat((s) => choisirDos(s, id));
 
   return (
     <section className="panneau">
@@ -250,14 +259,65 @@ function OngletDos() {
           })}
         </ul>
       </div>
+      <OrnementsClassement />
     </section>
+  );
+}
+
+/** Le nom court d'une clé d'ornement : sa collection, ou son ensemble de saison. */
+const nomOrnement = (cle) => COLLECTIONS[cle]?.nom || COSMETIQUES[cle]?.nom || cle;
+
+/**
+ * La bordure et la typographie portées au classement, chacune au choix parmi
+ * celles du joueur : collections achetées, ensembles de saison gagnés
+ * (`ornements`). L'aperçu est la ligne du joueur telle que les autres la
+ * verront. Rien ne s'affiche à qui n'en a aucune.
+ */
+function OrnementsClassement() {
+  const { etat, setEtat, ornements, succes } = useJeu();
+  if (!ornements.length) return null;
+  const profil = etat.profil || {};
+  const { bordure, typo } = ornementsPortes(profil, ornements);
+  const maLigne = { ...ligneClassement(succes.catalogue, etat, succes.mine, succes.titres), carte: null };
+  if (!maLigne.pseudo) maLigne.pseudo = "Vous";
+  const poser = (champ, cle) => setEtat((s) => ({ ...s, profil: { ...(s.profil || {}), [champ]: cle } }));
+
+  const groupe = (champ, titre, catalogue, actuel) => (
+    <div className="orn-choix" role="group" aria-label={titre}>
+      <span className="champ-titre">{titre}</span>
+      <div className="orn-puces">
+        <button type="button" className="orn-puce" aria-pressed={!actuel} onClick={() => poser(champ, null)}>Aucune</button>
+        {ornements.filter((cle) => catalogue[cle]).map((cle) => (
+          <button key={cle} type="button" className="orn-puce" aria-pressed={actuel === cle}
+            title={catalogue[cle].nom} onClick={() => poser(champ, cle)}>{nomOrnement(cle)}</button>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="bloc">
+      <h3>Au classement</h3>
+      <p className="muted">
+        La bordure encadre votre ligne, la typographie écrit votre pseudo et votre titre. Elles viennent
+        de vos collections et des ensembles de saison, et se choisissent séparément.
+        {!profil.classement && " Vous ne figurez pas au classement : les autres joueurs ne les verront pas."}
+      </p>
+      <div className="orn-apercu" aria-hidden="true">
+        <LigneClassement l={maLigne} rang={1} colonnes={[COLONNES[0]]} colonne="renommee"
+          catalogue={succes.catalogue} bordure={bordure} typo={typo} mini />
+      </div>
+      {groupe("bordure", "Bordure", BORDURES, bordure)}
+      {groupe("typo", "Typographie", TYPOS, typo)}
+    </div>
   );
 }
 
 /** Onglet Compte et données : synchronisation, fichiers, suppression. */
 function OngletCompte() {
   const compte = useCompte();
-  const { etat } = useJeu();
+  // La partie elle-même : en version d'essai, `etat` montre le bac à sable.
+  const { etatPartie: etat } = useJeu();
   const { statut, sync, derniere } = compte;
   const connecte = statut === "connecte" && compte.utilisateur;
   const [suppression, setSuppression] = useState(false);
@@ -339,7 +399,7 @@ function OngletCompte() {
  * `confirm` du navigateur, où « Annuler » voulait dire « remplacer »).
  */
 function Sauvegarde() {
-  const { etat, setEtat, rechargerMine } = useJeu();
+  const { etatPartie: etat, setEtat, rechargerMine } = useJeu();
   const fichierRef = useRef(null);
   const [message, setMessage] = useState(null);
   const [fichier, setFichier] = useState(null);
@@ -401,7 +461,7 @@ function Sauvegarde() {
       {nSecours > 0 && (
         <p className="avis">
           Copie de secours du {new Date(secours.t).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })} :
-          {" "}{nSecours} exemplaire{nSecours > 1 ? "s" : ""}, gardée par cet appareil avant qu'une synchronisation ne lui retire des cartes.
+          {" "}{nSecours} exemplaire{nSecours > 1 ? "s" : ""}, gardée par cet appareil avant qu'une synchronisation ne la remplace.
           {" "}<button type="button" className="lien lien-bouton" onClick={restaurer}>
             La restaurer dans la partie
           </button>
@@ -464,7 +524,8 @@ function ToutEffacer() {
 function Preferences() {
   const jeu = useJeu();
   const consentement = useConsentement();
-  const { animations, sobreSysteme, reventeAuto, reglageSon, majReglages } = jeu;
+  const { animations, sobreSysteme, reventeAuto, reglageSon, musiqueSaison, majReglages } = jeu;
+  const saisonEnCours = jeu.saison?.saison;
 
   return (
     <section className="panneau" aria-labelledby="pref-titre">
@@ -508,14 +569,25 @@ function Preferences() {
             onChange={(e) => majReglages({ son: { ...reglageSon, coupe: e.target.checked } })} />
           <span>Couper le son</span>
         </label>
-        {[["musique", "Musique", temoinMusique], ["effets", "Effets", temoinEffets]].map(([cle, libelle, temoin]) => (
+        {[["musique", "Musique", temoinMusique], ["ambiance", "Ambiance", temoinAmbiance], ["effets", "Effets", temoinEffets]].map(([cle, libelle, temoin]) => (
           <div key={cle} className={`reglage-son${reglageSon.coupe ? " coupe" : ""}`}>
             <label id={`son-${cle}`}>{libelle}</label>
             <Curseur etiquette={libelle} valeur={reglageSon[cle]} onChange={(v) => majReglages({ son: { ...reglageSon, [cle]: v } })} />
             <output aria-hidden="true">{reglageSon[cle]} %</output>
-            <button type="button" className="btn quiet sm" onClick={temoin} disabled={reglageSon.coupe}>Écouter</button>
+            <button type="button" className="btn quiet sm" onClick={() => temoin()} disabled={reglageSon.coupe}>Écouter</button>
           </div>
         ))}
+        {/* Pendant une saison, son thème peut remplacer celui du Donjon. */}
+        {saisonEnCours?.musique && (
+          <div className="reglage-son-saison">
+            <label className="bascule">
+              <input type="checkbox" checked={musiqueSaison}
+                onChange={(e) => majReglages({ musiqueSaison: e.target.checked })} />
+              <span>Musique {saisonEnCours.nom.replace(/^Le /, "du ")} au Donjon</span>
+            </label>
+            <button type="button" className="btn quiet sm" onClick={() => temoinMusique(saisonEnCours.musique)} disabled={reglageSon.coupe}>Écouter</button>
+          </div>
+        )}
       </div>
 
       {mesureDisponible && (

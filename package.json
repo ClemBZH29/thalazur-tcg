@@ -1,7 +1,7 @@
 {
   "name": "brume-thalazur",
   "private": true,
-  "version": "1.1.1",
+  "version": "1.1.2",
   "type": "module",
   "description": "Ouverture de boosters de PNJ pour la campagne La Brume de Thalazur",
   "scripts": {
@@ -12,16 +12,30 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "format": "prettier --write",
-    "audit": "node scripts/audit-economie.mjs && node scripts/audit-eclats.mjs && node scripts/audit-strates.mjs && node scripts/audit-stress-mines.mjs && node scripts/audit-marche.mjs && node scripts/audit-colporteur.mjs && node scripts/audit-succes.mjs && node scripts/audit-missions.mjs && node scripts/audit-donjon.mjs 500 && node scripts/audit-reliquaire.mjs 40 && node scripts/audit-tirage.mjs 200",
+    "audit": "node scripts/audit-economie.mjs && node scripts/audit-eclats.mjs && node scripts/audit-strates.mjs && node scripts/audit-stress-mines.mjs && node scripts/audit-marche.mjs && node scripts/audit-colporteur.mjs && node scripts/audit-succes.mjs && node scripts/audit-missions.mjs && node scripts/audit-saison.mjs && node scripts/audit-donjon.mjs 500 && node scripts/audit-reliquaire.mjs 40 && node scripts/audit-tirage.mjs 200",
     "verifier": "npm run lint && npm test && npm run build",
     "apercu": "npm run lint && npm test && vite build --mode apercu && npx firebase-tools hosting:channel:deploy recette --only site --expires 7d",
+    "recette:boutique": "npm run lint && npm test && vite build --mode recette-boutique && npx firebase-tools hosting:channel:deploy boutique --only site --expires 7d",
     "roster": "node scripts/xlsx-to-json.mjs",
+    "sons": "node scripts/sons.mjs",
     "portraits": "node scripts/portraits.mjs",
-    "portraits:publier": "node scripts/portraits.mjs && npx firebase-tools deploy --only hosting:portraits"
+    "portraits:publier": "node scripts/portraits.mjs && npx firebase-tools deploy --only hosting:portraits",
+    "boutique:deployer": "npx wrangler@4 deploy --config worker/boutique/wrangler.toml",
+    "boutique:secret": "npx wrangler@4 secret put --config worker/boutique/wrangler.toml",
+    "boutique:journal": "npx wrangler@4 tail --config worker/boutique/wrangler.toml",
+    "boutique:liens": "node scripts/boutique-liens.mjs",
+    "boutique:factures": "node scripts/factures.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.0",
     "@fontsource/archivo": "^5.3.0",
+    "@fontsource/cinzel-decorative": "^5.3.0",
+    "@fontsource/cormorant-garamond": "^5.3.0",
+    "@fontsource/cormorant-sc": "^5.3.0",
+    "@fontsource/limelight": "^5.3.0",
+    "@fontsource/marcellus": "^5.3.0",
+    "@fontsource/metamorphous": "^5.3.0",
+    "@fontsource/pirata-one": "^5.3.0",
     "firebase": "^12.19.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
