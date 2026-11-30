@@ -241,3 +241,12 @@ déclenche pas le workflow de déploiement : il est appelé directement, et
 d'avant la fusion. Fenêtre de date vérifiée (le cron revient chaque année),
 lancement à la main possible en tapant FUSIONNER. Les règles Firestore se
 publient à part, avant.
+
+Une fois le site publié, le même workflow fait poster l'annonce de la
+version par Bodégué dans #annonces (`scripts/annonce-discord.mjs`, fichier
+dans `discord/annonces/`, même rendu que `publier-annonce.js` du dossier
+Discord hors dépôt, par l'API REST). Jeton du bot : secret `DISCORD_TOKEN`
+du dépôt ; sans lui l'étape est sautée avec un avertissement. Les
+identifiants des messages sont dans le résumé de l'exécution, à reporter
+dans `annonces/publiees.json` du dossier Discord pour pouvoir corriger
+l'annonce ensuite.
