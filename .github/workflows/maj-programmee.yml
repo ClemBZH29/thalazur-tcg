@@ -19,6 +19,12 @@ name: Mise à jour 1.1.2 programmée
 # - « Run workflow » (Actions) le lance à la main, à n'importe quelle heure,
 #   en tapant FUSIONNER : utile si GitHub saute les deux passages.
 #
+# - Une fois le site publié, Bodégué poste l'annonce de la 1.1.2 dans
+#   #annonces (scripts/annonce-discord.mjs, discord/annonces/). Le jeton du
+#   bot est le secret DISCORD_TOKEN du dépôt ; sans lui, l'annonce est sautée
+#   avec un avertissement. Ses identifiants de messages sont dans le résumé
+#   de l'exécution, à reporter dans publiees.json du dossier Discord.
+#
 # Les règles Firestore ne sont pas publiées ici : à faire avant, à la main
 # (npx firebase-tools deploy --only firestore:rules).
 # À supprimer une fois la 1.1.2 en ligne.
@@ -97,3 +103,26 @@ jobs:
       contents: read
       pages: write
       id-token: write
+
+  annonce:
+    needs: publier
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Annonce Discord
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          DISCORD_GUILD_ID: ${{ vars.DISCORD_GUILD_ID }}
+        run: |
+          if [ -z "$DISCORD_TOKEN" ]; then
+            echo "::warning::Secret DISCORD_TOKEN absent : l'annonce Discord n'est pas publiée."
+            exit 0
+          fi
+          node scripts/annonce-discord.mjs discord/annonces/2026-11-30-mise-a-jour-1-1-2.md --publier | tee -a "$GITHUB_STEP_SUMMARY"
