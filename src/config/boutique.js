@@ -19,7 +19,7 @@
  * une fois les liens renseignés : la boutique s'ouvre par une décision, pas
  * parce qu'une adresse a été collée ici.
  */
-export const EN_VENTE = false;
+export const EN_VENTE = true;
 
 export const COLLECTIONS = {
   salamangre: {
