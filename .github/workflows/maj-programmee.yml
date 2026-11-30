@@ -1,0 +1,128 @@
+name: Mise à jour 1.1.2 programmée
+
+# Fusionne la PR de sujet/patch-1-1-2 dans main le 30/11/2026 à 23 h, heure
+# de Paris (22 h UTC : heure d'hiver), puis publie le site. Une heure d'avance
+# sur le Solstice : le calendrier, la chasse et l'onglet Saison suivent le jour
+# du joueur et ne s'ouvrent qu'à minuit ; le reste de la 1.1.2 est en ligne
+# avant (décision du 30/11/2026).
+#
+# - La PR doit être ouverte (sujet/patch-1-1-2 → main) avant l'heure : c'est
+#   elle qui est fusionnée, comme à la main.
+# - Le cron de GitHub peut prendre du retard (quelques minutes, parfois
+#   plus) : un second passage à 22 h 20 UTC rattrape un premier perdu. Une
+#   branche déjà fusionnée n'est pas refusionnée.
+# - Une fusion faite par le jeton des Actions ne déclenche pas « Déploiement
+#   GitHub Pages » (règle de GitHub) : la publication est appelée ici, comme
+#   pour l'ouverture du site (lancement.yml).
+# - Le cron revient chaque année : la date est vérifiée, rien ne se passe en
+#   dehors du 30/11/2026 22 h UTC au 01/12/2026 22 h UTC.
+# - « Run workflow » (Actions) le lance à la main, à n'importe quelle heure,
+#   en tapant FUSIONNER : utile si GitHub saute les deux passages.
+#
+# - Une fois le site publié, Bodégué poste l'annonce de la 1.1.2 dans
+#   #annonces (scripts/annonce-discord.mjs, discord/annonces/). Le jeton du
+#   bot est le secret DISCORD_TOKEN du dépôt ; sans lui, l'annonce est sautée
+#   avec un avertissement. Ses identifiants de messages sont dans le résumé
+#   de l'exécution, à reporter dans publiees.json du dossier Discord.
+#
+# Les règles Firestore ne sont pas publiées ici : à faire avant, à la main
+# (npx firebase-tools deploy --only firestore:rules).
+# À supprimer une fois la 1.1.2 en ligne.
+
+on:
+  schedule:
+    - cron: "0 22 30 11 *"
+    - cron: "20 22 30 11 *"
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Tapez FUSIONNER pour fusionner la 1.1.2 dans main et publier maintenant"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: maj-programmee
+  cancel-in-progress: false
+
+env:
+  BRANCHE: sujet/patch-1-1-2
+
+jobs:
+  fusion:
+    runs-on: ubuntu-latest
+    outputs:
+      fusionnee: ${{ steps.fusion.outputs.fusionnee }}
+    steps:
+      - name: Le bon moment
+        id: moment
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "${{ inputs.confirmation }}" != "FUSIONNER" ]; then
+              echo "::error::Confirmation absente : tapez FUSIONNER."; exit 1
+            fi
+            echo "ok=oui" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          maintenant=$(date -u +%s)
+          debut=$(date -u -d "2026-11-30T22:00:00Z" +%s)
+          fin=$(date -u -d "2026-12-01T22:00:00Z" +%s)
+          if [ "$maintenant" -ge "$debut" ] && [ "$maintenant" -lt "$fin" ]; then
+            echo "ok=oui" >> "$GITHUB_OUTPUT"
+          else
+            echo "Hors de la fenêtre de la 1.1.2 : rien à faire."
+            echo "ok=non" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Fusion de la PR
+        id: fusion
+        if: steps.moment.outputs.ok == 'oui'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCHE" --base main --state open --json number --jq '.[0].number')
+          if [ -z "$pr" ]; then
+            if gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCHE" --base main --state merged --json number --jq '.[0].number' | grep -q .; then
+              echo "La 1.1.2 est déjà fusionnée : rien à refaire."
+              echo "fusionnee=non" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            echo "::error::Aucune PR ouverte de $BRANCHE vers main."; exit 1
+          fi
+          gh pr merge "$pr" --repo "$GITHUB_REPOSITORY" --merge \
+            --subject "Mise à jour 1.1.2 : Le Solstice Noir (PR #$pr, fusion programmée)"
+          echo "fusionnee=oui" >> "$GITHUB_OUTPUT"
+
+  publier:
+    needs: fusion
+    if: needs.fusion.outputs.fusionnee == 'oui'
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+  annonce:
+    needs: publier
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Annonce Discord
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          DISCORD_GUILD_ID: ${{ vars.DISCORD_GUILD_ID }}
+        run: |
+          if [ -z "$DISCORD_TOKEN" ]; then
+            echo "::warning::Secret DISCORD_TOKEN absent : l'annonce Discord n'est pas publiée."
+            exit 0
+          fi
+          node scripts/annonce-discord.mjs discord/annonces/2026-11-30-mise-a-jour-1-1-2.md --publier | tee -a "$GITHUB_STEP_SUMMARY"
