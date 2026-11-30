@@ -79,7 +79,14 @@ export const saisonVide = () => ({
 
 export const lireSaison = (etat, s) => ({ ...saisonVide(), ...(etat?.saisons?.[s.id] || {}) });
 
-const ecrire = (etat, s, S) => ({ ...etat, saisons: { ...(etat.saisons || {}), [s.id]: S } });
+/**
+ * `cree` : le jour réel (jamais le jour simulé de l'essai) où la saison est
+ * entrée dans la partie. Une saison née avant son ouverture vient d'un essai,
+ * et `purgerAvantSaisons` la retire même après l'ouverture (30/11/2026).
+ */
+const ecrire = (etat, s, S) => ({
+  ...etat, saisons: { ...(etat.saisons || {}), [s.id]: { ...S, cree: S.cree || new Date().toLocaleDateString("sv") } },
+});
 
 /* ── Les défis ───────────────────────────────────────────────────────────── */
 
@@ -371,22 +378,31 @@ export function titresSaisons(etat, saisons = SAISONS) {
 }
 
 /**
- * Avant l'ouverture d'une saison, rien d'elle n'existe dans une partie : ni
- * calendrier, ni carte promo de son extension. Ce qui s'y trouverait vient
- * d'un essai (la version d'essai l'a laissé fuir le 19/11/2026) : on le retire,
- * ici et dans la fusion, pour que le compte et le site publié restent propres.
- * Jamais en aperçu ni en développement, où l'on joue la saison en avance.
+ * Rien d'une saison n'existe dans une partie avant son ouverture : ni
+ * calendrier, ni Kobolds, ni carte promo de son extension. Ce qui s'y trouve
+ * vient d'un essai (la version d'essai l'a laissé fuir le 19/11/2026, le
+ * développement joue la saison en avance) : on le retire, ici et dans la
+ * fusion, pour que le compte et le site publié restent propres.
+ *
+ * Depuis le 30/11/2026, ça vaut aussi après l'ouverture : une saison n'est
+ * gardée que si elle est née (`cree`, jour réel) à son ouverture ou après.
+ * Une partie qui ne revient sur le site qu'en décembre perd ainsi ses
+ * essais de novembre. Les cartes promo ne restent que si une de leurs saisons
+ * est valable. Jamais en aperçu ni en développement.
  */
 export function purgerAvantSaisons(etat, jour, saisons = SAISONS) {
   if (!etat) return etat;
-  const avant = saisons.filter((s) => jour < s.debut);
-  if (!avant.length) return etat;
+  const valable = (s) => {
+    const r = etat.saisons?.[s.id];
+    return !!r && jour >= s.debut && typeof r.cree === "string" && r.cree >= s.debut;
+  };
+  const gardees = new Set(saisons.filter(valable).map((s) => s.id));
   let change = false;
   const sais = { ...(etat.saisons || {}) };
-  for (const s of avant) if (sais[s.id]) { delete sais[s.id]; change = true; }
+  for (const s of saisons) if (sais[s.id] && !gardees.has(s.id)) { delete sais[s.id]; change = true; }
   const coll = { ...(etat.collections || {}) };
   for (const ext of new Set(saisons.map((s) => s.promo))) {
-    if (coll[ext] && saisons.filter((s) => s.promo === ext).every((s) => jour < s.debut)) { delete coll[ext]; change = true; }
+    if (coll[ext] && !saisons.some((s) => s.promo === ext && gardees.has(s.id))) { delete coll[ext]; change = true; }
   }
   return change ? { ...etat, saisons: sais, collections: coll } : etat;
 }
@@ -456,6 +472,8 @@ export function fusionnerSaisons(base = {}, ici = {}, la = {}, saisons = SAISON_
       kobolds: additionner(b.kobolds, i.kobolds, l.kobolds),
       tickets: additionner(b.tickets, i.tickets, l.tickets),
       communs: union(i.communs, l.communs),
+      // Le plus ancien jour d'entrée connu des deux côtés.
+      cree: [i.cree, l.cree].filter((x) => typeof x === "string").sort()[0] || null,
     };
   }
   return { saisons: sortie, doublons };

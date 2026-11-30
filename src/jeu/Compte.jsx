@@ -15,7 +15,8 @@ import { APERCU } from "../config/apercu.js";
  */
 const PURGER = !(APERCU || import.meta.env?.DEV);
 const purger = (e) => (PURGER ? purgerAvantSaisons(e, jourLocal(new Date())) : e);
-const fusionner3 = (...args) => purger(fusionnerBrut(...args));
+// Chaque côté est purgé avant la fusion : un essai d'un appareil ne se mêle pas à une vraie saison de l'autre.
+const fusionner3 = (b, i, l, ...r) => purger(fusionnerBrut(purger(b), purger(i), purger(l), ...r));
 import { assainirLigne, ligneClassement, pseudoValide } from "../succes/classement.js";
 import {
   CLE_SECOURS, classerDonnees, effacer, ecrireMine, etatVide, lireMine, relireJeu, suivreMine, viderMine,

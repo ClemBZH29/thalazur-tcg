@@ -114,6 +114,12 @@ describe("deux appareils et l'avant-saison", () => {
     const p = purgerAvantSaisons(e, "2026-11-19");
     expect(p.saisons).toEqual({});
     expect(p.collections).toEqual({ "troupe-valeran": {} });
-    expect(purgerAvantSaisons(e, "2026-12-01")).toBe(e);
+    // Après l'ouverture : une saison née en novembre (essai) part aussi ; née à l'ouverture, elle reste.
+    const p2 = purgerAvantSaisons(e, "2026-12-01");
+    expect(p2.saisons).toEqual({});
+    expect(p2.collections).toEqual({ "troupe-valeran": {} });
+    const vraie = { ...e, saisons: { [s.id]: { portes: [1], kobolds: 4, cree: "2026-12-01" } } };
+    expect(purgerAvantSaisons(vraie, "2026-12-03")).toBe(vraie);
+    expect(purgerAvantSaisons({ ...vraie, saisons: { [s.id]: { portes: [1], cree: "2026-11-30" } } }, "2026-12-03").saisons).toEqual({});
   });
 });
