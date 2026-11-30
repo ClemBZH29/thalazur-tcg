@@ -45,8 +45,10 @@
 /* Une grille plutôt qu'un tableau : l'illustration s'étend sous toute la
    ligne, ce qu'une rangée de <table> ne sait pas porter. */
 .cl-table {
-  --cl-grille: 44px minmax(160px, 1.6fr) repeat(7, minmax(78px, 1fr));
-  display: flex; flex-direction: column; gap: 6px; max-width: 1120px;
+  /* Toute la largeur de la page (01/12/2026) : le joueur et son titre
+     respirent, et « Kobolds du Solstice » tient sur une ligne. */
+  --cl-grille: 44px minmax(200px, 2fr) repeat(7, minmax(84px, 1fr));
+  display: flex; flex-direction: column; gap: 6px;
   font-variant-numeric: tabular-nums;
 }
 .cl-tete, .cl-ligne { display: grid; grid-template-columns: var(--cl-grille); align-items: center; column-gap: 10px; }
