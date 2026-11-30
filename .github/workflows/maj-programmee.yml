@@ -1,18 +1,21 @@
 name: Mise à jour 1.1.2 programmée
 
-# Fusionne la PR de sujet/patch-1-1-2 dans main le 01/12/2026 à minuit, heure
-# de Paris (23 h UTC le 30/11 : heure d'hiver), puis publie le site.
+# Fusionne la PR de sujet/patch-1-1-2 dans main le 30/11/2026 à 23 h, heure
+# de Paris (22 h UTC : heure d'hiver), puis publie le site. Une heure d'avance
+# sur le Solstice : le calendrier, la chasse et l'onglet Saison suivent le jour
+# du joueur et ne s'ouvrent qu'à minuit ; le reste de la 1.1.2 est en ligne
+# avant (décision du 30/11/2026).
 #
 # - La PR doit être ouverte (sujet/patch-1-1-2 → main) avant l'heure : c'est
 #   elle qui est fusionnée, comme à la main.
 # - Le cron de GitHub peut prendre du retard (quelques minutes, parfois
-#   plus) : un second passage à 23 h 20 UTC rattrape un premier perdu. Une
+#   plus) : un second passage à 22 h 20 UTC rattrape un premier perdu. Une
 #   branche déjà fusionnée n'est pas refusionnée.
 # - Une fusion faite par le jeton des Actions ne déclenche pas « Déploiement
 #   GitHub Pages » (règle de GitHub) : la publication est appelée ici, comme
 #   pour l'ouverture du site (lancement.yml).
 # - Le cron revient chaque année : la date est vérifiée, rien ne se passe en
-#   dehors du 30/11/2026 23 h UTC au 01/12/2026 23 h UTC.
+#   dehors du 30/11/2026 22 h UTC au 01/12/2026 22 h UTC.
 # - « Run workflow » (Actions) le lance à la main, à n'importe quelle heure,
 #   en tapant FUSIONNER : utile si GitHub saute les deux passages.
 #
@@ -22,8 +25,8 @@ name: Mise à jour 1.1.2 programmée
 
 on:
   schedule:
-    - cron: "0 23 30 11 *"
-    - cron: "20 23 30 11 *"
+    - cron: "0 22 30 11 *"
+    - cron: "20 22 30 11 *"
   workflow_dispatch:
     inputs:
       confirmation:
@@ -60,8 +63,8 @@ jobs:
             echo "ok=oui" >> "$GITHUB_OUTPUT"; exit 0
           fi
           maintenant=$(date -u +%s)
-          debut=$(date -u -d "2026-11-30T23:00:00Z" +%s)
-          fin=$(date -u -d "2026-12-01T23:00:00Z" +%s)
+          debut=$(date -u -d "2026-11-30T22:00:00Z" +%s)
+          fin=$(date -u -d "2026-12-01T22:00:00Z" +%s)
           if [ "$maintenant" -ge "$debut" ] && [ "$maintenant" -lt "$fin" ]; then
             echo "ok=oui" >> "$GITHUB_OUTPUT"
           else
