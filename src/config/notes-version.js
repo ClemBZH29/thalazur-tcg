@@ -108,6 +108,12 @@ export const NOTES = [
             ],
           },
           {
+            titre: "Votre compte", icone: "profil",
+            points: [
+              { titre: "Une vieille partie ne remplace plus la vôtre", large: true, texte: "Un appareil resté longtemps sans servir pouvait mêler sa partie ancienne à celle de votre compte. Désormais votre compte fait foi : la partie trouvée sur l'appareil est gardée à part dans votre profil." },
+            ],
+          },
+          {
             titre: "Performances", icone: "horloge",
             points: [
               { titre: "Un site plus léger", large: true, liste: [
