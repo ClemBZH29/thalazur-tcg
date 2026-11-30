@@ -18,7 +18,7 @@ export const NOTES = [
     version: "1.1.2",
     titre: "Le Solstice Noir",
     image: "accueil/affiche-notes-1-1-2.webp",
-    intro: "Du 01/12 au 25/12, Mendares ouvre le calendrier du Solstice Noir. La boutique fait peau neuve, et l'infini du Donjon s'ouvre désormais avec un ticket.",
+    intro: "Du 01/12 au 25/12, Mendares ouvre le calendrier du Solstice Noir. La boutique fait peau neuve et l'infini du Donjon s'ouvre désormais avec un ticket.",
     enBref: [
       { icone: "porte", chiffre: "25", libelle: "portes au calendrier" },
       { icone: "cartes", chiffre: "4", libelle: "cartes promo" },
@@ -41,7 +41,7 @@ export const NOTES = [
               { titre: "La chasse aux Kobolds", texte: "Le Kobold du Solstice peut se joindre aux combats du Donjon. Chaque Kobold vaincu, par n'importe quel joueur, remplit une jauge commune : cinq paliers à atteindre ensemble, jusqu'au coffre. Pour en profiter, dépensez 5 tickets de l'infini pendant l'événement." },
               { titre: "Les Kobolds au classement", texte: "Une nouvelle colonne, Kobolds du Solstice, montre qui en a vaincu le plus. Entre deux saisons, elle s'appelle simplement Saison et attend la prochaine." },
               { titre: "Quatre cartes promo", texte: "Agrandissez votre collection avec les quatre cartes promo du Solstice ! Elles se jouent aussi au Donjon." },
-              { titre: "Une valse d'hiver", texte: "Le thème du Solstice joue dans l'onglet Saison, et au Donjon si vous le gardez (réglage du profil)." },
+              { titre: "Une valse d'hiver", texte: "Le thème du Solstice joue dans l'onglet Saison et au Donjon si vous le gardez (réglage du profil)." },
             ],
           },
           {
@@ -49,7 +49,7 @@ export const NOTES = [
             points: [
               { titre: "Quatre lieux changent de pouvoir", large: true, liste: [
                 ["Grand Marais", "la relique d'un gardien change de camp et se bat pour vous le temps du combat, même en neuvième. Niveau 100 : celles des mimiques aussi. Étoilé : celles de tous les adversaires."],
-                ["Triple-Socle", "un coup sur trois de l'équipe est critique, et le compteur passe d'un combat à l'autre."],
+                ["Triple-Socle", "un coup sur trois de l'équipe est critique et le compteur passe d'un combat à l'autre."],
                 ["Observatoire Sud", "la carte montre les salles qui cachent une relique. Étoilé : laquelle."],
                 ["Grandes Ruines Centrales", "une équipe de communes seulement prend une place de plus (deux, étoilées) et frappe plus fort."],
               ] },
@@ -80,7 +80,7 @@ export const NOTES = [
               { titre: "L'artificier, retravaillé", liste: [
                 ["Ouvrage solide", "ses remparts tiennent trois tours au lieu de deux."],
                 ["Boule fumigène", "l'esquive de l'équipe passe à 50 %, sans s'ajouter à une autre."],
-                ["Mur d'épines", "armure +2, et qui frappe se prend les dégâts qu'il fait."],
+                ["Mur d'épines", "armure +2 et qui frappe se prend les dégâts qu'il fait."],
               ] },
             ],
           },

@@ -37,7 +37,7 @@ export default function PageConfidentialite() {
             enregistrée <b>dans votre navigateur uniquement</b>, dans son stockage
             local, sous des clés commençant par <code>brume-thalazur:</code>. Elle ne
             quitte pas votre appareil et personne d'autre n'y a accès. Vous pouvez
-            l'exporter et l'effacer depuis votre profil, ou l'effacer en vidant
+            l'exporter et l'effacer depuis votre profil ou l'effacer en vidant
             les données du site dans votre navigateur.
           </p>
           {PORTRAITS_A_PART ? (
@@ -96,14 +96,14 @@ export default function PageConfidentialite() {
           <p>
             <b>Base légale :</b> l'exécution du service que vous demandez en créant
             un compte (article 6.1.b du RGPD). <b>Destinataires :</b> l'éditeur du
-            site, pour l'administration technique uniquement, et Google en tant que
+            site, pour l'administration technique uniquement et Google en tant que
             sous-traitant. Rien n'est vendu ni utilisé à des fins publicitaires,
             et rien n'est montré aux autres joueurs sans votre accord.
             <b>Classement :</b> il repose sur votre consentement (article 6.1.a),
             donné en cochant « apparaître au classement » et retiré en décochant
             la case au profil, ce qui efface aussitôt votre ligne. Votre nom
             Google, votre photo et votre adresse n'y figurent jamais : le pseudo
-            est saisi à la main, et n'a pas à être votre vrai nom. <b>Durée :</b> tant que vous utilisez le compte. Un compte
+            est saisi à la main et n'a pas à être votre vrai nom. <b>Durée :</b> tant que vous utilisez le compte. Un compte
             resté {LEGAL.conservationAns} ans sans aucune connexion ni partie jouée est
             supprimé, avec la partie qui l’accompagne. La
             suppression demandée depuis le profil efface tout sans délai.
@@ -239,7 +239,7 @@ function BlocMesure() {
         Google Ireland Limited) pour compter ses visites : pages vues, durée,
         type d'appareil, pays approximatif. Ces statistiques servent uniquement
         à savoir quelles parties du jeu sont utilisées. Elles ne sont pas
-        reliées à votre compte, et aucun usage publicitaire n'en est fait :
+        reliées à votre compte et aucun usage publicitaire n'en est fait :
         le stockage publicitaire et les signaux Google sont désactivés.
       </p>
       <p>
@@ -297,7 +297,7 @@ function BlocBoutique() {
         RGPD) et les obligations légales du vendeur, comptables et de
         confirmation de commande (article 6.1.c). <b>Destinataires :</b>{" "}
         {paiement.nom} ({paiement.adresse}), responsable des données de
-        paiement qu'il traite pour ses propres finalités, et sous-traitant pour
+        paiement qu'il traite pour ses propres finalités et sous-traitant pour
         celles qu'il traite pour le compte du vendeur ; {courriel.nom} ({courriel.adresse}),
         sous-traitant pour l'envoi des e-mails, qui héberge ses données dans
         l'Union européenne ; {serveur.nom} ({serveur.adresse}), sous-traitant
