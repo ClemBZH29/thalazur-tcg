@@ -45,7 +45,7 @@
 /* Une grille plutôt qu'un tableau : l'illustration s'étend sous toute la
    ligne, ce qu'une rangée de <table> ne sait pas porter. */
 .cl-table {
-  --cl-grille: 44px minmax(160px, 1.6fr) repeat(6, minmax(78px, 1fr));
+  --cl-grille: 44px minmax(160px, 1.6fr) repeat(7, minmax(78px, 1fr));
   display: flex; flex-direction: column; gap: 6px; max-width: 1120px;
   font-variant-numeric: tabular-nums;
 }

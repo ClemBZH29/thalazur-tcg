@@ -143,6 +143,9 @@ export function assainirLigne(x) {
     carte,
     extensions,
     premiers,
+    // La colonne de la saison (30/11/2026) : une saison nommée et un compte borné.
+    ...(objet(l.saison) && typeof l.saison.id === "string"
+      ? { saison: { id: l.saison.id.slice(0, 60), kobolds: borne(l.saison.kobolds, 1000000) } } : {}),
     // L'équipe d'un record (1.1.2) : présente seulement si elle tient debout.
     ...(assainirEquipe(l.equipe) ? { equipe: assainirEquipe(l.equipe) } : {}),
     // Bordure et typographie d'une collection : une clé connue, ou rien.

@@ -377,3 +377,15 @@ médaillon (`SignetRecord.jsx`, option B de la maquette du 19/11/2026) :
 portraits ronds, liste, reliques regroupées, autels. La bulle passe par un
 portail, la ligne coupant ce qui déborde. Fusion de deux appareils : l'étage
 le plus profond, puis le dernier choix.
+
+
+### La colonne de la saison (30/11/2026)
+
+Une septième colonne, `saison`. Pendant une saison qui a sa chasse
+communautaire, elle prend le nom donné par `communaute.colonne` (« Kobolds du
+Solstice ») et compte les Kobolds vaincus par chacun pendant cette saison
+(`saison: { id, kobolds }` dans la ligne publiée, seulement s'il y en a).
+L'identité de la saison empêche un compte d'une saison passée de s'afficher
+dans la suivante. Hors saison, la colonne s'appelle « Saison » et n'affiche
+rien. Règles Firestore : `saisonValide` (clés, longueur de l'id, compte
+borné) ; lecture : `assainirLigne`.

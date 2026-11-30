@@ -110,11 +110,20 @@ service cloud.firestore {
             && (!('jour' in d.equipe) || (d.equipe.jour is string && d.equipe.jour.size() <= 10)));
     }
 
+    // La colonne de la saison (30/11/2026), facultative : une saison nommée
+    // et le nombre de Kobolds vaincus pendant sa chasse.
+    function saisonValide(d) {
+      return !('saison' in d) || d.saison == null
+        || (d.saison is map && d.saison.keys().hasOnly(['id', 'kobolds'])
+            && d.saison.id is string && d.saison.id.size() <= 60
+            && entierBorne(d.saison.kobolds, 1000000));
+    }
+
     function ligneValide(uid) {
       let d = request.resource.data;
       let champs = ['pseudo', 'titre', 'score', 'extensions', 'boosters', 'strate',
                     'succes', 'premiers', 'maj', 'expire'];
-      let nouveaux = ['renommee', 'eclats', 'ventes', 'heures', 'etage', 'carte', 'equipe', 'bordure', 'typo'];
+      let nouveaux = ['renommee', 'eclats', 'ventes', 'heures', 'etage', 'carte', 'equipe', 'saison', 'bordure', 'typo'];
       return d.keys().hasOnly(champs.concat(nouveaux)) && d.keys().hasAll(champs)
         && ornementValide(d, 'bordure', uid) && ornementValide(d, 'typo', uid)
         && optionnelBorne(d, 'renommee', 1000000)
@@ -124,6 +133,7 @@ service cloud.firestore {
         && optionnelBorne(d, 'etage', 100000)
         && carteValide(d)
         && equipeValide(d)
+        && saisonValide(d)
         && d.pseudo is string && d.pseudo.size() >= 2 && d.pseudo.size() <= 24
         && d.titre is string && d.titre.size() <= 80
         && entierBorne(d.score, 10000)

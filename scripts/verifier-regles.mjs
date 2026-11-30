@@ -59,6 +59,8 @@ const equipe = { etage: 42, gardiens: 42, autels: 6, jour: "2026-11-12",
 await verifier("équipe du record", true, setDoc(doc(alice, "classement/alice"), ligne({ ...colonnes, equipe })));
 await verifier("équipe du record : sept cartes", false, setDoc(doc(alice, "classement/alice"), ligne({ ...colonnes, equipe: { ...equipe, cartes: Array(7).fill(equipe.cartes[0]) } })));
 await verifier("équipe du record : champ inconnu", false, setDoc(doc(alice, "classement/alice"), ligne({ ...colonnes, equipe: { ...equipe, triche: 1 } })));
+await verifier("colonne de la saison", true, setDoc(doc(alice, "classement/alice"), ligne({ ...colonnes, saison: { id: "solstice-noir-2026", kobolds: 42 } })));
+await verifier("colonne de la saison : compte négatif", false, setDoc(doc(alice, "classement/alice"), ligne({ ...colonnes, saison: { id: "solstice-noir-2026", kobolds: -1 } })));
 await verifier("pseudo d'un caractère", false, setDoc(doc(alice, "classement/alice"), ligne({ pseudo: "a" })));
 await verifier("pseudo de 25 caractères", false, setDoc(doc(alice, "classement/alice"), ligne({ pseudo: "x".repeat(25) })));
 await verifier("score hors borne", false, setDoc(doc(alice, "classement/alice"), ligne({ score: 10001 })));

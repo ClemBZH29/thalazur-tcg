@@ -39,6 +39,7 @@ export const NOTES = [
                 ["20 défis réussis", "une carte promo de plus."],
               ] },
               { titre: "La chasse aux Kobolds", texte: "Le Kobold du Solstice peut se joindre aux combats du Donjon. Chaque Kobold vaincu, par n'importe quel joueur, remplit une jauge commune : cinq paliers à atteindre ensemble, jusqu'au coffre. Pour en profiter, dépensez 5 tickets de l'infini pendant l'événement." },
+              { titre: "Les Kobolds au classement", texte: "Une nouvelle colonne, Kobolds du Solstice, montre qui en a vaincu le plus. Entre deux saisons, elle s'appelle simplement Saison et attend la prochaine." },
               { titre: "Quatre cartes promo", texte: "Agrandissez votre collection avec les quatre cartes promo du Solstice ! Elles se jouent aussi au Donjon." },
               { titre: "Une valse d'hiver", texte: "Le thème du Solstice joue dans l'onglet Saison, et au Donjon si vous le gardez (réglage du profil)." },
             ],

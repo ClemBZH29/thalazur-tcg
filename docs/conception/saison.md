@@ -301,3 +301,18 @@ calendrier d'essai). Il lit désormais la partie elle-même (`etatPartie`), et
 `purgerAvantSaisons` retire d'une partie, au chargement et à chaque fusion,
 tout ce qui appartient à une saison pas encore ouverte (hors aperçu et
 développement).
+
+
+## La remise à zéro à l'ouverture (30/11/2026)
+
+Une saison entrée dans une partie porte `cree`, le jour réel (jamais le jour
+simulé de l'essai) où elle y est née. `purgerAvantSaisons` ne garde une
+saison que si elle est née à son ouverture ou après : un essai de novembre
+(portes, Kobolds, tickets, défis) est retiré même d'une partie qui ne revient
+qu'en décembre, et les cartes promo ne restent que si une de leurs saisons
+est valable. Le compte purge chaque côté avant de fusionner, puis le
+résultat : un essai d'un appareil ne se mêle pas à la vraie saison d'un
+autre. Les collections achetées en test (`reel` faux) ne comptent jamais sur
+le site publié (`lireAchats`), et la jauge réelle n'accepte d'écritures
+qu'à partir du 30/11/2026 23 h UTC (règles Firestore) : rien de l'essai
+n'y figure.

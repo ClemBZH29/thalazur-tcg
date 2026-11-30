@@ -138,6 +138,8 @@ export const SAISONS = [
     // l'événement.
     communaute: {
       nom: "La chasse aux Kobolds",
+      // L'en-tête de la colonne du classement pendant la saison (hors saison : « Saison »).
+      colonne: "Kobolds du Solstice",
       // Le Kobold du Solstice : la carte promo n° 1.
       carte: 1,
       // Sa chance de se joindre à un combat (au plus un par combat).
