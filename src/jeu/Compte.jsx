@@ -236,7 +236,9 @@ export function Compte({ children }) {
   const retenir = useCallback((revision, etatBase, mineBase) => {
     if (estGele()) return;
     marque.current = { uid: user.current.uid, revision };
-    base.current = { etat: etatBase, mine: mineBase };
+    // Pas de base (copie du compte illisible) : `null`, jamais une partie
+    // vide, qui ferait additionner toute la partie au prochain conflit.
+    base.current = etatBase ? { etat: etatBase, mine: mineBase } : null;
     ecrireJSON(CLE_COMPTE, marque.current);
     ecrireJSON(CLE_BASE, base.current);
   }, []);
@@ -309,7 +311,7 @@ export function Compte({ children }) {
     }
     if (!lisible) {
       // Rien à reprendre du compte : la partie de l'appareil le remplacera.
-      retenir(doc.revision, etatVide(), null);
+      retenir(doc.revision, null, null);
       return true;
     }
     const b = base.current;
@@ -532,7 +534,7 @@ export function Compte({ children }) {
             if (lisible) {
               adopter(la, laMine);
               retenir(doc.revision, la, laMine);
-            } else retenir(doc.revision, etatVide(), null);
+            } else retenir(doc.revision, null, null);
             if (vieillie || !lisible) await envoyer(true); else setSync("a-jour");
           } else {
             // Plus d'addition automatique : une partie trouvée ici peut être

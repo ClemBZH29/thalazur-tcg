@@ -390,11 +390,13 @@ export function titresSaisons(etat, saisons = SAISONS) {
  * essais de novembre. Les cartes promo ne restent que si une de leurs saisons
  * est valable. Jamais en aperçu ni en développement.
  */
-export function purgerAvantSaisons(etat, jour, saisons = SAISONS) {
+export function purgerAvantSaisons(etat, _jour, saisons = SAISONS) {
   if (!etat) return etat;
   const valable = (s) => {
     const r = etat.saisons?.[s.id];
-    return !!r && jour >= s.debut && typeof r.cree === "string" && r.cree >= s.debut;
+    // `jour` (l'horloge de l'appareil) n'y entre plus : un appareil à l'heure
+    // fausse effaçait du compte une vraie saison (relecture du 30/11/2026).
+    return !!r && typeof r.cree === "string" && r.cree >= s.debut;
   };
   const gardees = new Set(saisons.filter(valable).map((s) => s.id));
   let change = false;

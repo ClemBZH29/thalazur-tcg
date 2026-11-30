@@ -121,5 +121,7 @@ describe("deux appareils et l'avant-saison", () => {
     const vraie = { ...e, saisons: { [s.id]: { portes: [1], kobolds: 4, cree: "2026-12-01" } } };
     expect(purgerAvantSaisons(vraie, "2026-12-03")).toBe(vraie);
     expect(purgerAvantSaisons({ ...vraie, saisons: { [s.id]: { portes: [1], cree: "2026-11-30" } } }, "2026-12-03").saisons).toEqual({});
+    // Une horloge en retard ne retire pas une vraie saison du compte.
+    expect(purgerAvantSaisons(vraie, "2026-11-20")).toBe(vraie);
   });
 });
