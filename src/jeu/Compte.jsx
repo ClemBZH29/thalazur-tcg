@@ -241,6 +241,15 @@ export function Compte({ children }) {
     ecrireJSON(CLE_BASE, base.current);
   }, []);
 
+  /** Garde la partie de l'appareil à part, telle quelle (copie de secours). */
+  const garderDeCote = useCallback(() => {
+    const avant = etatRef.current;
+    if (!Object.values(avant?.boosters || {}).some((n) => n > 0) && !lireMine()) return;
+    let mineAvant = null;
+    try { mineAvant = JSON.parse(lireMine()); } catch { /* pas de mine */ }
+    ecrireJSON(CLE_SECOURS, { t: Date.now(), format: "brume-thalazur", schema: SCHEMA, jeu: avant, mine: mineAvant });
+  }, []);
+
   /** Remplace l'état local par une version réconciliée. */
   const adopter = useCallback((nouvel, mine, rejouer = null) => {
     // Filet : une version qui compte moins de cartes que l'appareil n'entre
@@ -304,19 +313,33 @@ export function Compte({ children }) {
       return true;
     }
     const b = base.current;
-    const rejouer = (cur) => fusionner3(b ? b.etat : null, cur, la, etatVide());
+    if (!b) {
+      // Sans base, rien ne dit ce que cet appareil a fait depuis la copie du
+      // compte : la fusion additionnait alors toute sa partie à celle du
+      // compte (exemplaires et boosters doublés) et sa version gagnait sur
+      // tout le reste (bourse, expéditions, donjon). Une partie vieille de
+      // deux semaines a ainsi remplacé la progression d'un joueur (30/11/2026).
+      // La copie du compte fait foi ; celle de l'appareil est mise de côté
+      // (copie de secours, que le profil propose de reprendre sans rien
+      // additionner).
+      garderDeCote();
+      adopter(purger(la), laMine);
+      retenir(doc.revision, la, laMine);
+      return false;
+    }
+    const rejouer = (cur) => fusionner3(b.etat, cur, la, etatVide());
     if (!aChange()) {
       adopter(purger(la), laMine, rejouer);
       retenir(doc.revision, la, laMine);
       return false;
     }
     const ici = etatRef.current;
-    const fusion = fusionner3(b ? b.etat : null, ici, la, etatVide());
+    const fusion = fusionner3(b.etat, ici, la, etatVide());
     const mine = fusionnerMine(lireMine(), laMine);
     adopter(fusion, mine, rejouer);
     retenir(doc.revision, la, laMine);
     return signature(fusion, mine) !== signature(la, laMine);
-  }, [adopter, aChange, retenir]);
+  }, [adopter, aChange, garderDeCote, retenir]);
 
   /**
    * Met à jour la ligne publique du classement, ou la retire.
@@ -512,9 +535,13 @@ export function Compte({ children }) {
             } else retenir(doc.revision, etatVide(), null);
             if (vieillie || !lisible) await envoyer(true); else setSync("a-jour");
           } else {
-            reconcilier(doc);
-            setAnnonce("La partie jouée sur cet appareil avant la connexion a été ajoutée à votre compte.");
-            await envoyer();
+            // Plus d'addition automatique : une partie trouvée ici peut être
+            // une vieille copie de ce même compte. Elle part en copie de
+            // secours, que le joueur reprend depuis son profil s'il le veut.
+            base.current = null; // sans marque, une base restée là ne vaut rien
+            const purgee = reconcilier(doc);
+            setAnnonce("Votre partie a été reprise depuis votre compte. Celle qui se trouvait sur cet appareil est gardée à part dans votre profil.");
+            if (purgee) await envoyer(); else setSync("a-jour");
           }
         } else if (doc.revision !== marque.current.revision || Number(doc.schema) < SCHEMA) {
           // Une copie à un format plus ancien se relit toujours, même à la

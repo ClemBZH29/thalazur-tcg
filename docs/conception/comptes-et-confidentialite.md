@@ -20,6 +20,13 @@ Raisonnement de conception : ce que fait cette partie du site, et pourquoi elle 
   compte par une fusion à trois voies (`src/lib/nuage/fusion.js`, testée par
   `tests/fusion.test.js`) : les exemplaires et boosters des deux côtés
   s'additionnent, le gain passif n'est pas payé deux fois.
+- **Jamais de fusion sans base** (30/11/2026). Un appareil sans base (marque
+  du compte perdue, base illisible) fusionnait sa partie avec celle du compte
+  comme une partie d'invité : toute sa partie s'additionnait (exemplaires et
+  boosters doublés) et sa version gagnait sur le reste. Un téléphone resté
+  deux semaines sans servir a ainsi remplacé la progression d'un joueur. Sans
+  base, la copie du compte fait foi et celle de l'appareil part en copie de
+  secours (reprise au profil, au plus grand des deux et sans addition).
 - **Rien d'automatique avant d'avoir lu le compte** (09/10/2026). Un appareil
   qui suit un compte attend la copie du compte (15 s au plus) avant de tirer
   les missions du jour ou d'accueillir les expéditions rentrées (`compteLu`

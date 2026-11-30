@@ -66,7 +66,8 @@ function Invite() {
         </p>
         <p className="muted">
           Ce que vous avez déjà joué ici n'est pas perdu : à la première connexion,
-          cette partie est ajoutée à votre compte.
+          cette partie devient celle de votre compte s'il est neuf. Sinon elle est
+          gardée à part dans votre profil, d'où vous pouvez la reprendre.
         </p>
         <button type="button" className="btn google" onClick={connecter} disabled={attente}>
           <MarqueGoogle />
@@ -460,7 +461,7 @@ function Sauvegarde() {
       {nSecours > 0 && (
         <p className="avis">
           Copie de secours du {new Date(secours.t).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })} :
-          {" "}{nSecours} exemplaire{nSecours > 1 ? "s" : ""}, gardée par cet appareil avant qu'une synchronisation ne lui retire des cartes.
+          {" "}{nSecours} exemplaire{nSecours > 1 ? "s" : ""}, gardée par cet appareil avant qu'une synchronisation ne la remplace.
           {" "}<button type="button" className="lien lien-bouton" onClick={restaurer}>
             La restaurer dans la partie
           </button>
