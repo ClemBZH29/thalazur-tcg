@@ -276,3 +276,34 @@ describe("fusion entre appareils", () => {
     expect(f.reliquaire.vestiges).toBe(45);
   });
 });
+
+describe("fenêtre de retour : quand elle attend (30/11/2026)", () => {
+  const enCours = { boosterId: "troupe-valeran", tirage: { cards: [{}, {}, {}, {}, {}] }, index: 4, nouvelles: [] };
+
+  test("un booster laissé en cours d'ouverture ne retient rien hors de sa page", () => {
+    const e = { ...etatVide(), enCours };
+    for (const page of ["/", "/expeditions", "/boutique", "/mines", "/donjon"]) {
+      expect(X.joueurOccupe(page, e)).toBe(false);
+    }
+  });
+
+  test("la page d'ouverture retient, cérémonie comme bilan", () => {
+    expect(X.joueurOccupe("/boutique/troupe-valeran", { ...etatVide(), enCours })).toBe(true);
+    expect(X.joueurOccupe("/boutique/troupe-valeran", etatVide())).toBe(true);
+  });
+
+  test("le Donjon ne retient que sur sa page, pendant une descente", () => {
+    const e = { ...etatVide(), donjon: { partie: { equipe: [] } } };
+    expect(X.joueurOccupe("/donjon", e)).toBe(true);
+    expect(X.joueurOccupe("/expeditions", e)).toBe(false);
+    expect(X.joueurOccupe("/donjon", etatVide())).toBe(false);
+  });
+
+  test("accueillir une route laisse l'ouverture en plan telle quelle", () => {
+    const depart = X.partir({ ...etatVide(), enCours }, { lieu, cartes: equipe.slice(0, 2), heures: 4, maintenant: T0 });
+    const { etat, bilan } = X.crediterRoute(depart.etat, depart.route.id, INDEX, T0 + 4 * H);
+    expect(bilan).not.toBeNull();
+    expect(etat.expeditions.routes).toHaveLength(0);
+    expect(etat.enCours).toEqual(enCours);
+  });
+});

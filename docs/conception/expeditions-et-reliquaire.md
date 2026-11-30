@@ -61,9 +61,13 @@ passe alors par la fenêtre de retour.
 
 **La fenêtre de retour** vit dans la coque du site : elle s'ouvre d'elle-même
 quand une route est rentrée, sur n'importe quelle page, et regroupe les retours
-arrivés ensemble. Elle attend si le joueur est **occupé** : ouverture de booster
-en cours (`etat.enCours`), page d'ouverture (cérémonie et bilan, où passe le
-colporteur), ou page du Donjon avec une descente en cours. Le guetteur regarde
+arrivés ensemble. Elle attend si le joueur est **occupé**, ce qui ne dépend
+que de la page où il se trouve (`joueurOccupe`) : page d'ouverture d'un booster
+(cérémonie et bilan, où passe le colporteur), ou page du Donjon avec une
+descente en cours. Un booster laissé en cours d'ouverture (`etat.enCours`) ne
+retient rien ailleurs : jusqu'à la 1.1.2 il bloquait tous les retours, sur
+toutes les pages, tant que le joueur ne l'avait pas terminé (correctif du
+30/11/2026). Le guetteur regarde
 toutes les 30 secondes, au retour sur l'onglet, et à la fin exacte de la
 prochaine route (un minuteur réglé dessus). Le crédit se fait une fois, à
 l'annonce ; « Renvoyer la même équipe » relance la route d'un clic.

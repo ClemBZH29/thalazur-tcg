@@ -89,6 +89,15 @@ export const NOTES = [
         titre: "Corrections",
         rubriques: [
           {
+            titre: "Expéditions", icone: "expeditions",
+            points: [
+              { titre: "Le butin qui n'arrivait pas", large: true,
+                avant: "Un booster laissé en cours d'ouverture retenait le retour des expéditions",
+                apres: "Le retour s'annonce sur toutes les pages",
+                texte: "Si vos routes affichaient « rentrée, le butin arrive » sans jamais rien livrer, c'était cela. Le butin en attente arrive dès votre prochaine visite." },
+            ],
+          },
+          {
             titre: "Mines de Kazim", icone: "mines",
             points: [
               { titre: "Le contrôle des clics automatiques", large: true,

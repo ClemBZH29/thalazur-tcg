@@ -27,6 +27,7 @@ import ChoixPseudo from "./components/ChoixPseudo.jsx";
 import "./styles/grimoire.css";
 import "./styles/missions.css";
 import RetourExpeditions from "./components/RetourExpeditions.jsx";
+import { joueurOccupe } from "./expeditions/regles.js";
 import AnnonceReliquaire from "./components/AnnonceReliquaire.jsx";
 import { demarrerMesure, mesureDisponible, pageVue, rouvrirBandeau } from "./lib/mesure.js";
 import { precharger as prechargerImages, preparerPage } from "./lib/prechargement.js";
@@ -309,11 +310,9 @@ function Coque() {
   const pages = PAGES.filter((p) => (p.vers !== "/reliquaire" || reliquaireOuvert) && (p.vers !== "/saison" || saison.saison));
 
   /* Le retour d'une expédition attend : jamais par-dessus une ouverture de
-     booster (cérémonie et bilan, où passe le colporteur), ni par-dessus une
-     descente du Donjon en cours tant qu'on est sur sa page. */
-  const segments = chemin.split("/").filter(Boolean);
-  const occupe = !!etat.enCours || (segments[0] === "boutique" && !!segments[1])
-    || (segments[0] === "donjon" && !!etat.donjon?.partie);
+     booster ni une descente du Donjon, tant qu'on est sur leur page
+     (voir `joueurOccupe`). */
+  const occupe = joueurOccupe(chemin, etat);
 
   return (
     <>

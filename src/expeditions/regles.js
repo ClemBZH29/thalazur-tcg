@@ -225,3 +225,16 @@ export function crediterRoute(etat, id, index, maintenant = Date.now()) {
     },
   };
 }
+
+/**
+ * Le joueur est devant quelque chose que la fenêtre de retour ne doit pas
+ * recouvrir : la page d'ouverture d'un booster (cérémonie et bilan, où passe
+ * le colporteur), ou la page du Donjon pendant une descente. Seule la page
+ * compte. Un booster laissé en cours d'ouverture (`etat.enCours`) retenait
+ * tous les retours, sur toutes les pages, jusqu'à ce que le joueur le
+ * termine (signalé le 30/11/2026) : il ne retient plus rien hors de sa page.
+ */
+export function joueurOccupe(chemin, etat) {
+  const s = String(chemin || "").split("/").filter(Boolean);
+  return (s[0] === "boutique" && !!s[1]) || (s[0] === "donjon" && !!etat.donjon?.partie);
+}
