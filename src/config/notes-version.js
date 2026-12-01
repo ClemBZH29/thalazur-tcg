@@ -108,6 +108,12 @@ export const NOTES = [
             ],
           },
           {
+            titre: "Donjon", icone: "donjon",
+            points: [
+              { titre: "La Caisse de vin du Tratoë", large: true, texte: "Si vous possédez la carte, elle peut maintenant tomber à tous les étages et dans les rencontres, et plus seulement au premier étage." },
+            ],
+          },
+          {
             titre: "Votre compte", icone: "profil",
             points: [
               { titre: "Une vieille partie ne remplace plus la vôtre", large: true, texte: "Un appareil resté longtemps sans servir pouvait mêler sa partie ancienne à celle de votre compte. Désormais votre compte fait foi : la partie trouvée sur l'appareil est gardée à part dans votre profil." },
