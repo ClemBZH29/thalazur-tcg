@@ -762,27 +762,49 @@
 /* Grandes Ruines Centrales : la règle de l'équipe, à côté du titre. */
 .dj-ruines { font-size: 13px; color: var(--lamp); }
 /* Triple-Socle : le compteur de l'équipe, en combat. */
-.dj-socle { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0 8px; }
-.dj-socle-nom { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); }
-.dj-socle-pas { display: inline-flex; gap: 6px; }
+.dj-socle { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0 10px; }
+.dj-socle-nom { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); font-weight: 600; }
+.dj-socle-pas { display: inline-flex; gap: 8px; }
 .dj-socle-pas i {
-  width: 18px; height: 10px; border-radius: 3px; border: 1px solid var(--edge-ui); background: var(--ground2);
-  transition: background .2s, box-shadow .2s, transform .2s;
+  width: 26px; height: 14px; border-radius: 4px; border: 1px solid var(--edge-ui); background: var(--ground2);
+  transition: background .2s, box-shadow .2s, transform .2s, border-color .2s;
 }
+/* Le troisième socle, celui du critique : bordé de braise dès le départ. */
+.dj-socle-pas i.dernier { border-color: color-mix(in srgb, var(--inf-braise) 75%, var(--edge-ui)); }
 .dj-socle-pas i.on { background: var(--lamp); border-color: var(--lamp); box-shadow: 0 0 10px -2px var(--lamp); transform: translateY(-1px); }
+.dj-socle-pas i.dernier.on { background: var(--inf-braise); border-color: var(--inf-flamme); box-shadow: 0 0 16px 0 var(--inf-braise); }
+.dj-socle-mult { font-size: 13px; font-weight: 700; color: var(--ink4); transition: color .2s, text-shadow .2s; }
+/* Deux socles allumés : le troisième bat, le multiplicateur s'allume. */
+.dj-socle.arme .dj-socle-pas i.dernier { animation: dj-socle-arme 700ms ease-in-out infinite alternate; }
+.dj-socle.arme .dj-socle-mult, .dj-socle.plein .dj-socle-mult { color: var(--inf-flamme); text-shadow: 0 0 10px var(--inf-braise); }
+@keyframes dj-socle-arme {
+  from { background: var(--ground2); box-shadow: 0 0 0 0 transparent; }
+  to { background: color-mix(in srgb, var(--inf-braise) 45%, var(--ground2)); box-shadow: 0 0 14px 1px var(--inf-braise); }
+}
+/* L'action critique : le troisième socle s'embrase. */
+.dj-socle.plein .dj-socle-pas i.dernier { animation: dj-socle-embrase 600ms both cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes dj-socle-embrase {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.45); box-shadow: 0 0 26px 6px var(--inf-flamme); }
+  100% { transform: translateY(-1px) scale(1); }
+}
 .dj-socle-coup {
   position: absolute; left: 50%; bottom: 100%; translate: -50% -4px; pointer-events: none; white-space: nowrap;
-  font-family: var(--font-display); font-weight: 700; font-size: 18px; color: var(--lamp);
-  text-shadow: 0 0 12px var(--lamp), 0 2px 4px color-mix(in srgb, black 70%, transparent);
-  animation: dj-socle-coup 1100ms both cubic-bezier(.2, 1.4, .4, 1);
+  font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--inf-nom);
+  text-shadow: 0 0 14px var(--inf-braise), 0 2px 4px color-mix(in srgb, black 70%, transparent);
+  animation: dj-socle-coup 1300ms both cubic-bezier(.2, 1.4, .4, 1);
 }
 @keyframes dj-socle-coup {
   0% { opacity: 0; transform: scale(.4) rotate(-8deg); }
-  25% { opacity: 1; transform: scale(1.25) rotate(3deg); }
-  60% { opacity: 1; transform: scale(1) rotate(0); }
+  25% { opacity: 1; transform: scale(1.3) rotate(3deg); }
+  65% { opacity: 1; transform: scale(1) rotate(0); }
   100% { opacity: 0; transform: translateY(-14px) scale(.95); }
 }
+/* Les dégâts du critique Triple-Socle, aux couleurs de la braise. */
+.dj-flottant.crit.socle { color: var(--inf-flamme); text-shadow: 0 0 12px var(--inf-braise), 0 2px 4px color-mix(in srgb, black 70%, transparent); }
 .dj-socle.calme .dj-socle-coup { animation: none; opacity: 0; }
+.dj-socle.calme .dj-socle-pas i.dernier { animation: none; }
+.dj-socle.calme.arme .dj-socle-pas i.dernier { background: color-mix(in srgb, var(--inf-braise) 45%, var(--ground2)); box-shadow: 0 0 12px 0 var(--inf-braise); }
 /* Grand Marais : la relique volée plane au-dessus du combat, à gauche du
    centre, et décrit un huit. Rien d'autre qu'elle. */
 .dj-relique-pretee {

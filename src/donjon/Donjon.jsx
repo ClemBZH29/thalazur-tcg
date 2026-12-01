@@ -392,23 +392,41 @@ export function reliquesVues(partie) {
 
 /**
  * Triple-Socle en combat : le compteur de l'équipe, trois socles qui
- * s'allument coup après coup. Au troisième, le coup est critique : les
- * socles éclatent et le multiplicateur s'affiche, à la manière d'un compteur
- * de coups de boxe. Le compteur court d'un combat à l'autre.
+ * s'allument action après action. Le troisième, celui du critique, se
+ * distingue (braise) : quand les deux premiers sont allumés, il bat, et le
+ * multiplicateur s'allume à côté. À l'action critique, il s'embrase et
+ * « Critique ×… » éclate au-dessus. Le compteur court d'un combat à l'autre.
+ *
+ * L'éclat ne se joue que si le compte avance sous les yeux du joueur : il
+ * se rejouait à chaque début de combat (le compteur remonte), sans critique
+ * (relecture de la vidéo du 01/12/2026).
  */
 function Socle({ partie, calme }) {
+  const coups = partie.socleCoups || 0;
+  const vu = useRef(coups);
+  const [eclat, setEclat] = useState(null);
+  useEffect(() => {
+    if (coups > vu.current) setEclat(coups);
+    vu.current = coups;
+  }, [coups]);
   const e = (partie.source?.effets || []).find((x) => x.mec === "socle");
   if (!e) return null;
   const n = partie.socleVu ?? (partie.socle || 0);
-  const coups = partie.socleCoups || 0;
   const mult = String(Math.round(e.val * 100) / 100).replace(".", ",");
+  const etat = n >= 3 ? " plein" : n === 2 ? " arme" : "";
+  const dire = n === 2 ? "la prochaine action de l'équipe est critique" : `${n} action${n > 1 ? "s" : ""} sur 3, la troisième est critique`;
   return (
-    <div className={`dj-socle${calme ? " calme" : ""}`} role="status" aria-label={`Triple-Socle : ${n} coup${n > 1 ? "s" : ""} sur 3, le troisième est critique (×${mult})`}>
+    <div className={`dj-socle${etat}${calme ? " calme" : ""}`} role="status" aria-label={`Triple-Socle : ${dire} (×${mult})`}>
       <span className="dj-socle-nom">Triple-Socle</span>
       <span className="dj-socle-pas" aria-hidden="true">
-        {[0, 1, 2].map((i) => <i key={i} className={i < n ? "on" : ""} />)}
+        {[0, 1, 2].map((i) => <i key={i} className={`${i < n ? "on" : ""}${i === 2 ? " dernier" : ""}`} />)}
       </span>
-      {coups > 0 && <span key={coups} className="dj-socle-coup" aria-hidden="true">Critique ×{mult} !</span>}
+      <span className="dj-socle-mult" aria-hidden="true">×{mult}</span>
+      {eclat && (
+        <span key={eclat} className="dj-socle-coup" aria-hidden="true" onAnimationEnd={() => setEclat(null)}>
+          Critique ×{mult} !
+        </span>
+      )}
     </div>
   );
 }

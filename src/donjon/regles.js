@@ -891,6 +891,10 @@ export function demarrerCombat(partie, genre, r, pools) {
   rendrePret(partie); // un prêt resté d'un combat interrompu
   for (const u of partie.equipe) Object.assign(u, { cd: 0 }, ETATS);
   partie.stats.combats++;
+  // Triple-Socle : le troisième socle, allumé par le critique du combat
+  // précédent, ne reste pas plein au combat suivant (il s'y lisait comme un
+  // critique en attente).
+  if (partie.socleVu === 3) partie.socleVu = 0;
   const ennemis = composer(partie, genre, r, pools);
   // La relique de la salle, tirée dès la création de l'étage (`prevoirReliques`,
   // l'Observatoire la montre sur la carte). Une mimique sans relique prévue
@@ -1181,10 +1185,10 @@ export function resoudre(partie, C, u, geste, cible, r) {
   const enFace = vivants(u.camp === "a" ? C.ennemis : partie.equipe);
   let renvoiTotal = 0;
   const coup = (x, mult, perce = false, cls = "") => {
-    const { reel, crit, renvoi, ronces, voile, fumee, draine, amorti } = frapper(partie, u, x, mult, r, perce, C);
+    const { reel, crit, socle, renvoi, ronces, voile, fumee, draine, amorti } = frapper(partie, u, x, mult, r, perce, C);
     renvoiTotal += renvoi || 0;
     // `fumee` : l'esquive vient d'une boule fumigène ; `ronces` : le renvoi d'un mur d'épines (leurs animations, Donjon.jsx).
-    effets.push({ uid: x.uid, txt: voile ? "Esquive" : `−${reel}`, cls: crit ? "crit" : cls, anim: voile ? (fumee ? "fumee" : undefined) : "touche",
+    effets.push({ uid: x.uid, txt: voile ? "Esquive" : `−${reel}`, cls: crit ? (socle ? "crit socle" : "crit") : cls, anim: voile ? (fumee ? "fumee" : undefined) : "touche",
       ...(voile ? {} : { degats: reel, amorti: amorti || 0, par: u.camp }) });
     if (renvoi) effets.push({ uid: u.uid, txt: `−${renvoi}`, anim: "touche", ...(ronces ? { ronces: x.uid } : {}) });
     if (draine) effets.push({ uid: u.uid, txt: `+${draine}`, cls: "soin" });
