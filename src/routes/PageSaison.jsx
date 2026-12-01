@@ -11,17 +11,28 @@ import { COSMETIQUES } from "../config/saisons.js";
 import { plusJours } from "../saison/regles.js";
 import { replique } from "../saison/voix.js";
 import { urlDos } from "../jeu/dos.js";
+import { BOOSTERS } from "../extensions/index.js";
 import "../styles/saison.css";
 
 const BASE = import.meta.env.BASE_URL;
+/**
+ * L'adresse complète d'un fichier de public/, pour une variable CSS : un
+ * `url()` relatif dans une variable se résout depuis la feuille de style
+ * (assets/), pas depuis la page.
+ */
+const urlCss = (chemin) => `url("${new URL(`${BASE}${chemin}`, document.baseURI).href}")`;
 
 /*
- * La page de la saison : le calendrier des portes, le défi du jour, les
- * paliers. Page de travail, fonctionnelle : la scène de l'hôte (Mendares
- * pour le Solstice Noir) viendra avec ses visuels, par Claude Design, comme
- * la table de Bodégué. Règles : src/saison/regles.js ; conception :
- * docs/conception/saison.md.
+ * La page de la saison : la scène (ciel, éclipse), le calendrier des portes
+ * posé dans son meuble, l'hôte et le défi du jour, puis la chasse en
+ * bandeau. Refaite après la relecture du 01/12/2026
+ * (claude/audit-saison-solstice.md) : chaque état de porte a son signe
+ * (jour, à rattraper, manquée, à venir), une porte ouverte éclaire.
+ * Règles : src/saison/regles.js ; conception : docs/conception/saison.md.
  */
+
+/** Le visuel de sachet montré dans une niche : celui de la première extension ouverte. */
+const SACHET = BOOSTERS.find((b) => b.statut === "ouvert" && b.sachet)?.sachet || null;
 
 const nombre = (n) => Math.floor(n).toLocaleString("fr-FR");
 const MODES = {
@@ -44,9 +55,6 @@ function libelle(r, cartes) {
   if (r.titre) morceaux.push(`Titre « ${r.titre} »`);
   return morceaux.join(" + ");
 }
-/** Une porte sort de l'ordinaire : boosters, carte promo, ensemble. */
-const marquante = (r) => !!(r.sachets || r.carte != null || r.cosmetique);
-
 /**
  * La force d'une récompense, de 1 à 4 : elle règle l'éclat de l'ouverture
  * (lueur, éclats, rayons, secousse) et le son qui suit le grincement.
@@ -133,7 +141,9 @@ function Niche({ r, cartes, promo }) {
         </span>
       ) : r.sachets ? (
         <span className="ssn-objet sachets">
-          {Array.from({ length: Math.min(3, r.sachets) }, (_, i) => <Icone key={i} nom="boutique" taille={30} />)}
+          {SACHET
+            ? Array.from({ length: Math.min(3, r.sachets) }, (_, i) => <img key={i} className="ssn-sachet" src={SACHET} alt="" draggable="false" />)
+            : Array.from({ length: Math.min(3, r.sachets) }, (_, i) => <Icone key={i} nom="boutique" taille={30} />)}
         </span>
       ) : (
         <span className="ssn-objet po sachets">
@@ -152,19 +162,26 @@ function Niche({ r, cartes, promo }) {
  */
 function Porte({ p, cartes, promo, neuve, onOuvrir }) {
   const etat = p.ouverte ? "ouverte" : p.ouvrable ? "ouvrable" : p.avenir ? "avenir" : "manquee";
+  // Une porte ouvrable qui n'est pas celle du jour : une manquée qu'on peut
+  // rattraper aujourd'hui. Elle ne se confond plus avec la porte du jour.
+  const rattraper = p.ouvrable && !p.aujourdhui;
   const force = forceDe(p.recompense);
-  const classe = `ssn-case ${etat}${marquante(p.recompense) ? " marquante" : ""}${p.aujourdhui ? " jour" : ""}${neuve ? ` neuve f${force}` : ""}`;
+  const classe = `ssn-case ${etat}${p.aujourdhui ? " jour" : ""}${rattraper ? " rattraper" : ""}${neuve ? ` neuve f${force}` : ""}`;
   const face = (
     <>
       <span className="ssn-num">{p.k}</span>
       <span className="ssn-date">{date(p.jour)}</span>
       <span className="ssn-poignee" aria-hidden="true" />
+      {rattraper && <span className="ssn-etiquette" aria-hidden="true">À rattraper</span>}
+      {etat === "manquee" && <span className="ssn-etiquette" aria-hidden="true">Manquée</span>}
     </>
   );
   const quoi = p.ouverte ? `ouverte : ${libelle(p.recompense, cartes)}` : p.avenir ? "à venir" : p.ouvrable ? "à ouvrir" : "manquée, à rouvrir un autre jour";
   return (
     <div className={classe} style={{ gridArea: `p${p.k}` }}>
+      {p.aujourdhui && p.ouvrable && <span className="ssn-ruban" aria-hidden="true">Aujourd'hui</span>}
       <span className="ssn-niche" aria-hidden={!p.ouverte}>
+        {p.ouverte && <span className="ssn-niche-num" aria-hidden="true">{p.k}</span>}
         {neuve && force >= 3 && <span className="ssn-rayons" aria-hidden="true" />}
         {neuve && ECLATS[force] > 0 && <Eclats n={ECLATS[force]} />}
         {p.ouverte && <Niche r={p.recompense} cartes={cartes} promo={promo} />}
@@ -218,54 +235,70 @@ function Defi({ d, avantMinuit, onReclamer }) {
 const sonPalier = (r) => (r.titre ? "saison.porte.ensemble" : r.rainbow != null ? "saison.porte.carte" : "saison.porte.sachets");
 
 /**
- * La chasse aux Kobolds : la jauge commune, ses paliers, la part du joueur.
+ * La chasse aux Kobolds, en bandeau sous le calendrier : la jauge commune en
+ * un segment par palier (chacun rempli entre son seuil et le précédent : à
+ * 247 sur 7 500, le premier est à moitié plein, la jauge linéaire n'en
+ * montrait qu'un éclat), le prochain palier en clair, la part du joueur.
  * Un palier se réclame quand la jauge l'a franchi et que le joueur a dépensé
  * ses tickets de l'infini pendant l'événement.
  */
-function Chasse({ c, cartes, onReclamer, connecte }) {
+function Chasse({ c, cartes, onReclamer, connecte, portrait }) {
   const max = c.paliers[c.paliers.length - 1].n;
-  const pct = c.total == null ? 0 : Math.min(100, (c.total / max) * 100);
   const nombre = (n) => n.toLocaleString("fr-FR");
+  const total = c.total || 0;
+  const prochain = c.total == null ? null : c.paliers.find((p) => !p.atteint);
   return (
     <section className="ssn-chasse" aria-label={c.nom}>
-      <h2>{c.nom}</h2>
-      <p className="ssn-chasse-total">
-        <strong>{c.total == null ? "…" : nombre(c.total)}</strong> Kobolds du Solstice abattus
-        {c.chasseurs ? ` par ${nombre(c.chasseurs)} chasseur${c.chasseurs > 1 ? "s" : ""}` : ""}
-      </p>
-      <div className="ssn-chasse-jauge" role="progressbar" aria-label="Jauge de la chasse"
-        aria-valuenow={c.total || 0} aria-valuemin={0} aria-valuemax={max}>
-        <span style={{ transform: `scaleX(${pct / 100})` }} />
-        {c.paliers.map((p) => (
-          <i key={p.n} className={p.atteint ? "atteint" : ""} style={{ left: `${(p.n / max) * 100}%` }} />
-        ))}
-      </div>
-      <ol>
-        {c.paliers.map((p) => (
-          <li key={p.n} className={`${p.atteint ? "atteint" : ""}${p.coffre ? " coffre" : ""}`}>
-            <span className="ssn-chasse-seuil">{nombre(p.n)}</span>
-            <span className="ssn-chasse-quoi">
-              {p.coffre ? <><b>Coffre de Mendares</b><span>{libelle(p.recompense, cartes)}</span></> : libelle(p.recompense, cartes)}
-              {p.coffre && !p.atteint && <em>Mendares n'y croit pas.</em>}
+      {portrait && <img className="ssn-chasse-portrait" src={portrait} alt="" draggable="false" />}
+      <div className="ssn-chasse-corps">
+        <h2>{c.nom}</h2>
+        <p className="ssn-chasse-total">
+          <strong>{c.total == null ? "…" : nombre(c.total)}</strong> Kobolds du Solstice abattus
+          {c.chasseurs ? ` par ${nombre(c.chasseurs)} chasseur${c.chasseurs > 1 ? "s" : ""}` : ""}
+        </p>
+        <ol className="ssn-chasse-paliers" role="progressbar" aria-label="Jauge de la chasse"
+          aria-valuenow={total} aria-valuemin={0} aria-valuemax={max}>
+          {c.paliers.map((p, i) => {
+            const avant = i ? c.paliers[i - 1].n : 0;
+            const part = Math.max(0, Math.min(1, (total - avant) / (p.n - avant)));
+            return (
+              <li key={p.n} className={`${p.atteint ? "atteint" : ""}${p.coffre ? " coffre" : ""}`}>
+                <span className="ssn-chasse-seg" aria-hidden="true"><span style={{ transform: `scaleX(${part})` }} /></span>
+                <span className="ssn-chasse-seuil">{nombre(p.n)}</span>
+                <span className="ssn-chasse-quoi">
+                  {p.coffre ? <><b>Coffre de Mendares</b><span>{libelle(p.recompense, cartes)}</span></> : libelle(p.recompense, cartes)}
+                  {p.coffre && !p.atteint && <em>Mendares n'y croit pas.</em>}
+                </span>
+                {p.reclame ? <span className="ssn-chasse-fait"><Icone nom="coche" taille={16} />Réclamé</span>
+                  : p.reclamable ? (
+                    <button type="button" className="ssn-btn principal petit" onClick={() => onReclamer(p)}>
+                      {p.coffre ? "Ouvrir" : "Réclamer"}
+                    </button>
+                  ) : null}
+              </li>
+            );
+          })}
+        </ol>
+        <div className="ssn-chasse-pied">
+          {prochain && (
+            <span className="ssn-chasse-prochain">
+              Encore <b>{nombre(prochain.n - total)}</b> Kobolds avant : {prochain.coffre ? "le Coffre de Mendares" : libelle(prochain.recompense, cartes)}.
             </span>
-            {p.reclame ? <Icone nom="coche" taille={16} />
-              : p.reclamable ? (
-                <button type="button" className="ssn-btn principal petit" onClick={() => onReclamer(p)}>
-                  {p.coffre ? "Ouvrir" : "Réclamer"}
-                </button>
-              ) : null}
-          </li>
-        ))}
-      </ol>
-      <p className="ssn-chasse-moi">
-        Vos Kobolds : <b>{nombre(c.kobolds)}</b> · Tickets de l'infini dépensés : <b>{Math.min(c.tickets, c.ticketsRequis)} / {c.ticketsRequis}</b>
-      </p>
-      <p className="ssn-chasse-aide">
-        {c.chasse ? "Au Donjon, un Kobold du Solstice peut se glisser parmi les adversaires (hors mimiques). " : "La chasse est close : les paliers atteints se réclament jusqu'au 31/12. "}
-        {c.eligible ? "Vous avez droit aux paliers de la chasse."
-          : `Dépensez ${c.ticketsRequis} tickets de l'infini pendant l'événement pour réclamer les paliers.`}
-        {!connecte && " Connectez-vous pour que vos Kobolds comptent dans la jauge."}
-      </p>
+          )}
+          <span className="ssn-chasse-moi">
+            Vos Kobolds : <b>{nombre(c.kobolds)}</b> · Tickets de l'infini dépensés : <b>{Math.min(c.tickets, c.ticketsRequis)}&nbsp;/&nbsp;{c.ticketsRequis}</b>
+          </span>
+          <details className="ssn-aide">
+            <summary aria-label="Comment participer à la chasse">?</summary>
+            <p>
+              {c.chasse ? "Au Donjon, un Kobold du Solstice peut se glisser parmi les adversaires (hors mimiques). " : "La chasse est close : les paliers atteints se réclament jusqu'au 31/12. "}
+              {c.eligible ? "Vous avez droit aux paliers de la chasse."
+                : `Dépensez ${c.ticketsRequis} tickets de l'infini pendant l'événement pour réclamer les paliers.`}
+              {!connecte && " Connectez-vous pour que vos Kobolds comptent dans la jauge."}
+            </p>
+          </details>
+        </div>
+      </div>
     </section>
   );
 }
@@ -338,9 +371,14 @@ function Coffre({ r, onFermer, calme }) {
 }
 
 function Paliers({ reussis, paliers, total, cartes }) {
+  const max = paliers.length ? paliers[paliers.length - 1].n : total;
   return (
     <section className="ssn-paliers" aria-label="Défis réussis">
       <p className="ssn-reussis"><strong>{reussis}</strong> / {total} défis réussis</p>
+      <div className="ssn-paliers-jauge" aria-hidden="true">
+        <span style={{ transform: `scaleX(${Math.min(1, reussis / max)})` }} />
+        {paliers.map((p) => <i key={p.n} className={p.atteint ? "atteint" : ""} style={{ left: `${(p.n / max) * 100}%` }} />)}
+      </div>
       <ol>
         {paliers.map((p) => (
           <li key={p.n} className={p.atteint ? "atteint" : ""}>
@@ -439,7 +477,7 @@ export default function PageSaison() {
       </main>
     );
   }
-  const { portes, defi, jour, reussis, paliers, rattrapages, defisFinis, cartes, avantMinuit, communaute } = saison;
+  const { portes, defi, jour, reussis, paliers, defisFinis, cartes, avantMinuit, communaute } = saison;
   const reclamerPalier = (p) => {
     saison.reclamerPalier(p.n);
     if (p.coffre) { setCoffre(p.recompense); return; }
@@ -447,7 +485,19 @@ export default function PageSaison() {
     Son.jouer(sonPalier(p.recompense), { rarete: "legendaire", rainbow: p.recompense.rainbow != null });
   };
   const manquees = portes.filter((p) => !p.ouverte && !p.avenir && !p.aujourdhui).length;
-  const humeur = defisFinis ? "grace" : jour === s.fin ? "nuit" : defi?.reclame ? "defiFait" : defi?.atteint ? "defiPret" : "accueil";
+  const duJour = portes.find((p) => p.aujourdhui);
+  const derniere = portes.find((p) => p.k === portes.length);
+  // `nuit` tant que la dernière porte attend ; une fois ouverte, Mendares ne la réclame plus.
+  const humeur = defisFinis ? "grace" : jour === s.fin ? (derniere?.ouverte ? "nuitOuverte" : "nuit")
+    : defi?.reclame ? "defiFait" : defi?.atteint ? "defiPret" : "accueil";
+  const aRattraper = portes.filter((p) => p.ouvrable && !p.aujourdhui).length;
+  const allerPorte = () => {
+    const b = document.querySelector(".ssn-case.jour .ssn-battant");
+    if (!b) return;
+    b.scrollIntoView({ behavior: mouvementReduit ? "auto" : "smooth", block: "center" });
+    b.focus({ preventScroll: true });
+  };
+  const portrait = (k) => `${BASE}portraits/${s.promo}/${String(k).padStart(3, "0")}-v.webp`;
   // Le grincement au geste, puis, quand le battant s'est écarté, le son de
   // ce qu'il y avait derrière.
   const ouvrir = (k) => {
@@ -463,42 +513,62 @@ export default function PageSaison() {
 
   return (
     <main className={`view ssn-page${mouvementReduit ? " calme" : ""}`} id="contenu">
-      <header className="ssn-tete">
-        <h1 tabIndex={-1}>{s.nom}</h1>
-        <p className="ssn-hote">
-          <span className="ssn-nom">{s.hote}</span>
-          <span className="ssn-bulle">{replique(s.id, humeur, jour)}</span>
-        </p>
+      <header className="ssn-scene">
+        {s.scene?.ciel && <span className="ssn-ciel" aria-hidden="true" style={{ "--ssn-ciel": urlCss(s.scene.ciel) }} />}
+        <span className="ssn-neige" aria-hidden="true" />
+        <div className="ssn-tete">
+          <div>
+            <h1 tabIndex={-1}>{s.nom}</h1>
+            <p className="ssn-sous">Une porte chaque soir, du {date(s.debut)} au {date(s.fin)}. Tout s'ouvre jusqu'au {date(s.grace)}.</p>
+          </div>
+          {s.scene?.eclipse && <span className="ssn-eclipse" aria-hidden="true" />}
+          {duJour?.ouvrable && (
+            <button type="button" className="ssn-aller" onClick={allerPorte}>Ouvrir la porte du {date(duJour.jour)}</button>
+          )}
+        </div>
       </header>
 
       {saison.essai && <EssaiSaison s={s} jour={jour} saison={saison} />}
 
       <div className="ssn-corps">
-        <section className="ssn-calendrier" aria-label="Calendrier">
+        <section className="ssn-calendrier" aria-label="Calendrier"
+          style={s.scene?.coin ? { "--ssn-coin": urlCss(s.scene.coin) } : undefined}>
+          {s.scene?.coin && ["hg", "hd", "bg", "bd"].map((c) => <span key={c} className={`ssn-coin ${c}`} aria-hidden="true" />)}
           <div className="ssn-grille" style={{ "--ssn-zones": zones(s.disposition.large), "--ssn-zones-etroit": zones(s.disposition.etroit) }}>
             {portes.map((p) => (
               <Porte key={p.k} p={p} cartes={cartes} promo={s.promo} neuve={neuve === p.k} onOuvrir={ouvrir} />
             ))}
           </div>
-          {manquees > 0 && (
+          <div className="ssn-legende">
             <p className="ssn-note" aria-live="polite">
-              {rattrapages > 0
-                  ? `${manquees} porte${manquees > 1 ? "s" : ""} manquée${manquees > 1 ? "s" : ""} : une se rouvre aujourd'hui.`
-                  : `${manquees} porte${manquees > 1 ? "s" : ""} manquée${manquees > 1 ? "s" : ""} : une autre se rouvrira demain.`}
+              {duJour?.ouvrable && aRattraper > 0
+                ? <>Aujourd'hui : la porte du <b>{date(duJour.jour)}</b> et <b>une</b> des {aRattraper > 1 ? `${aRattraper} portes manquées, au choix` : "portes manquées"}.</>
+                : duJour?.ouvrable ? <>Aujourd'hui : la porte du <b>{date(duJour.jour)}</b>.</>
+                  : aRattraper > 0 ? <>Vous pouvez encore rouvrir <b>une</b> porte manquée aujourd'hui.</>
+                    : manquees > 0 ? `${manquees} porte${manquees > 1 ? "s" : ""} manquée${manquees > 1 ? "s" : ""} : une autre se rouvrira demain.`
+                      : null}
             </p>
-          )}
+            <span><i className="l-jour" />Porte du jour</span>
+            <span><i className="l-rattraper" />À rattraper</span>
+            <span><i className="l-manquee" />Manquée</span>
+          </div>
         </section>
 
         <aside className="ssn-cote">
+          <div className={`ssn-hote${s.portrait ? "" : " sans-portrait"}`}>
+            {s.portrait && <img className="ssn-hote-portrait" src={`${BASE}${s.portrait}`} alt="" draggable="false" />}
+            <p className="ssn-bulle"><b>{s.hote}</b><span>{replique(s.id, humeur, jour)}</span></p>
+          </div>
           {defisFinis
             ? <p className="ssn-fin">Les défis sont finis. Les portes restent ouvrables jusqu'au {date(s.grace)}.</p>
             : <Defi d={defi} avantMinuit={avantMinuit} onReclamer={saison.reclamer} />}
           <Paliers reussis={reussis} paliers={paliers} total={s.defis.length} cartes={cartes} />
-          {communaute && (
-            <Chasse c={communaute} cartes={cartes} connecte={connecte} onReclamer={reclamerPalier} />
-          )}
         </aside>
       </div>
+      {communaute && (
+        <Chasse c={communaute} cartes={cartes} connecte={connecte} onReclamer={reclamerPalier}
+          portrait={s.communaute?.carte != null ? portrait(s.communaute.carte) : null} />
+      )}
       {coffre && <Coffre r={coffre} onFermer={fermerCoffre} calme={mouvementReduit} />}
     </main>
   );

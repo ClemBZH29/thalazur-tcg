@@ -49,6 +49,12 @@ export const SAISONS = [
     id: "solstice-noir-2026",
     nom: "Le Solstice Noir",
     hote: "Mendares",
+    // La scène de la page (01/12/2026) : le portrait détouré de l'hôte, le
+    // ciel derrière l'en-tête (recadré de l'affiche de la 1.1.2, provisoire)
+    // et l'éclipse dessinée en CSS.
+    portrait: "saison/mendares.webp",
+    // Les coins du calendrier : ceux de l'ensemble du Solstice (classement).
+    scene: { ciel: "saison/ciel-solstice.webp", eclipse: true, coin: "bordures/solstice-noir-coin.png" },
     // Le thème musical de la saison (src/son/musique-solstice.js) : joué dans
     // l'onglet, et au Donjon si le joueur le garde (profil, `reglages.musiqueSaison`).
     musique: "solstice",
@@ -110,10 +116,10 @@ export const SAISONS = [
         "19 22 24 24 18 20 20  7",
         "10 16 12  5 18 20 20 23",
       ],
+      // Au téléphone, la grande porte du 25 ferme le calendrier, comme un
+      // final : le haut de l'écran revient aux petites portes, dont celle
+      // du jour (relecture du 01/12/2026).
       etroit: [
-        "25 25 25  3",
-        "25 25 25  9",
-        "25 25 25  1",
         " 6  6  4  2",
         " 6  6  4  5",
         " 7  8 13 13",
@@ -123,6 +129,9 @@ export const SAISONS = [
         "20 20 17 18",
         "24 24 19 21",
         "24 24 22 23",
+        "25 25 25  3",
+        "25 25 25  9",
+        "25 25 25  1",
       ],
     },
     // Paliers de défis réussis, versés au défi qui les atteint.

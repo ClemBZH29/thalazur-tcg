@@ -11,6 +11,7 @@ export const VOIX = {
     defiPret: ["Voilà qui est fait. La nuit vous le rendra."],
     defiFait: ["Rien d'autre ce soir. Revenez quand la lune sera passée."],
     nuit: ["La nuit du Solstice est tombée. La dernière porte vous attend."],
+    nuitOuverte: ["La dernière porte est ouverte. Le Solstice est à vous, jusqu'au bout de la nuit."],
     grace: ["Le Solstice est passé. Ce qui reste ouvert le sera jusqu'à la fin de l'année."],
   },
 };

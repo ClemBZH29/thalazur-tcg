@@ -6,19 +6,55 @@
    qui sortent de l'ordinaire.
    ------------------------------------------------------------------ */
 
-.ssn-tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 24px; margin-bottom: 20px; }
+/* ── La scène : le ciel de la saison derrière l'en-tête ─────────────
+   Le ciel (s.scene.ciel) se fond dans le sol de la page ; l'éclipse est
+   dessinée en CSS (charte : les animations en code) ; une neige légère. */
+/* Le ciel remonte jusque sous les onglets (le haut de .view : 34 px, 24 au téléphone). */
+.ssn-scene { position: relative; isolation: isolate; margin: -34px 0 20px; padding: 0 4px; overflow: hidden; }
+.ssn-ciel { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--ground) 30%, transparent) 50%, var(--ground) 100%),
+    linear-gradient(90deg, color-mix(in srgb, var(--ground) 70%, transparent) 0%, transparent 35%, transparent 75%, var(--ground) 100%),
+    var(--ssn-ciel) center 80% / cover no-repeat; }
+.ssn-neige { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(1.5px 1.5px at 10% 20%, color-mix(in srgb, var(--sol-argent) 60%, transparent), transparent),
+    radial-gradient(1px 1px at 30% 60%, color-mix(in srgb, var(--sol-argent) 50%, transparent), transparent),
+    radial-gradient(1.5px 1.5px at 55% 30%, color-mix(in srgb, var(--sol-argent) 65%, transparent), transparent),
+    radial-gradient(1px 1px at 70% 75%, color-mix(in srgb, var(--sol-argent) 50%, transparent), transparent),
+    radial-gradient(2px 2px at 85% 15%, color-mix(in srgb, var(--sol-argent) 60%, transparent), transparent);
+  background-size: 360px 360px; animation: ssn-neige 22s linear infinite; }
+@keyframes ssn-neige { to { background-position: 60px 360px; } }
+.ssn-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; padding: 72px 0 30px; }
 .ssn-tete h1 {
   margin: 0; font-family: var(--font-display); font-variation-settings: var(--wonk);
   font-size: var(--page-titre); font-weight: 600; line-height: 1.1; outline: none;
+  text-shadow: 0 2px 18px color-mix(in srgb, black 80%, transparent);
 }
-.ssn-hote { margin: 0; display: flex; align-items: baseline; gap: 10px; color: var(--ink2); }
-.ssn-nom { font-family: var(--font-display); font-weight: 600; color: var(--ink); }
-.ssn-bulle {
-  padding: 6px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--edge);
-  font-style: italic;
-}
+.ssn-sous { margin: 8px 0 0; color: var(--sol-argent); font-size: 14px; }
+.ssn-eclipse { flex: none; width: 74px; aspect-ratio: 1; border-radius: 50%; background: var(--sol-nuit);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sol-sapin) 85%, transparent), 4px -2px 0 1px color-mix(in srgb, var(--sol-rouge) 75%, transparent),
+    0 0 26px 6px color-mix(in srgb, var(--sol-sapin) 45%, transparent), 8px -4px 30px 4px color-mix(in srgb, var(--sol-rouge) 35%, transparent);
+  animation: ssn-eclipse 7s ease-in-out infinite alternate; }
+@keyframes ssn-eclipse { to { box-shadow: 0 0 0 2px var(--sol-sapin), 5px -2px 0 1px color-mix(in srgb, var(--sol-rouge) 90%, transparent),
+  0 0 34px 10px color-mix(in srgb, var(--sol-sapin) 55%, transparent), 10px -4px 40px 6px color-mix(in srgb, var(--sol-rouge) 45%, transparent); } }
+.ssn-aller { margin-left: auto; min-height: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 600;
+  border: 1px solid var(--lamp-lo); color: var(--lamp); background: color-mix(in srgb, var(--ground) 70%, transparent); }
+.ssn-aller:hover { background: color-mix(in srgb, var(--lamp) 14%, var(--ground)); }
+.ssn-aller:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-.ssn-corps { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.ssn-corps { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 26px; align-items: start; }
+
+/* Le meuble : cadre d'argent, filets nuit et houx, coins de houx (ceux de
+   l'ensemble du Solstice, bordures/solstice-noir-coin.png). */
+.ssn-calendrier { position: relative; padding: 30px 32px 22px; border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--sol-argent) 45%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sol-vert) 70%, var(--sol-nuit)), var(--sol-nuit));
+  box-shadow: inset 0 0 0 4px var(--sol-nuit), inset 0 0 0 5px color-mix(in srgb, var(--sol-rouge) 70%, transparent),
+    0 24px 60px -20px color-mix(in srgb, black 80%, transparent); }
+.ssn-coin { position: absolute; z-index: 3; width: 34px; height: 34px; pointer-events: none;
+  background: var(--ssn-coin) center / contain no-repeat; }
+.ssn-coin.hg { top: 6px; left: 6px; } .ssn-coin.hd { top: 6px; right: 6px; transform: scaleX(-1); }
+.ssn-coin.bg { bottom: 6px; left: 6px; transform: scaleY(-1); } .ssn-coin.bd { bottom: 6px; right: 6px; transform: scale(-1, -1); }
 
 /* ── Le calendrier ─────────────────────────────────────────────────
    Un calendrier de l'Avent : les numéros dans le désordre, chaque case à
@@ -28,7 +64,7 @@
    niche, jamais sur la porte. */
 
 .ssn-grille {
-  display: grid; gap: 8px;
+  display: grid; gap: 10px;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   grid-template-areas: var(--ssn-zones);
   grid-auto-rows: clamp(66px, calc((100dvh - 340px) / 6), 104px);
@@ -42,22 +78,28 @@
 /* La niche : un creux sombre, réchauffé par ce qu'il contient une fois ouvert. */
 .ssn-niche {
   position: absolute; inset: 0; border-radius: 6px; overflow: hidden;
-  background: radial-gradient(90% 90% at 50% 60%, #0a1013, #05090b);
-  box-shadow: inset 0 3px 10px rgba(0, 0, 0, .8), inset 0 0 0 1px #070c0e;
+  background: radial-gradient(90% 90% at 50% 60%, var(--ground2), var(--sol-nuit));
+  box-shadow: inset 0 3px 10px color-mix(in srgb, black 80%, transparent), inset 0 0 0 1px var(--sol-nuit);
   display: grid; place-items: center;
 }
 .ssn-case.ouverte .ssn-niche {
-  background: radial-gradient(80% 80% at 50% 55%, color-mix(in srgb, var(--lamp) 16%, #0b1114), #05090b 75%);
+  /* Une porte ouverte éclaire : la niche est la source de lumière. */
+  background: radial-gradient(70% 75% at 50% 45%, color-mix(in srgb, var(--lamp) 42%, var(--ssn-bois2)), color-mix(in srgb, var(--lamp) 8%, var(--sol-nuit)) 85%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lamp) 50%, transparent), inset 0 0 24px color-mix(in srgb, black 60%, transparent);
 }
+.ssn-niche-num { position: absolute; top: 5px; left: 8px; font-family: var(--font-display); font-weight: 700; font-size: 15px;
+  color: color-mix(in srgb, var(--sol-nuit) 65%, var(--lamp)); }
+.ssn-sachet { height: clamp(28px, 46cqh, 120px); width: auto; filter: drop-shadow(0 4px 10px color-mix(in srgb, black 70%, transparent)); }
+.ssn-sachet + .ssn-sachet { margin-left: -18cqmin; }
 .ssn-tresor { display: grid; justify-items: center; gap: 4cqmin; padding: 6px; text-align: center; }
-.ssn-objet { display: flex; justify-content: center; color: var(--lamp); filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .6)); }
+.ssn-objet { display: flex; justify-content: center; color: var(--lamp); filter: drop-shadow(0 4px 10px color-mix(in srgb, black 60%, transparent)); }
 .ssn-objet svg { width: clamp(18px, 32cqmin, 64px); height: clamp(18px, 32cqmin, 64px); }
 .ssn-objet.sachets svg + svg { margin-left: -12cqmin; }
 .ssn-objet.carte > img {
   height: 58cqh; aspect-ratio: 5 / 7; object-fit: cover; border-radius: 4px;
-  transform: rotate(-5deg); box-shadow: 0 6px 18px rgba(0, 0, 0, .7), 0 0 24px -6px var(--lamp);
+  transform: rotate(-5deg); box-shadow: 0 6px 18px color-mix(in srgb, black 70%, transparent), 0 0 24px -6px var(--lamp);
 }
-.ssn-quoi-niche { font-size: clamp(11px, 11cqmin, 17px); line-height: 1.2; color: var(--ink); font-weight: 600; }
+.ssn-quoi-niche { font-size: clamp(11px, 11cqmin, 17px); line-height: 1.2; color: var(--ink); font-weight: 600; text-shadow: 0 1px 3px color-mix(in srgb, black 80%, transparent); }
 @container (max-height: 80px) { .ssn-objet.carte > img { height: 48cqh; } }
 
 /* Le battant : une petite porte de bois peint, son panneau mouluré, ses
@@ -72,7 +114,7 @@
     linear-gradient(var(--ssn-bois), var(--ssn-bois2));
   box-shadow: inset 0 0 0 3px color-mix(in srgb, black 18%, transparent), 0 3px 8px color-mix(in srgb, black 45%, transparent);
   transform-origin: left center; backface-visibility: hidden;
-  transition: transform 1000ms cubic-bezier(.55, .02, .25, 1), opacity 280ms 720ms ease-in;
+  transition: transform 1000ms cubic-bezier(.55, .02, .25, 1), filter 400ms 600ms;
 }
 /* Le panneau mouluré. */
 .ssn-battant::before {
@@ -92,10 +134,10 @@
   position: absolute; left: 22cqmin; top: 50%; transform: translateY(-50%);
   font-family: var(--font-display); font-variation-settings: var(--wonk); font-weight: 700;
   font-size: clamp(18px, 44cqmin, 120px); line-height: 1; font-variant-numeric: lining-nums;
-  color: var(--ink2);
+  color: var(--sol-argent); text-shadow: 0 1px 0 color-mix(in srgb, black 90%, transparent), 0 -1px 0 color-mix(in srgb, white 12%, transparent);
 }
 .ssn-date {
-  position: absolute; top: 6px; right: 8px; font-size: 11px; color: var(--ink4); font-variant-numeric: tabular-nums;
+  position: absolute; top: 6px; right: 8px; font-size: 11px; color: var(--ink2); font-variant-numeric: tabular-nums;
 }
 .ssn-poignee {
   position: absolute; right: 8cqmin; top: 50%; width: clamp(5px, 7cqmin, 12px); aspect-ratio: 1; border-radius: 50%;
@@ -103,30 +145,44 @@
   box-shadow: 0 1px 2px color-mix(in srgb, black 60%, transparent);
 }
 
-/* Les portes qui cachent mieux que des PO : un liseré de l'accent rainbow. */
-.ssn-case.marquante .ssn-battant {
-  border-color: color-mix(in srgb, var(--m-rainbow) 60%, var(--ssn-bois2));
-  box-shadow: inset 0 0 0 3px color-mix(in srgb, black 18%, transparent), inset 0 0 18px -6px color-mix(in srgb, var(--m-rainbow) 60%, transparent),
-    0 3px 8px color-mix(in srgb, black 45%, transparent);
-}
+/* À venir : le bois net. */
+.ssn-case.avenir .ssn-battant { filter: brightness(.88); }
 
-.ssn-case.avenir .ssn-battant { filter: brightness(.72); }
-.ssn-case.avenir .ssn-num { color: var(--ink3); }
-.ssn-case.manquee .ssn-battant { filter: saturate(.5) brightness(.6); border-style: dashed; }
+/* Manquée (et pas rattrapable aujourd'hui) : le givre. */
+.ssn-case.manquee .ssn-battant { filter: saturate(.35) brightness(.8);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sol-argent) 14%, transparent), transparent 60%),
+    repeating-linear-gradient(90deg, transparent 0 7px, color-mix(in srgb, black 9%, transparent) 7px 8px, transparent 8px 19px),
+    linear-gradient(var(--ssn-bois), var(--ssn-bois2)); }
+.ssn-etiquette { position: absolute; left: 50%; bottom: 7%; translate: -50% 0; white-space: nowrap; pointer-events: none;
+  font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+/* Une porte trop étroite garde le pointillé ou le givre, sans le mot. */
+@container (max-width: 100px) { .ssn-etiquette { display: none; } }
+.ssn-case.manquee .ssn-etiquette { color: var(--sol-argent); opacity: .75; }
+.ssn-case.rattraper .ssn-etiquette { color: var(--lamp); }
 
-/* Ce qui attend un geste : la seule lumière chaude du calendrier. */
-.ssn-case.ouvrable .ssn-battant {
-  cursor: pointer; border-color: var(--lamp);
-  box-shadow: inset 0 0 0 3px color-mix(in srgb, black 18%, transparent), 0 0 0 1px color-mix(in srgb, var(--lamp) 45%, transparent), 0 0 24px -6px var(--lamp);
-}
-.ssn-case.ouvrable .ssn-num { color: var(--lamp); }
-.ssn-case.ouvrable .ssn-battant:hover { transform: rotateY(-12deg); transition-duration: 450ms; }
-/* La lumière qui filtre par l'entrebâillement, au survol. */
-.ssn-case.ouvrable:hover .ssn-niche { box-shadow: inset 0 3px 10px color-mix(in srgb, black 80%, transparent), inset -8px 0 22px -10px var(--lamp); }
+/* Ce qui attend un geste. La porte du jour : halo, ruban, elle bat doucement. */
+.ssn-case.ouvrable .ssn-battant { cursor: pointer; }
 .ssn-case.ouvrable .ssn-battant:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ssn-case.jour { z-index: 2; }
+.ssn-case.jour.ouvrable .ssn-battant { border-color: var(--lamp);
+  box-shadow: 0 0 0 2px var(--lamp), 0 0 34px 4px color-mix(in srgb, var(--lamp) 55%, transparent);
+  animation: ssn-appel 2400ms ease-in-out infinite; }
+.ssn-case.jour.ouvrable .ssn-num { color: var(--lamp); text-shadow: 0 0 18px color-mix(in srgb, var(--lamp) 70%, transparent), 0 1px 0 black; }
+@keyframes ssn-appel { 50% { box-shadow: 0 0 0 2px var(--lamp), 0 0 46px 8px color-mix(in srgb, var(--lamp) 65%, transparent); } }
+.ssn-ruban { position: absolute; top: -11px; left: 50%; translate: -50% 0; z-index: 4; white-space: nowrap; pointer-events: none;
+  background: var(--lamp); color: var(--sol-nuit); font-weight: 700; font-size: 11px; letter-spacing: .05em; text-transform: uppercase;
+  padding: 3px 10px; border-radius: 4px; box-shadow: 0 3px 10px color-mix(in srgb, black 55%, transparent); }
+/* À rattraper : le pointillé de la lampe, sans halo. */
+.ssn-case.rattraper .ssn-battant { outline: 1.5px dashed var(--lamp); outline-offset: -1px; }
+.ssn-case.rattraper .ssn-num { color: var(--ink); }
+/* Le survol entrouvre la porte, la lumière filtre. */
+.ssn-case.ouvrable .ssn-battant:hover { transform: rotateY(-26deg); transition-duration: 450ms; }
+.ssn-case.ouvrable:hover .ssn-niche { box-shadow: inset 0 0 0 1px var(--lamp), inset 0 0 30px color-mix(in srgb, var(--lamp) 50%, transparent); }
 
 /* Ouverte : le battant a pivoté hors de la niche. */
-.ssn-case.ouverte .ssn-battant { transform: rotateY(-104deg); opacity: 0; pointer-events: none; }
+.ssn-case.ouverte .ssn-battant { transform: rotateY(-80deg); filter: brightness(.7); pointer-events: none; animation: none; outline: none;
+  box-shadow: 0 6px 14px -6px color-mix(in srgb, black 80%, transparent); }
+.ssn-case.ouverte .ssn-num, .ssn-case.ouverte .ssn-etiquette { opacity: 0; }
 .ssn-tresor { position: relative; }
 .ssn-case.neuve .ssn-tresor { animation: ssn-tresor 700ms 560ms both cubic-bezier(.2, .9, .3, 1.2); }
 .ssn-case.neuve .ssn-niche { animation: ssn-lueur 1400ms 450ms both ease-out; }
@@ -178,17 +234,37 @@
   20% { box-shadow: inset 0 0 40px 6px color-mix(in srgb, var(--ink) 55%, transparent), 0 0 40px 4px color-mix(in srgb, var(--m-rainbow) 60%, transparent); }
 }
 @keyframes ssn-tresor { from { opacity: 0; transform: scale(.7) translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes ssn-lueur { 0% { box-shadow: inset 0 3px 10px rgba(0, 0, 0, .8), 0 0 0 0 var(--lamp); } 35% { box-shadow: inset 0 3px 10px rgba(0, 0, 0, .8), 0 0 30px 2px color-mix(in srgb, var(--lamp) 55%, transparent); } }
+@keyframes ssn-lueur { 0% { filter: brightness(2.2); } 100% { filter: brightness(1); } }
 
-.ssn-page.calme .ssn-battant { transition: none; }
+.ssn-page.calme .ssn-battant { transition: none; animation: none; }
+.ssn-page.calme .ssn-neige, .ssn-page.calme .ssn-eclipse { animation: none; }
 .ssn-page.calme .ssn-tresor, .ssn-page.calme .ssn-niche, .ssn-page.calme .ssn-case { animation: none !important; }
 .ssn-page.calme .ssn-rayons, .ssn-page.calme .ssn-eclats { display: none; }
 
-.ssn-note { margin: 12px 0 0; font-size: 14px; color: var(--ink3); }
+.ssn-legende { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin: 16px 18px 0; font-size: 12px; color: var(--ink3); }
+.ssn-legende i { display: inline-block; width: 14px; height: 10px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
+.ssn-legende .l-jour { background: var(--lamp); }
+.ssn-legende .l-rattraper { border: 1px dashed var(--lamp); }
+.ssn-legende .l-manquee { background: color-mix(in srgb, var(--sol-argent) 30%, var(--ssn-bois2)); }
+.ssn-note { flex-basis: 100%; margin: 0; font-size: 14px; color: var(--ink); }
+.ssn-note:empty { display: none; }
+.ssn-note b { color: var(--lamp); font-weight: 600; }
 
 /* ── Le défi et les paliers ────────────────────────────────────────── */
 
 .ssn-cote { display: grid; gap: 16px; }
+/* L'hôte : son portrait détouré, sa bulle accrochée à lui. */
+.ssn-hote { display: grid; grid-template-columns: 128px 1fr; align-items: end; min-height: 236px; margin: 0; }
+.ssn-hote.sans-portrait { grid-template-columns: 1fr; min-height: 0; }
+.ssn-hote-portrait { width: 128px; height: 236px; object-fit: cover; object-position: 50% 0;
+  -webkit-mask-image: linear-gradient(180deg, black 82%, transparent); mask-image: linear-gradient(180deg, black 82%, transparent);
+  filter: drop-shadow(0 8px 16px color-mix(in srgb, black 65%, transparent)); }
+.ssn-bulle { position: relative; align-self: center; margin: 0 0 0 4px; padding: 12px 14px; border-radius: 12px;
+  background: var(--panel); border: 1px solid var(--edge-hi); }
+.ssn-hote:not(.sans-portrait) .ssn-bulle::before { content: ""; position: absolute; left: -7px; top: 26px; width: 12px; height: 12px;
+  background: var(--panel); border-left: 1px solid var(--edge-hi); border-bottom: 1px solid var(--edge-hi); transform: rotate(45deg); }
+.ssn-bulle b { display: block; margin-bottom: 4px; font-family: var(--font-display); font-size: 14px; color: var(--ink); }
+.ssn-bulle span { font-style: italic; color: var(--ink2); line-height: 1.45; }
 .ssn-defi, .ssn-paliers, .ssn-fin {
   margin: 0; padding: 16px 18px; border-radius: 10px; background: var(--panel); border: 1px solid var(--edge);
 }
@@ -207,11 +283,18 @@
   border: 1px solid var(--edge-ui); background: transparent; color: var(--ink); font: inherit; font-weight: 600;
   cursor: pointer; text-decoration: none;
 }
-.ssn-btn.principal { background: var(--lamp); border-color: var(--lamp); color: #241704; }
+.ssn-btn.principal { background: var(--lamp); border-color: var(--lamp); color: var(--sol-nuit); }
 .ssn-echeance { margin: 8px 0 0; display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--ink4); }
 
 .ssn-reussis { margin: 0 0 10px; color: var(--ink2); }
-.ssn-reussis strong { font-family: var(--font-display); font-size: 22px; color: var(--m-rainbow); font-variant-numeric: tabular-nums; }
+.ssn-reussis strong { font-family: var(--font-display); font-size: 22px; color: var(--sol-argent); font-variant-numeric: tabular-nums; }
+.ssn-paliers-jauge { position: relative; height: 8px; margin: 4px 0 16px; border-radius: 4px; background: var(--ground2); }
+.ssn-paliers-jauge span { position: absolute; inset: 0; border-radius: 4px; transform-origin: left; transition: transform 500ms ease-out;
+  background: linear-gradient(90deg, var(--sol-sapin), var(--sol-argent)); }
+.ssn-paliers-jauge i { position: absolute; top: -4px; width: 16px; height: 16px; translate: -50% 0; border-radius: 50%;
+  background: var(--ground2); border: 1px solid var(--edge-ui); }
+.ssn-paliers-jauge i:last-child { translate: -100% 0; }
+.ssn-paliers-jauge i.atteint { background: var(--lamp); border-color: var(--lamp); }
 .ssn-paliers ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .ssn-paliers li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink3); }
 .ssn-paliers li.atteint { color: var(--ink); }
@@ -223,17 +306,25 @@
 .ssn-paliers li.atteint .ssn-seuil { border-color: var(--lamp); color: var(--lamp); }
 .ssn-fin { color: var(--ink2); }
 
+/* Sous 900 px, le calendrier d'abord : la porte du jour dans le premier
+   écran. Sous 720 px (charte), la grille à quatre colonnes. */
 @media (max-width: 900px) {
   .ssn-corps { grid-template-columns: 1fr; }
-  .ssn-cote { order: -1; }
 }
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .ssn-grille {
-    gap: 6px; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px; grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-areas: var(--ssn-zones-etroit); grid-auto-rows: 76px;
   }
+  .ssn-calendrier { padding: 18px 14px 18px; }
+  .ssn-legende { margin: 14px 22px 0; }
   .ssn-date { display: none; }
-  .ssn-hote { flex-direction: column; gap: 6px; }
+  .ssn-scene { margin-top: -24px; }
+  .ssn-tete { padding: 34px 0 20px; }
+  .ssn-eclipse { width: 54px; }
+  .ssn-aller { margin-left: 0; }
+  .ssn-ruban { font-size: 10.5px; letter-spacing: 0; }
+  .ssn-ruban { padding: 2px 6px; top: -9px; }
 }
 
 /* ── Version d'essai ───────────────────────────────────────────────
@@ -266,37 +357,52 @@
 @container (max-height: 80px) { .ssn-face { height: 48cqh; } }
 
 /* ── La chasse aux Kobolds ──────────────────────────────────────────
-   Sous les défis : la jauge commune, ses paliers, la part du joueur. */
-.ssn-chasse { margin: 0; padding: 16px 18px; border-radius: 10px; background: var(--panel); border: 1px solid var(--edge); }
-.ssn-chasse h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: 18px; font-weight: 600; }
-.ssn-chasse-total { margin: 0 0 10px; color: var(--ink2); }
-.ssn-chasse-total strong { font-family: var(--font-display); font-size: 22px; color: var(--sol-rouge); font-variant-numeric: tabular-nums; }
-.ssn-chasse-jauge { position: relative; height: 10px; margin: 0 0 14px; border-radius: 5px; background: var(--ground2); }
-.ssn-chasse-jauge span {
-  position: absolute; inset: 0; border-radius: 5px; transform-origin: left; transition: transform 800ms ease-out;
-  background: linear-gradient(90deg, var(--sol-sapin), var(--sol-rouge));
-}
-.ssn-chasse-jauge i {
-  position: absolute; top: -3px; width: 2px; height: 16px; margin-left: -1px; border-radius: 1px;
-  background: var(--ink4);
-}
-.ssn-chasse-jauge i.atteint { background: var(--lamp); }
-.ssn-chasse ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-.ssn-chasse li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink3); min-height: 32px; }
-.ssn-chasse li.atteint { color: var(--ink); }
-.ssn-chasse li svg { color: var(--lamp); flex: none; }
-.ssn-chasse-seuil {
-  flex: none; min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink2);
-}
-.ssn-chasse li.atteint .ssn-chasse-seuil { color: var(--lamp); }
-.ssn-chasse-quoi { flex: 1; display: grid; gap: 2px; }
-.ssn-chasse-quoi em { font-size: 12.5px; color: var(--ink4); }
-.ssn-chasse-quoi b { display: block; }
-.ssn-chasse li.coffre .ssn-chasse-quoi b { color: var(--ssn-laiton); }
-.ssn-btn.petit { min-height: 32px; padding: 0 12px; font-size: 13px; }
-.ssn-chasse-moi { margin: 12px 0 4px; font-size: 13px; color: var(--ink2); }
+   En bandeau sous le calendrier : le Kobold, la jauge en un segment par
+   palier, le prochain palier en clair, l'aide derrière un « ? ». */
+.ssn-chasse { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 22px; align-items: center; margin: 26px 0 0;
+  padding: 20px 24px; border-radius: 12px; border: 1px solid var(--edge);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--sol-rouge) 10%, var(--panel)), var(--panel) 40%); }
+.ssn-chasse-portrait { width: 120px; height: 150px; border-radius: 10px; object-fit: cover; object-position: 50% 15%;
+  transform: rotate(-3deg); box-shadow: 0 0 0 1px var(--sol-argent), 0 8px 20px color-mix(in srgb, black 60%, transparent); }
+.ssn-chasse h2 { margin: 0 0 4px; font-family: var(--font-display); font-size: 20px; font-weight: 600; }
+.ssn-chasse-total { margin: 0 0 14px; color: var(--ink2); }
+.ssn-chasse-total strong { font-family: var(--font-display); font-size: 26px; color: var(--sol-rouge); font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 14px color-mix(in srgb, var(--sol-rouge) 50%, transparent); }
+.ssn-chasse-paliers { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.ssn-chasse-paliers li { display: grid; align-content: start; gap: 4px; font-size: 13px; color: var(--ink3); }
+.ssn-chasse-seg { display: block; height: 12px; border-radius: 3px; overflow: hidden; background: var(--ground2); box-shadow: inset 0 0 0 1px var(--edge); }
+.ssn-chasse-seg span { display: block; height: 100%; transform-origin: left; transition: transform 800ms ease-out;
+  background: linear-gradient(90deg, var(--sol-rouge), color-mix(in srgb, var(--sol-rouge) 60%, var(--lamp))); }
+.ssn-chasse-seuil { margin-top: 4px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ssn-chasse-paliers li.atteint .ssn-chasse-seuil { color: var(--lamp); }
+.ssn-chasse-paliers li.atteint { color: var(--ink2); }
+.ssn-chasse-quoi { display: grid; gap: 2px; line-height: 1.35; }
+.ssn-chasse-quoi em { font-size: 12px; color: var(--ink4); }
+.ssn-chasse-quoi b { display: block; color: var(--ssn-laiton); }
+.ssn-chasse-fait { display: inline-flex; gap: 4px; align-items: center; color: var(--lamp); font-size: 12px; }
+.ssn-chasse-paliers .ssn-btn { justify-self: start; margin-top: 4px; }
+.ssn-chasse-pied { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; margin-top: 14px; font-size: 13px; color: var(--ink2); }
+.ssn-chasse-prochain { color: var(--ink); }
+.ssn-chasse-prochain b { color: var(--sol-rouge); font-variant-numeric: tabular-nums; }
 .ssn-chasse-moi b { color: var(--ink); font-variant-numeric: tabular-nums; }
-.ssn-chasse-aide { margin: 0; font-size: 12.5px; color: var(--ink4); line-height: 1.5; }
+.ssn-aide { position: relative; }
+.ssn-aide summary { list-style: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  border: 1px solid var(--edge-ui); color: var(--ink2); cursor: pointer; font-size: 12px; }
+.ssn-aide summary::-webkit-details-marker { display: none; }
+.ssn-aide summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ssn-aide p { position: absolute; z-index: 5; bottom: calc(100% + 8px); right: -10px; width: min(300px, 80vw); margin: 0; padding: 10px 12px;
+  border-radius: 8px; background: var(--panel2); border: 1px solid var(--edge-hi); font-size: 12px; line-height: 1.5; color: var(--ink2); }
+@media (max-width: 900px) {
+  .ssn-chasse { grid-template-columns: 1fr; padding: 18px; }
+  .ssn-chasse-portrait { display: none; }
+  .ssn-chasse-paliers { grid-template-columns: 1fr; }
+  .ssn-chasse-paliers li { grid-template-columns: minmax(0, 1fr) 64px; column-gap: 10px; }
+  .ssn-chasse-seuil { grid-column: 2; grid-row: 1; margin: 0; text-align: right; }
+  .ssn-chasse-quoi, .ssn-chasse-fait, .ssn-chasse-paliers .ssn-btn { grid-column: 1 / -1; }
+  .ssn-aide p { right: auto; left: -10px; }
+}
+.ssn-btn.petit { min-height: 32px; padding: 0 12px; font-size: 13px; }
+.ssn-chasse-moi b { color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* ── Le Coffre de Mendares ──────────────────────────────────────────
    Le dernier palier, ouvert en grand : le coffre tombe et tremble
