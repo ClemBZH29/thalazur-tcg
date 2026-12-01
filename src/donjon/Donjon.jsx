@@ -399,7 +399,7 @@ export function reliquesVues(partie) {
 function Socle({ partie, calme }) {
   const e = (partie.source?.effets || []).find((x) => x.mec === "socle");
   if (!e) return null;
-  const n = partie.socle || 0;
+  const n = partie.socleVu ?? (partie.socle || 0);
   const coups = partie.socleCoups || 0;
   const mult = String(Math.round(e.val * 100) / 100).replace(".", ",");
   return (

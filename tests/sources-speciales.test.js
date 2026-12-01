@@ -34,13 +34,16 @@ describe("en descente", () => {
     const equipe = POOLS.allies.filter((c) => c.tier === "commun").slice(0, 4);
     const p = creerPartie({ equipe, graine: 3, jour: "x", pools: POOLS, mode: "infini", source: source("triple-socle", 100) });
     let C = demarrerCombat(p, "combat", tirage(1), POOLS);
-    const crits = [];
+    const crits = [], vus = [];
     for (let i = 0; i < 5; i++) {
       const m = C.ennemis[0]; m.pv = m.pvMax = 999; m.ko = false;
       const res = resoudre(p, C, p.equipe[0], "attaque", m, tirage(50 + i));
       crits.push(res.effets.some((e) => e.cls === "crit"));
+      vus.push(p.socleVu);
     }
     expect(crits.slice(0, 3)).toEqual([false, false, true]);
+    // Le compteur montre 1, 2, puis 3 au coup critique, et repart à 1.
+    expect(vus).toEqual([1, 2, 3, 1, 2]);
     expect(p.socle).toBe(2);
     C = demarrerCombat(p, "combat", tirage(2), POOLS);
     const m = C.ennemis[0]; m.pv = m.pvMax = 999;
