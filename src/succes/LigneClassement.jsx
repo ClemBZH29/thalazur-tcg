@@ -47,7 +47,7 @@ export default function LigneClassement({
         {badges.map((d) => <span key={d} className="joueur-primaute">★ {d}</span>)}
       </span>
       {colonnes.map((c) => (
-        <span key={c.id} role="cell" className={`cl-nb${c.id === colonne ? " actif" : ""}`}>
+        <span key={c.id} role="cell" className={`cl-nb${c.id === colonne ? " actif" : ""}${c.id === "etage" ? " cl-etage" : ""}`}>
           {c.txt(c.val(l))}
           {/* L'équipe du record, derrière un signet (1.1.2). */}
           {c.id === "etage" && l.equipe && !mini && (
