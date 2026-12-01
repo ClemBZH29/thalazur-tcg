@@ -63,7 +63,7 @@ export const MECANIQUES = {
   vengeance: { nom: "Vengeance", base: 1, entier: true, plafond: 4, texte: (v) => `+${v} ATQ aux autres chaque fois qu'un des leurs tombe` },
   // Les mécaniques propres à un lieu (SPECIALES) : jamais d'une relique.
   socle: { nom: "Trois appuis", pour: "a", special: true,
-    texte: (v) => `un coup sur trois de l'équipe est critique, dégâts ×${String(Math.round(v * 100) / 100).replace(".", ",")}` },
+    texte: (v) => `une action sur trois de l'équipe est critique, tous ses coups compris, dégâts ×${String(Math.round(v * 100) / 100).replace(".", ",")}` },
   vue: { nom: "Longue-vue", pour: "a", special: true,
     texte: (v, et) => `${v >= VUE_TOUT ? "toutes les salles de l'étage" : `les salles jusqu'à ${v} pas devant vous`} montrent ${et ? "la relique qu'elles cachent" : "si elles cachent une relique"}` },
   marais: { nom: "Enfants du marais", pour: "a", special: true,

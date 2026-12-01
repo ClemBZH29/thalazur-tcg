@@ -959,10 +959,12 @@ Demandés par Clément, mesurés par `node scripts/audit-sources.mjs`
 (`SPECIALES`, src/donjon/pouvoirs.js). La source se choisit désormais avant
 l'équipe.
 
-- **Triple-Socle** (peu commune, remplace Second souffle) : un coup sur trois
-  de l'équipe est critique, au multiplicateur du lieu (×2 au niveau 1, ×3 au
-  niveau 100, ×4 étoilé). Le compteur est celui de toute l'équipe, ne compte
-  que les coups qui touchent, et court d'un combat à l'autre
+- **Triple-Socle** (peu commune, remplace Second souffle) : une action sur
+  trois de l'équipe est critique, tous ses coups compris, au multiplicateur du
+  lieu (×2 au niveau 1, ×3 au niveau 100, ×4 étoilé). Le compteur est celui de
+  toute l'équipe et compte des actions, pas des cibles (01/12/2026 : une vague
+  sur trois ennemis avançait de trois socles). Une action n'avance que si
+  l'un de ses coups touche, et court d'un combat à l'autre
   (`partie.socle`) ; en combat, trois socles s'allument et le critique
   s'annonce. Le multiplicateur pèse peu, la fréquence fait l'essentiel.
 - **Observatoire Sud** (peu commune, remplace Repérage) : la carte montre les

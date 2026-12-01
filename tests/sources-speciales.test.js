@@ -30,6 +30,33 @@ describe("les valeurs", () => {
 });
 
 describe("en descente", () => {
+  test("Triple-Socle : le compteur compte des actions, pas des cibles", () => {
+    const equipe = POOLS.allies.filter((c) => c.tier === "commun").slice(0, 4);
+    const p = creerPartie({ equipe, graine: 5, jour: "x", pools: POOLS, mode: "infini", source: source("triple-socle", 100) });
+    const C = demarrerCombat(p, "combat", tirage(1), POOLS);
+    const ennemis = () => C.ennemis.filter((e) => !e.ko);
+    expect(ennemis().length).toBeGreaterThan(1);
+    const remonter = () => { for (const e of C.ennemis) { e.pv = e.pvMax = 999; e.ko = false; e.voile = 0; e.fumee = 0; } };
+    const touches = (res) => res.effets.filter((e) => e.degats > 0 && e.par === "a");
+    // Une vague sur plusieurs ennemis : un seul socle.
+    remonter();
+    const v1 = resoudre(p, C, p.equipe[0], "vague", null, tirage(11));
+    expect(touches(v1).length).toBeGreaterThan(1);
+    expect(p.socleVu).toBe(1);
+    remonter();
+    resoudre(p, C, p.equipe[1], "attaque", C.ennemis[0], tirage(12));
+    expect(p.socleVu).toBe(2);
+    // La troisième action, une vague : tous ses coups sont critiques.
+    remonter();
+    const v3 = resoudre(p, C, p.equipe[2], "vague", null, tirage(13));
+    expect(p.socleVu).toBe(3);
+    expect(touches(v3).length).toBeGreaterThan(1);
+    expect(touches(v3).every((e) => e.cls === "crit")).toBe(true);
+    remonter();
+    resoudre(p, C, p.equipe[3], "attaque", C.ennemis[0], tirage(14));
+    expect(p.socleVu).toBe(1);
+  });
+
   test("Triple-Socle : un coup sur trois de l'équipe est critique, le compteur survit au combat", () => {
     const equipe = POOLS.allies.filter((c) => c.tier === "commun").slice(0, 4);
     const p = creerPartie({ equipe, graine: 3, jour: "x", pools: POOLS, mode: "infini", source: source("triple-socle", 100) });
