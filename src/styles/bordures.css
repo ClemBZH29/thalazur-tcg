@@ -42,7 +42,7 @@
   box-shadow: inset 0 0 0 3px var(--sal-vert), inset 0 0 0 4px color-mix(in srgb, var(--sal-or) 55%, transparent);
   background: linear-gradient(90deg, var(--panel) 30%, var(--sal-vert2) 100%);
   /* 30 px à gauche et non les 22 de la maquette : le rang passait sous l'ornement. */
-  padding-left: 30px; padding-right: 30px; }
+  padding-left: var(--cl-marge-g, 30px); padding-right: var(--cl-marge-d, 30px); }
 .bord-salamangre .orn { height: 21px; }
 .bord-salamangre .orn.hd { transform: scaleX(-1); }
 .bord-salamangre .orn.bg { transform: scaleY(-1); }
@@ -66,7 +66,7 @@
     radial-gradient(1px 1px at 86% 36%, white, transparent), radial-gradient(1.5px 1.5px at 92% 78%, var(--cel-nom), transparent),
     radial-gradient(1px 1px at 58% 88%, var(--cel-glace), transparent), radial-gradient(1px 1px at 97% 14%, white, transparent),
     linear-gradient(90deg, var(--panel) 25%, var(--cel-nuit2) 100%);
-  padding-left: 28px; padding-right: 36px; }
+  padding-left: var(--cl-marge-g, 28px); padding-right: var(--cl-marge-d, 36px); }
 .bord-voute-celeste .orn { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--cel-glace) 50%, transparent)); }
 .cl-ligne.typo-voute-celeste .joueur { font-family: "Cinzel Decorative", Georgia, serif; font-weight: 700; font-size: 17px;
   letter-spacing: .03em; line-height: 1.1; color: var(--cel-nom);
@@ -84,7 +84,7 @@
   box-shadow: inset 0 0 0 2px var(--inf-suie), inset 0 0 0 3px color-mix(in srgb, var(--inf-braise) 85%, transparent),
     inset 0 0 18px color-mix(in srgb, var(--inf-braise) 18%, transparent);
   background: linear-gradient(90deg, var(--panel) 25%, var(--inf-suie2) 100%);
-  padding-left: 30px; padding-right: 38px; }
+  padding-left: var(--cl-marge-g, 30px); padding-right: var(--cl-marge-d, 38px); }
 .bord-chaines-infernales .bord-fond { position: absolute; inset: 0; left: 35%; z-index: -1;
   pointer-events: none; background: center / cover no-repeat; opacity: .22; mix-blend-mode: screen;
   -webkit-mask-image: linear-gradient(90deg, transparent, black 45%); mask-image: linear-gradient(90deg, transparent, black 45%); }
@@ -105,7 +105,7 @@
   border: 1px solid var(--sol-argent);
   box-shadow: inset 0 0 0 3px var(--sol-nuit), inset 0 0 0 4px color-mix(in srgb, var(--sol-rouge) 80%, transparent);
   background: linear-gradient(90deg, var(--panel) 30%, var(--sol-vert) 100%);
-  padding-left: 32px; padding-right: 34px; }
+  padding-left: var(--cl-marge-g, 32px); padding-right: var(--cl-marge-d, 34px); }
 .bord-solstice-noir .orn { width: 22px; height: 22px; }
 .bord-solstice-noir .orn.hd { transform: scaleX(-1); }
 .bord-solstice-noir .orn.bg { transform: scaleY(-1); }
