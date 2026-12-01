@@ -49,7 +49,7 @@ export const NOTES = [
             points: [
               { titre: "Quatre lieux changent de pouvoir", large: true, liste: [
                 ["Grand Marais", "la relique d'un gardien change de camp et se bat pour vous le temps du combat, même en neuvième. Niveau 100 : celles des mimiques aussi. Étoilé : celles de tous les adversaires."],
-                ["Triple-Socle", "un coup sur trois de l'équipe est critique et le compteur passe d'un combat à l'autre."],
+                ["Triple-Socle", "une action sur trois de l'équipe est critique, tous ses coups compris. Le compteur passe d'un combat à l'autre."],
                 ["Observatoire Sud", "la carte montre les salles qui cachent une relique. Étoilé : laquelle."],
                 ["Grandes Ruines Centrales", "une équipe de communes seulement prend une place de plus (deux, étoilées) et frappe plus fort."],
               ] },

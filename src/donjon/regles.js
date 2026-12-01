@@ -1070,20 +1070,28 @@ function frapper(partie, att, cible, mult, r, perce = false, C = null) {
   let crit = false;
   if (att.role === "fourbe" && r() < 0.25) { d *= 2; crit = true; }
   else if (ma.crit && r() < ma.crit) { d *= 2; crit = true; signaler(partie, C, att.camp, "crit", { uid: att.uid, cible: cible.uid }); }
-  // Triple-Socle : un coup sur trois de l'équipe est critique, au multiplicateur
-  // du lieu. Le compteur est celui de toute l'équipe et court d'un combat à
-  // l'autre (`partie.socle`). Un coup déjà critique passe à ce multiplicateur.
+  // Triple-Socle : une action sur trois de l'équipe est critique, au
+  // multiplicateur du lieu. Le compteur compte des **actions**, pas des
+  // cibles (01/12/2026) : un geste qui frappe trois ennemis, ou trois fois,
+  // avance d'un socle, et tous ses coups sont critiques quand il tombe sur le
+  // troisième. Le compteur est celui de toute l'équipe et court d'un combat à
+  // l'autre (`partie.socle`). Un coup déjà critique passe au multiplicateur.
+  // Un coup esquivé ne compte pas : c'est le premier coup porté de l'action
+  // qui la fait avancer (`C.socleAction`, remis à zéro par `resoudre`).
   let socle = false;
-  if (att.camp === "a" && ma.socle) {
-    partie.socle = ((partie.socle || 0) + 1) % 3;
-    // Ce que montre le compteur : le coup critique allume le troisième socle
-    // (et non zéro), le coup suivant repart du premier (01/12/2026).
-    partie.socleVu = partie.socle || 3;
-    if (partie.socle === 0) {
-      d *= crit ? ma.socle / 2 : ma.socle; crit = true; socle = true;
-      partie.socleCoups = (partie.socleCoups || 0) + 1;
-      signaler(partie, C, att.camp, "socle", { uid: att.uid, cible: cible.uid, valeur: ma.socle });
+  if (att.camp === "a" && ma.socle && C) {
+    if (C.socleAction == null) {
+      partie.socle = ((partie.socle || 0) + 1) % 3;
+      // Ce que montre le compteur : l'action critique allume le troisième
+      // socle (et non zéro), la suivante repart du premier.
+      partie.socleVu = partie.socle || 3;
+      C.socleAction = partie.socle === 0;
+      if (C.socleAction) {
+        partie.socleCoups = (partie.socleCoups || 0) + 1;
+        signaler(partie, C, att.camp, "socle", { uid: att.uid, cible: cible.uid, valeur: ma.socle });
+      }
     }
+    if (C.socleAction) { d *= crit ? ma.socle / 2 : ma.socle; crit = true; socle = true; }
   }
   if (cible.marque > 0) d *= 1 + (cible.marqueVal || 0.5);
   // Les bonus de dégâts conditionnels : chacun se signale quand il joue.
@@ -1168,6 +1176,7 @@ export function resoudre(partie, C, u, geste, cible, r) {
   const etoile = K && etoileSur(u, geste);
   const p = etoile ? ETOILE.puissance : 1;
   C.pouvoirs = [];
+  C.socleAction = null; // Triple-Socle : cette action n'a encore rien porté (frapper)
   const siens = vivants(u.camp === "a" ? partie.equipe : C.ennemis);
   const enFace = vivants(u.camp === "a" ? C.ennemis : partie.equipe);
   let renvoiTotal = 0;
