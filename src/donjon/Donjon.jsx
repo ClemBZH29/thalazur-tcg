@@ -58,13 +58,24 @@ const pourcent = (x) => `${Math.round(x * 100)} %`;
  * sortie si le gardien venait de tomber ; les autres écrans ne se sauvent pas.
  */
 const ecranDe = (p) => (!p ? "preparation" : p.ecran === "sortie" ? "sortie" : p.combat ? "combat" : p.rencontre ? "rencontre" : "carte");
+/**
+ * Les reliques des descentes d'un joueur : celles de tous, plus ses artéfacts
+ * promo (la Caisse de vin du Tratoë). Elles servent à **chaque** tirage de
+ * relique de la descente : premier étage, étages suivants, rencontres. Les
+ * étages suivants et l'écho tiraient dans les reliques communes seulement,
+ * et la Caisse ne pouvait tomber qu'au premier étage (01/12/2026).
+ */
+const reliquesDe = (collections) => [
+  ...POOLS.artefacts,
+  ...POOLS.promo.artefacts.filter((c) => (collections?.[c.ext]?.[c.id]?.normale || 0) > 0),
+];
 /** La rencontre d'une salle, rebâtie de sa graine : même texte, mêmes choix, mêmes issues. */
-function monterRencontre(p) {
+function monterRencontre(p, artefacts = POOLS.artefacts) {
   const { id, graine } = p.rencontre;
   const e = RENCONTRES.find((x) => x.id === id);
   const n = p.plan.noeuds[p.noeud];
   if (!e || !n) return null;
-  return { e, texte: e.texte(n.lieu.nom), choix: e.choix(p, { r: tirage(graine), pools: POOLS }) };
+  return { e, texte: e.texte(n.lieu.nom), choix: e.choix(p, { r: tirage(graine), pools: { ...POOLS, artefacts } }) };
 }
 const bonusTexte = (t) => {
   const b = BONUS_ARTEFACT[t] || BONUS_ARTEFACT.commun;
@@ -519,7 +530,7 @@ export default function Donjon({ jeu }) {
     const id = setTimeout(() => setBandeau(null), 2800);
     return () => clearTimeout(id);
   }, [bandeau]);
-  const [rencontre, setRencontre] = useState(() => (partieRef.current?.rencontre ? monterRencontre(partieRef.current) : null));
+  const [rencontre, setRencontre] = useState(() => (partieRef.current?.rencontre ? monterRencontre(partieRef.current, reliquesDe(etat.collections)) : null));
   const [fin, setFin] = useState(null);
   const [strategie, setStrategie] = useState("manuel");
   // La dernière stratégie automatique choisie : le bouton Auto y revient.
@@ -574,7 +585,7 @@ export default function Donjon({ jeu }) {
       allies: [...POOLS.allies, ...POOLS.promo.allies].filter(possede).sort(tri),
       lieux: [...POOLS.lieux, ...POOLS.promo.lieux].filter(possede).sort(triLieu),
       // Les reliques des descentes de ce joueur : celles de tous, plus ses artéfacts promo.
-      artefacts: [...POOLS.artefacts, ...POOLS.promo.artefacts.filter(possede)],
+      artefacts: reliquesDe(etat.collections),
     };
   }, [etat.collections]);
   const pools = useMemo(() => ({ ...POOLS, artefacts: collection.artefacts }), [collection]);
@@ -698,7 +709,7 @@ export default function Donjon({ jeu }) {
       setResultat(R);
     } else {
       p.rencontre = { id: tirerRencontre(p, r).id, graine: nouvelleGraine() };
-      setRencontre(monterRencontre(p));
+      setRencontre(monterRencontre(p, pools.artefacts));
       // Autel et voyageur blessé ont leur son ; les autres rencontres, le parchemin.
       Son.jouer({ autel: "donjon.rencontre.autel", blesse: "donjon.rencontre.recrue" }[p.rencontre.id] || "donjon.rencontre.autre");
       return aller("rencontre");
@@ -831,7 +842,7 @@ export default function Donjon({ jeu }) {
         const p = structuredClone(donjon.partie);
         partieRef.current = p;
         setResultat(null); setFin(null); setGeste(null); setChoix([]);
-        setRencontre(p.rencontre ? monterRencontre(p) : null);
+        setRencontre(p.rencontre ? monterRencontre(p, pools.artefacts) : null);
         setEcran(ecranDe(p));
       }
       return;
@@ -840,7 +851,7 @@ export default function Donjon({ jeu }) {
     if (donjon.partie && ecran === "preparation") {
       const p = structuredClone(donjon.partie);
       partieRef.current = p;
-      setRencontre(p.rencontre ? monterRencontre(p) : null);
+      setRencontre(p.rencontre ? monterRencontre(p, pools.artefacts) : null);
       setEcran(ecranDe(p));
     }
   }, [idEnregistree, pasEnregistre]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1796,7 +1807,7 @@ export default function Donjon({ jeu }) {
               {ecran === "sortie" ? (
                 <ChoixSortie po={poDuSac(partie.sac, partie)} infini={infini} dernier={dernier} etageSuivant={partie.etage + 1}
                   onRemonter={() => terminer("sortie")}
-                  onDescendre={() => { descendre(partie, POOLS); sonEtage(partie.etage); setSurvol(null); setResultat(null); aller("carte"); }} />
+                  onDescendre={() => { descendre(partie, pools); sonEtage(partie.etage); setSurvol(null); setResultat(null); aller("carte"); }} />
               ) : (
                 <>
                   <button className="btn" type="button" onClick={() => aller("carte")}>Retour à la carte</button>
