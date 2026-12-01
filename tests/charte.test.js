@@ -32,8 +32,8 @@ import { PAGES, imagesDePage, vagues } from "../src/lib/prechargement.js";
 const PLAFONDS = {
   // Couleurs écrites en dur hors de tokens.css : utiliser un jeton
   // (`var(--lamp)`, `var(--ink)`, `var(--edge)`…) ou en créer un dans tokens.css.
-  couleursHex: 693,
-  couleursRgb: 580,
+  couleursHex: 687,
+  couleursRgb: 575,
   // Tailles de police distinctes : reprendre une taille déjà utilisée.
   taillesPolice: 72,
   // Valeurs de z-index distinctes : reprendre un étage existant.
