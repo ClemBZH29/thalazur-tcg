@@ -50,9 +50,13 @@
   --cl-grille: 44px minmax(200px, 2fr) repeat(7, minmax(84px, 1fr));
   display: flex; flex-direction: column; gap: 6px;
   font-variant-numeric: tabular-nums;
+  /* Mêmes marges pour toutes les lignes, bordure ou non : celles des
+     bordures (ornements dans les coins) décalaient chaque colonne de leur
+     ligne (01/12/2026). Les bordures lisent ces deux valeurs. */
+  --cl-marge-g: 32px; --cl-marge-d: 38px;
 }
 .cl-tete, .cl-ligne { display: grid; grid-template-columns: var(--cl-grille); align-items: center; column-gap: 10px; }
-.cl-tete { padding: 0 16px 6px; border-bottom: 1px solid var(--edge-hi); font-size: 12px; color: var(--ink4); font-weight: 600; }
+.cl-tete { padding: 0 var(--cl-marge-d) 6px var(--cl-marge-g); border-bottom: 1px solid var(--edge-hi); font-size: 12px; color: var(--ink4); font-weight: 600; }
 .cl-tete .cl-nb button { all: unset; cursor: pointer; display: inline-flex; align-items: center; min-height: 32px; }
 .cl-tete .cl-nb button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; border-radius: 4px; }
 .cl-tete .cl-nb.actif { color: var(--lamp); }
@@ -60,7 +64,8 @@
 .cl-nb { text-align: right; justify-self: end; }
 
 .cl-ligne {
-  position: relative; isolation: isolate; min-height: 72px; padding: 10px 16px;
+  position: relative; isolation: isolate; min-height: 72px;
+  padding: 10px var(--cl-marge-d, 16px) 10px var(--cl-marge-g, 16px);
   border-radius: var(--r-md, 10px); overflow: hidden;
   background: var(--panel); border: 1px solid var(--edge);
   font-size: 14px; color: var(--ink2);
@@ -96,11 +101,11 @@
 .cl-puces { display: none !important; }
 @media (max-width: 860px) {
   .cl-puces { display: flex !important; }
-  .cl-table { --cl-grille: 34px minmax(0, 1fr) auto; }
+  .cl-table { --cl-grille: 34px minmax(0, 1fr) auto; --cl-marge-g: 28px; --cl-marge-d: 30px; }
   /* Une seule colonne de chiffres : celle qu'on a choisie. */
   .cl-tete .cl-nb, .cl-ligne .cl-nb { display: none; }
   .cl-tete .cl-nb.actif, .cl-ligne .cl-nb.actif { display: block; }
-  .cl-ligne { padding: 10px 12px; }
+  .cl-ligne { padding: 10px var(--cl-marge-d, 12px) 10px var(--cl-marge-g, 12px); }
   .cl-art, .cl-ligne.illustree::before { width: 72%; }
 }
 
