@@ -12,6 +12,7 @@ import { plusJours } from "../saison/regles.js";
 import { replique } from "../saison/voix.js";
 import { urlDos } from "../jeu/dos.js";
 import { BOOSTERS } from "../extensions/index.js";
+import { resoudreImage } from "../lib/images.js";
 import "../styles/saison.css";
 
 const BASE = import.meta.env.BASE_URL;
@@ -179,7 +180,9 @@ function Porte({ p, cartes, promo, neuve, onOuvrir }) {
   const quoi = p.ouverte ? `ouverte : ${libelle(p.recompense, cartes)}` : p.avenir ? "à venir" : p.ouvrable ? "à ouvrir" : "manquée, à rouvrir un autre jour";
   return (
     <div className={classe} style={{ gridArea: `p${p.k}` }}>
-      {p.aujourdhui && p.ouvrable && <span className="ssn-ruban" aria-hidden="true">Aujourd'hui</span>}
+      {p.aujourdhui && p.ouvrable && (
+        <span className="ssn-ruban" aria-hidden="true"><span className="long">Aujourd'hui</span><span className="court">Ce soir</span></span>
+      )}
       <span className="ssn-niche" aria-hidden={!p.ouverte}>
         {p.ouverte && <span className="ssn-niche-num" aria-hidden="true">{p.k}</span>}
         {neuve && force >= 3 && <span className="ssn-rayons" aria-hidden="true" />}
@@ -191,7 +194,7 @@ function Porte({ p, cartes, promo, neuve, onOuvrir }) {
       <button type="button" className="ssn-battant" disabled={!p.ouvrable}
         onClick={p.ouvrable ? () => onOuvrir(p.k) : undefined}
         aria-label={p.ouvrable
-          ? `Ouvrir la porte du ${date(p.jour)}${p.aujourdhui ? "" : " (porte manquée)"}`
+          ? `Ouvrir la porte du ${date(p.jour)}${p.aujourdhui ? " (porte du jour)" : " (porte manquée)"}`
           : `Porte du ${date(p.jour)}, ${quoi}`}>
         {face}
       </button>
@@ -249,15 +252,17 @@ function Chasse({ c, cartes, onReclamer, connecte, portrait }) {
   const prochain = c.total == null ? null : c.paliers.find((p) => !p.atteint);
   return (
     <section className="ssn-chasse" aria-label={c.nom}>
-      {portrait && <img className="ssn-chasse-portrait" src={portrait} alt="" draggable="false" />}
+      {portrait && <img className="ssn-chasse-portrait" src={portrait} alt="" draggable="false" loading="lazy" decoding="async" />}
       <div className="ssn-chasse-corps">
         <h2>{c.nom}</h2>
         <p className="ssn-chasse-total">
           <strong>{c.total == null ? "…" : nombre(c.total)}</strong> Kobolds du Solstice abattus
           {c.chasseurs ? ` par ${nombre(c.chasseurs)} chasseur${c.chasseurs > 1 ? "s" : ""}` : ""}
         </p>
-        <ol className="ssn-chasse-paliers" role="progressbar" aria-label="Jauge de la chasse"
-          aria-valuenow={total} aria-valuemin={0} aria-valuemax={max}>
+        {/* La jauge pour les lecteurs d'écran ; les segments, eux, sont une liste. */}
+        <div className="ssn-invisible" role="progressbar" aria-label="Jauge de la chasse" aria-valuemin={0} aria-valuemax={max}
+          {...(c.total == null ? {} : { "aria-valuenow": total, "aria-valuetext": `${nombre(total)} Kobolds sur ${nombre(max)}` })} />
+        <ol className="ssn-chasse-paliers">
           {c.paliers.map((p, i) => {
             const avant = i ? c.paliers[i - 1].n : 0;
             const part = Math.max(0, Math.min(1, (total - avant) / (p.n - avant)));
@@ -437,7 +442,7 @@ function EssaiSaison({ s, jour, saison }) {
 }
 
 export default function PageSaison() {
-  const { saison, mouvementReduit } = useJeu();
+  const { saison, mouvementReduit, cfgImage, fichiers } = useJeu();
   const compte = useCompte();
   const connecte = compte.statut === "connecte" && !!compte.utilisateur;
   const [neuve, setNeuve] = useState(null);
@@ -451,6 +456,18 @@ export default function PageSaison() {
   }, [neuve]);
 
   const s = saison.saison;
+  // Hors de l'écran, la neige, l'éclipse et la porte du jour s'arrêtent
+  // (classe `repos`) : une animation continue use la batterie du téléphone.
+  const scene = useRef(null);
+  const calendrier = useRef(null);
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return undefined;
+    const o = new IntersectionObserver((entrees) => {
+      for (const e of entrees) e.target.classList.toggle("repos", !e.isIntersecting);
+    });
+    for (const el of [scene.current, calendrier.current]) if (el) o.observe(el);
+    return () => o.disconnect();
+  }, [s]);
   // Le thème de la saison accompagne la page. Le contexte audio demande un
   // geste : on l'essaie à l'arrivée (le clic de navigation en est un), puis au
   // premier clic ou touche sur la page.
@@ -494,10 +511,13 @@ export default function PageSaison() {
   const allerPorte = () => {
     const b = document.querySelector(".ssn-case.jour .ssn-battant");
     if (!b) return;
-    b.scrollIntoView({ behavior: mouvementReduit ? "auto" : "smooth", block: "center" });
+    // Le focus d'abord : appelé après, il coupait le défilement doux là où
+    // `preventScroll` n'existe pas (Chrome Android, Samsung Internet).
     b.focus({ preventScroll: true });
+    b.scrollIntoView({ behavior: mouvementReduit ? "auto" : "smooth", block: "center" });
   };
-  const portrait = (k) => `${BASE}portraits/${s.promo}/${String(k).padStart(3, "0")}-v.webp`;
+  // Le portrait d'une carte promo, par le même chemin que les cartes (VITE_PORTRAITS_BASE, inventaire).
+  const portrait = (k) => (cartes[k] ? resoudreImage(cartes[k], { ...cfgImage, extension: s.promo }, fichiers, { vignette: true }) : null);
   // Le grincement au geste, puis, quand le battant s'est écarté, le son de
   // ce qu'il y avait derrière.
   const ouvrir = (k) => {
@@ -513,7 +533,7 @@ export default function PageSaison() {
 
   return (
     <main className={`view ssn-page${mouvementReduit ? " calme" : ""}`} id="contenu">
-      <header className="ssn-scene">
+      <header ref={scene} className="ssn-scene">
         {s.scene?.ciel && <span className="ssn-ciel" aria-hidden="true" style={{ "--ssn-ciel": urlCss(s.scene.ciel) }} />}
         <span className="ssn-neige" aria-hidden="true" />
         <div className="ssn-tete">
@@ -523,7 +543,7 @@ export default function PageSaison() {
           </div>
           {s.scene?.eclipse && <span className="ssn-eclipse" aria-hidden="true" />}
           {duJour?.ouvrable && (
-            <button type="button" className="ssn-aller" onClick={allerPorte}>Ouvrir la porte du {date(duJour.jour)}</button>
+            <button type="button" className="ssn-aller" onClick={allerPorte}>Aller à la porte du {date(duJour.jour)}</button>
           )}
         </div>
       </header>
@@ -531,7 +551,7 @@ export default function PageSaison() {
       {saison.essai && <EssaiSaison s={s} jour={jour} saison={saison} />}
 
       <div className="ssn-corps">
-        <section className="ssn-calendrier" aria-label="Calendrier"
+        <section ref={calendrier} className="ssn-calendrier" aria-label="Calendrier"
           style={s.scene?.coin ? { "--ssn-coin": urlCss(s.scene.coin) } : undefined}>
           {s.scene?.coin && ["hg", "hd", "bg", "bd"].map((c) => <span key={c} className={`ssn-coin ${c}`} aria-hidden="true" />)}
           <div className="ssn-grille" style={{ "--ssn-zones": zones(s.disposition.large), "--ssn-zones-etroit": zones(s.disposition.etroit) }}>
@@ -556,7 +576,7 @@ export default function PageSaison() {
 
         <aside className="ssn-cote">
           <div className={`ssn-hote${s.portrait ? "" : " sans-portrait"}`}>
-            {s.portrait && <img className="ssn-hote-portrait" src={`${BASE}${s.portrait}`} alt="" draggable="false" />}
+            {s.portrait && <img className="ssn-hote-portrait" src={`${BASE}${s.portrait}`} alt="" draggable="false" loading="lazy" decoding="async" />}
             <p className="ssn-bulle"><b>{s.hote}</b><span>{replique(s.id, humeur, jour)}</span></p>
           </div>
           {defisFinis

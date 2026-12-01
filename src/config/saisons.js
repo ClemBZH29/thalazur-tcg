@@ -117,21 +117,21 @@ export const SAISONS = [
         "10 16 12  5 18 20 20 23",
       ],
       // Au téléphone, la grande porte du 25 ferme le calendrier, comme un
-      // final : le haut de l'écran revient aux petites portes, dont celle
-      // du jour (relecture du 01/12/2026).
+      // final, et les premières portes (1, 3, 9) ouvrent le haut de l'écran
+      // (relectures du 01/12/2026).
       etroit: [
-        " 6  6  4  2",
+        " 1  3  9  2",
         " 6  6  4  5",
-        " 7  8 13 13",
+        " 6  6  4  7",
+        " 8 11 13 13",
         "10 11 13 13",
-        "12 11 14 15",
-        "20 20 16 18",
+        "12 14 15 16",
         "20 20 17 18",
-        "24 24 19 21",
-        "24 24 22 23",
-        "25 25 25  3",
-        "25 25 25  9",
-        "25 25 25  1",
+        "20 20 19 18",
+        "24 24 21 22",
+        "24 24 23 22",
+        "25 25 25 25",
+        "25 25 25 25",
       ],
     },
     // Paliers de défis réussis, versés au défi qui les atteint.

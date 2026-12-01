@@ -16,14 +16,19 @@
     linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--ground) 30%, transparent) 50%, var(--ground) 100%),
     linear-gradient(90deg, color-mix(in srgb, var(--ground) 70%, transparent) 0%, transparent 35%, transparent 75%, var(--ground) 100%),
     var(--ssn-ciel) center 80% / cover no-repeat; }
-.ssn-neige { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+/* La neige : un motif deux fois plus haut que la scène, qui descend par
+   `transform` (la carte graphique s'en charge, rien n'est redessiné). Animer
+   la position du fond redessinait toute la scène à chaque image (relecture
+   des performances du 01/12/2026). */
+.ssn-neige { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.ssn-neige::before { content: ""; position: absolute; left: -60px; right: 0; top: -360px; bottom: 0;
   background-image: radial-gradient(1.5px 1.5px at 10% 20%, color-mix(in srgb, var(--sol-argent) 60%, transparent), transparent),
     radial-gradient(1px 1px at 30% 60%, color-mix(in srgb, var(--sol-argent) 50%, transparent), transparent),
     radial-gradient(1.5px 1.5px at 55% 30%, color-mix(in srgb, var(--sol-argent) 65%, transparent), transparent),
     radial-gradient(1px 1px at 70% 75%, color-mix(in srgb, var(--sol-argent) 50%, transparent), transparent),
     radial-gradient(2px 2px at 85% 15%, color-mix(in srgb, var(--sol-argent) 60%, transparent), transparent);
-  background-size: 360px 360px; animation: ssn-neige 22s linear infinite; }
-@keyframes ssn-neige { to { background-position: 60px 360px; } }
+  background-size: 360px 360px; will-change: transform; animation: ssn-neige 22s linear infinite; }
+@keyframes ssn-neige { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(60px, 360px, 0); } }
 .ssn-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; padding: 72px 0 30px; }
 .ssn-tete h1 {
   margin: 0; font-family: var(--font-display); font-variation-settings: var(--wonk);
@@ -31,12 +36,15 @@
   text-shadow: 0 2px 18px color-mix(in srgb, black 80%, transparent);
 }
 .ssn-sous { margin: 8px 0 0; color: var(--sol-argent); font-size: 14px; }
-.ssn-eclipse { flex: none; width: 74px; aspect-ratio: 1; border-radius: 50%; background: var(--sol-nuit);
+/* L'éclipse : l'anneau fixe, le halo sur un pseudo-élément qui ne fait que
+   respirer en opacité. */
+.ssn-eclipse { position: relative; flex: none; width: 74px; aspect-ratio: 1; border-radius: 50%; background: var(--sol-nuit);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--sol-sapin) 85%, transparent), 4px -2px 0 1px color-mix(in srgb, var(--sol-rouge) 75%, transparent),
-    0 0 26px 6px color-mix(in srgb, var(--sol-sapin) 45%, transparent), 8px -4px 30px 4px color-mix(in srgb, var(--sol-rouge) 35%, transparent);
+    0 0 26px 6px color-mix(in srgb, var(--sol-sapin) 45%, transparent), 8px -4px 30px 4px color-mix(in srgb, var(--sol-rouge) 35%, transparent); }
+.ssn-eclipse::before { content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: 0;
+  box-shadow: 0 0 40px 12px color-mix(in srgb, var(--sol-sapin) 40%, transparent), 10px -4px 44px 8px color-mix(in srgb, var(--sol-rouge) 35%, transparent);
   animation: ssn-eclipse 7s ease-in-out infinite alternate; }
-@keyframes ssn-eclipse { to { box-shadow: 0 0 0 2px var(--sol-sapin), 5px -2px 0 1px color-mix(in srgb, var(--sol-rouge) 90%, transparent),
-  0 0 34px 10px color-mix(in srgb, var(--sol-sapin) 55%, transparent), 10px -4px 40px 6px color-mix(in srgb, var(--sol-rouge) 45%, transparent); } }
+@keyframes ssn-eclipse { to { opacity: 1; } }
 .ssn-aller { margin-left: auto; min-height: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 600;
   border: 1px solid var(--lamp-lo); color: var(--lamp); background: color-mix(in srgb, var(--ground) 70%, transparent); }
 .ssn-aller:hover { background: color-mix(in srgb, var(--lamp) 14%, var(--ground)); }
@@ -67,6 +75,7 @@
   display: grid; gap: 10px;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   grid-template-areas: var(--ssn-zones);
+  grid-auto-rows: clamp(66px, calc((100vh - 340px) / 6), 104px);
   grid-auto-rows: clamp(66px, calc((100dvh - 340px) / 6), 104px);
 }
 
@@ -156,7 +165,8 @@
 .ssn-etiquette { position: absolute; left: 50%; bottom: 7%; translate: -50% 0; white-space: nowrap; pointer-events: none;
   font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 /* Une porte trop étroite garde le pointillé ou le givre, sans le mot. */
-@container (max-width: 100px) { .ssn-etiquette { display: none; } }
+@container (max-width: 130px) { .ssn-etiquette { display: none; } }
+@container (max-width: 80px) { .ssn-date { display: none; } }
 .ssn-case.manquee .ssn-etiquette { color: var(--sol-argent); opacity: .75; }
 .ssn-case.rattraper .ssn-etiquette { color: var(--lamp); }
 
@@ -165,10 +175,15 @@
 .ssn-case.ouvrable .ssn-battant:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .ssn-case.jour { z-index: 2; }
 .ssn-case.jour.ouvrable .ssn-battant { border-color: var(--lamp);
-  box-shadow: 0 0 0 2px var(--lamp), 0 0 34px 4px color-mix(in srgb, var(--lamp) 55%, transparent);
-  animation: ssn-appel 2400ms ease-in-out infinite; }
+  box-shadow: 0 0 0 2px var(--lamp), 0 0 34px 4px color-mix(in srgb, var(--lamp) 55%, transparent); }
+.ssn-case.jour.ouvrable .ssn-battant:focus-visible { outline-offset: 4px; }
+/* Le battement : un halo plus large, derrière la porte, qui ne change que
+   d'opacité (un box-shadow animé redessinait la case à chaque image). */
+.ssn-case.jour.ouvrable::before { content: ""; position: absolute; inset: 0; border-radius: 6px; pointer-events: none; opacity: 0;
+  box-shadow: 0 0 46px 8px color-mix(in srgb, var(--lamp) 65%, transparent); animation: ssn-appel 1200ms ease-in-out infinite alternate; }
 .ssn-case.jour.ouvrable .ssn-num { color: var(--lamp); text-shadow: 0 0 18px color-mix(in srgb, var(--lamp) 70%, transparent), 0 1px 0 black; }
-@keyframes ssn-appel { 50% { box-shadow: 0 0 0 2px var(--lamp), 0 0 46px 8px color-mix(in srgb, var(--lamp) 65%, transparent); } }
+@keyframes ssn-appel { to { opacity: 1; } }
+.ssn-ruban .court { display: none; }
 .ssn-ruban { position: absolute; top: -11px; left: 50%; translate: -50% 0; z-index: 4; white-space: nowrap; pointer-events: none;
   background: var(--lamp); color: var(--sol-nuit); font-weight: 700; font-size: 11px; letter-spacing: .05em; text-transform: uppercase;
   padding: 3px 10px; border-radius: 4px; box-shadow: 0 3px 10px color-mix(in srgb, black 55%, transparent); }
@@ -183,6 +198,8 @@
 .ssn-case.ouverte .ssn-battant { transform: rotateY(-80deg); filter: brightness(.7); pointer-events: none; animation: none; outline: none;
   box-shadow: 0 6px 14px -6px color-mix(in srgb, black 80%, transparent); }
 .ssn-case.ouverte .ssn-num, .ssn-case.ouverte .ssn-etiquette { opacity: 0; }
+/* Le battant ouvert ne déborde pas sur les cases voisines. */
+.ssn-case.ouverte { overflow: clip; }
 .ssn-tresor { position: relative; }
 .ssn-case.neuve .ssn-tresor { animation: ssn-tresor 700ms 560ms both cubic-bezier(.2, .9, .3, 1.2); }
 .ssn-case.neuve .ssn-niche { animation: ssn-lueur 1400ms 450ms both ease-out; }
@@ -237,7 +254,11 @@
 @keyframes ssn-lueur { 0% { filter: brightness(2.2); } 100% { filter: brightness(1); } }
 
 .ssn-page.calme .ssn-battant { transition: none; animation: none; }
-.ssn-page.calme .ssn-neige, .ssn-page.calme .ssn-eclipse { animation: none; }
+.ssn-page.calme .ssn-neige::before, .ssn-page.calme .ssn-eclipse::before, .ssn-page.calme .ssn-case.jour::before { animation: none; }
+.ssn-page.calme .ssn-case.jour::before { opacity: .6; }
+/* Hors de l'écran, rien ne bouge (PageSaison : IntersectionObserver). */
+.ssn-scene.repos .ssn-neige::before, .ssn-scene.repos .ssn-eclipse::before,
+.ssn-calendrier.repos .ssn-case.jour::before { animation-play-state: paused; }
 .ssn-page.calme .ssn-tresor, .ssn-page.calme .ssn-niche, .ssn-page.calme .ssn-case { animation: none !important; }
 .ssn-page.calme .ssn-rayons, .ssn-page.calme .ssn-eclats { display: none; }
 
@@ -325,6 +346,8 @@
   .ssn-aller { margin-left: 0; }
   .ssn-ruban { font-size: 10.5px; letter-spacing: 0; }
   .ssn-ruban { padding: 2px 6px; top: -9px; }
+  .ssn-ruban .long { display: none; }
+  .ssn-ruban .court { display: inline; }
 }
 
 /* ── Version d'essai ───────────────────────────────────────────────
@@ -485,3 +508,6 @@
 .ssn-coffre-voile.calme .ssn-coffre-couvercle { transform: translate(-18px, -34px) rotate(-24deg); }
 .ssn-essai-actions + .ssn-essai-actions { margin-top: 6px; }
 .ssn-essai-libelle { align-self: center; font-size: 13px; color: var(--ink3); }
+
+/* Lu par les lecteurs d'écran, invisible à l'écran. */
+.ssn-invisible { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
