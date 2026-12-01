@@ -1076,6 +1076,9 @@ function frapper(partie, att, cible, mult, r, perce = false, C = null) {
   let socle = false;
   if (att.camp === "a" && ma.socle) {
     partie.socle = ((partie.socle || 0) + 1) % 3;
+    // Ce que montre le compteur : le coup critique allume le troisième socle
+    // (et non zéro), le coup suivant repart du premier (01/12/2026).
+    partie.socleVu = partie.socle || 3;
     if (partie.socle === 0) {
       d *= crit ? ma.socle / 2 : ma.socle; crit = true; socle = true;
       partie.socleCoups = (partie.socleCoups || 0) + 1;
