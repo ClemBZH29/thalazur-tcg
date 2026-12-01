@@ -51,7 +51,7 @@ describe("en descente", () => {
     const v3 = resoudre(p, C, p.equipe[2], "vague", null, tirage(13));
     expect(p.socleVu).toBe(3);
     expect(touches(v3).length).toBeGreaterThan(1);
-    expect(touches(v3).every((e) => e.cls === "crit")).toBe(true);
+    expect(touches(v3).every((e) => e.cls === "crit socle")).toBe(true);
     remonter();
     resoudre(p, C, p.equipe[3], "attaque", C.ennemis[0], tirage(14));
     expect(p.socleVu).toBe(1);
@@ -65,7 +65,7 @@ describe("en descente", () => {
     for (let i = 0; i < 5; i++) {
       const m = C.ennemis[0]; m.pv = m.pvMax = 999; m.ko = false;
       const res = resoudre(p, C, p.equipe[0], "attaque", m, tirage(50 + i));
-      crits.push(res.effets.some((e) => e.cls === "crit"));
+      crits.push(res.effets.some((e) => e.cls?.startsWith("crit")));
       vus.push(p.socleVu);
     }
     expect(crits.slice(0, 3)).toEqual([false, false, true]);
@@ -75,7 +75,7 @@ describe("en descente", () => {
     C = demarrerCombat(p, "combat", tirage(2), POOLS);
     const m = C.ennemis[0]; m.pv = m.pvMax = 999;
     const res = resoudre(p, C, p.equipe[1], "attaque", m, tirage(90));
-    expect(res.effets.some((e) => e.cls === "crit")).toBe(true);
+    expect(res.effets.some((e) => e.cls?.startsWith("crit"))).toBe(true);
   });
 
   test("les reliques de l'étage sont prévues, et ce sont bien elles qu'on trouve", () => {
