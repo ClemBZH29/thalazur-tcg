@@ -110,7 +110,7 @@ export const NOTES = [
           {
             titre: "Donjon", icone: "donjon",
             points: [
-              { titre: "La Caisse de vin du Tratoë", large: true, texte: "Si vous possédez la carte, elle peut maintenant tomber à tous les étages et dans les rencontres, et plus seulement au premier étage." },
+              { titre: "La Caisse de vin du Tratoë", large: true, texte: "Elle peut tomber au Donjon pour tout le monde du 01/12 au 31/12, à tous les étages et dans les rencontres, avant même que sa porte ne s'ouvre. Elle reviendra avec le prochain Solstice." },
             ],
           },
           {

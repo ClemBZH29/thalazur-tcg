@@ -43,6 +43,20 @@ export function saisonDuJour(jour, saisons = SAISONS) {
   return saisons.find((s) => s.debut <= jour && jour <= s.grace) || null;
 }
 
+/**
+ * Les artéfacts promo qui entrent dans les reliques du Donjon (02/12/2026) :
+ * ceux que la saison en cours déclare dans `reliques` (numéros de ses cartes
+ * promo), pour tout le monde, possédés ou non, et seulement pendant la saison,
+ * du premier jour à la fin de la grâce (`debut` à `grace`). Hors saison, aucun
+ * artéfact promo ne tombe, pas même chez qui possède la carte : la Caisse de
+ * vin du Tratoë, relique du Solstice, ne revient qu'avec le Solstice suivant,
+ * si sa saison la déclare à son tour.
+ */
+export function reliquesPromo(artefacts, jour, saisons = SAISONS) {
+  const ouvertes = saisons.filter((s) => s.debut <= jour && jour <= s.grace && s.reliques?.length);
+  return artefacts.filter((c) => ouvertes.some((s) => c.ext === s.promo && s.reliques.includes(Number(c.num))));
+}
+
 /** Le rang du jour dans la saison : 1 le premier jour. Peut dépasser les portes (grâce). */
 export const numero = (s, jour) => ecartJours(s.debut, jour) + 1;
 
