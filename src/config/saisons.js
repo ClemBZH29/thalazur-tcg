@@ -53,8 +53,8 @@ export const SAISONS = [
     // ciel derrière l'en-tête (recadré de l'affiche de la 1.1.2, provisoire)
     // et l'éclipse dessinée en CSS.
     portrait: "saison/mendares.webp",
-    // Les coins du calendrier : ceux de l'ensemble du Solstice (classement).
-    scene: { ciel: "saison/ciel-solstice.webp", eclipse: true, coin: "bordures/solstice-noir-coin.png" },
+    // `houx` : les coins du calendrier, sapin, baies et givre (dessinés en SVG).
+    scene: { ciel: "saison/ciel-solstice.webp", eclipse: true, houx: true },
     // Le thème musical de la saison (src/son/musique-solstice.js) : joué dans
     // l'onglet, et au Donjon si le joueur le garde (profil, `reglages.musiqueSaison`).
     musique: "solstice",

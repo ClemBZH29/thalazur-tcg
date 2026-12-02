@@ -32,6 +32,29 @@ const urlCss = (chemin) => `url("${new URL(`${BASE}${chemin}`, document.baseURI)
  * Règles : src/saison/regles.js ; conception : docs/conception/saison.md.
  */
 
+/**
+ * Un brin de sapin, de la base (0, 0) vers la pointe (L, 0) : une tige et
+ * des aiguilles qui raccourcissent vers la pointe, inclinées vers l'avant.
+ * Tout tient dans le dessin, rien n'est coupé.
+ */
+const L_BRIN = 42;
+const AIGUILLES = Array.from({ length: 10 }, (_, i) => {
+  const x = 3 + i * 4.1, l = 8.5 - i * 0.62;
+  return `M${x} 0l${(l * 0.72).toFixed(2)} ${(-l * 0.62).toFixed(2)}M${x} 0l${(l * 0.72).toFixed(2)} ${(l * 0.62).toFixed(2)}`;
+}).join("");
+/** Le coin du meuble du Solstice (haut gauche ; les autres par symétrie, en CSS). */
+function CoinHoux({ coin }) {
+  return (
+    <svg className={`ssn-coin ${coin}`} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <g transform="translate(15 11) rotate(-5)"><path className="tige" d={`M0 0H${L_BRIN}`} /><path className="brin" d={AIGUILLES} /></g>
+      <g transform="translate(11 15) rotate(95)"><path className="tige" d={`M0 0H${L_BRIN}`} /><path className="brin" d={AIGUILLES} /></g>
+      <path className="etoile" d="M33 25l1.1 4.4 4.4 1.1-4.4 1.1-1.1 4.4-1.1-4.4-4.4-1.1 4.4-1.1z" />
+      <circle className="baie" cx="10.5" cy="9" r="4.4" /><circle className="baie" cx="18.5" cy="11.5" r="4" /><circle className="baie" cx="9.5" cy="17" r="4" />
+      <circle className="reflet" cx="9.2" cy="7.6" r="1.2" /><circle className="reflet" cx="17.4" cy="10.2" r="1.1" /><circle className="reflet" cx="8.4" cy="15.7" r="1.1" />
+    </svg>
+  );
+}
+
 /** Le visuel de sachet montré dans une niche : celui de la première extension ouverte. */
 const SACHET = BOOSTERS.find((b) => b.statut === "ouvert" && b.sachet)?.sachet || null;
 
@@ -551,9 +574,8 @@ export default function PageSaison() {
       {saison.essai && <EssaiSaison s={s} jour={jour} saison={saison} />}
 
       <div className="ssn-corps">
-        <section ref={calendrier} className="ssn-calendrier" aria-label="Calendrier"
-          style={s.scene?.coin ? { "--ssn-coin": urlCss(s.scene.coin) } : undefined}>
-          {s.scene?.coin && ["hg", "hd", "bg", "bd"].map((c) => <span key={c} className={`ssn-coin ${c}`} aria-hidden="true" />)}
+        <section ref={calendrier} className="ssn-calendrier" aria-label="Calendrier">
+          {s.scene?.houx && ["hg", "hd", "bg", "bd"].map((c) => <CoinHoux key={c} coin={c} />)}
           <div className="ssn-grille" style={{ "--ssn-zones": zones(s.disposition.large), "--ssn-zones-etroit": zones(s.disposition.etroit) }}>
             {portes.map((p) => (
               <Porte key={p.k} p={p} cartes={cartes} promo={s.promo} neuve={neuve === p.k} onOuvrir={ouvrir} />
