@@ -19,7 +19,8 @@ import { NIVEAU_MAX, PALIER_IRISEE, avancement, xpDe } from "./experience.js";
 import "../styles/donjon.css";
 import "../styles/donjon-animations.css";
 import * as Son from "../son/index.js";
-import { themeDonjon } from "../saison/regles.js";
+import { reliquesPromo, themeDonjon } from "../saison/regles.js";
+import { jourLocal as jourDuDonjon } from "../missions/regles.js";
 import { creerAnimationsDonjon } from "./animations.js";
 import { idPartie } from "../jeu/donjon.js";
 
@@ -59,15 +60,15 @@ const pourcent = (x) => `${Math.round(x * 100)} %`;
  */
 const ecranDe = (p) => (!p ? "preparation" : p.ecran === "sortie" ? "sortie" : p.combat ? "combat" : p.rencontre ? "rencontre" : "carte");
 /**
- * Les reliques des descentes d'un joueur : celles de tous, plus ses artéfacts
- * promo (la Caisse de vin du Tratoë). Elles servent à **chaque** tirage de
- * relique de la descente : premier étage, étages suivants, rencontres. Les
- * étages suivants et l'écho tiraient dans les reliques communes seulement,
- * et la Caisse ne pouvait tomber qu'au premier étage (01/12/2026).
+ * Les reliques des descentes d'un joueur : celles de tous, plus les
+ * artéfacts promo qu'il possède et, pendant l'événement, ceux de la saison
+ * en cours pour tout le monde (`reliquesPromo`). Elles servent à **chaque**
+ * tirage de relique de la descente : premier étage, étages suivants,
+ * rencontres (01/12/2026).
  */
-const reliquesDe = (collections) => [
+const reliquesDe = (collections, jour = jourDuDonjon()) => [
   ...POOLS.artefacts,
-  ...POOLS.promo.artefacts.filter((c) => (collections?.[c.ext]?.[c.id]?.normale || 0) > 0),
+  ...reliquesPromo(POOLS.promo.artefacts, collections, jour),
 ];
 /** La rencontre d'une salle, rebâtie de sa graine : même texte, mêmes choix, mêmes issues. */
 function monterRencontre(p, artefacts = POOLS.artefacts) {
@@ -584,7 +585,7 @@ export default function Donjon({ jeu }) {
     return {
       allies: [...POOLS.allies, ...POOLS.promo.allies].filter(possede).sort(tri),
       lieux: [...POOLS.lieux, ...POOLS.promo.lieux].filter(possede).sort(triLieu),
-      // Les reliques des descentes de ce joueur : celles de tous, plus ses artéfacts promo.
+      // Les reliques des descentes : celles de tous, plus les artéfacts promo (reliquesDe).
       artefacts: reliquesDe(etat.collections),
     };
   }, [etat.collections]);

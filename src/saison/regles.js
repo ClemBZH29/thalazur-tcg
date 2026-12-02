@@ -43,6 +43,19 @@ export function saisonDuJour(jour, saisons = SAISONS) {
   return saisons.find((s) => s.debut <= jour && jour <= s.grace) || null;
 }
 
+/**
+ * Les artéfacts promo qui entrent dans les reliques du Donjon (02/12/2026) :
+ * ceux que le joueur possède, toujours ; et pendant l'événement, du premier
+ * au dernier jour de la saison (`debut` à `fin`), ceux de la saison en cours,
+ * possédés ou non. La Caisse de vin du Tratoë se trouve ainsi au Donjon dès
+ * le 01/12, avant que la porte du 20/12 ne la donne. Les autres cartes promo
+ * (compagnons, lieux) restent réservées à qui les possède.
+ */
+export function reliquesPromo(artefacts, collections, jour, saisons = SAISONS) {
+  const ouverte = saisons.find((s) => s.debut <= jour && jour <= s.fin);
+  return artefacts.filter((c) => (collections?.[c.ext]?.[c.id]?.normale || 0) > 0 || (!!ouverte && c.ext === ouverte.promo));
+}
+
 /** Le rang du jour dans la saison : 1 le premier jour. Peut dépasser les portes (grâce). */
 export const numero = (s, jour) => ecartJours(s.debut, jour) + 1;
 
