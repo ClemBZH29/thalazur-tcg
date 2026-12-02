@@ -110,7 +110,7 @@ export const NOTES = [
           {
             titre: "Donjon", icone: "donjon",
             points: [
-              { titre: "La Caisse de vin du Tratoë", large: true, texte: "Pendant tout le Solstice Noir, elle peut tomber au Donjon pour tout le monde, à tous les étages et dans les rencontres, avant même que sa porte ne s'ouvre." },
+              { titre: "La Caisse de vin du Tratoë", large: true, texte: "Elle peut tomber au Donjon pour tout le monde du 01/12 au 31/12, à tous les étages et dans les rencontres, avant même que sa porte ne s'ouvre. Elle reviendra avec le prochain Solstice." },
             ],
           },
           {

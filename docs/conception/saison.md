@@ -112,7 +112,7 @@ Le roster vient du classeur `TCG - PROMO SAISON - Solstice 2026.xlsx`
 |---|---|---|---|
 | SAI-001 | Kobold du Solstice (PNJ, commune) | porte du 06/12 | intendant, part avec Main secourable et Galvaniser |
 | SAI-002 | Coin du feu (Lieu, rare) | porte du 13/12 | source « Esprit du Solstice » : Apprentissage et Contrebande ; joue la musique du Solstice toute l'année |
-| SAI-003 | Caisse de vin du Tratoë (Artéfact, peu commun) | porte du 20/12 | Endurci ; Mirko la rachète au prix d'une légendaire. Relique du Donjon pour tous du 01/12 au 25/12, puis pour qui possède la carte (`reliquesPromo`, 02/12/2026) |
+| SAI-003 | Caisse de vin du Tratoë (Artéfact, peu commun) | porte du 20/12 | Endurci ; Mirko la rachète au prix d'une légendaire. Relique du Donjon pour tous du 01/12 au 31/12, possédée ou non, et seulement alors : elle revient avec le Solstice suivant (`reliques` de la saison, `reliquesPromo`, 02/12/2026) |
 | SAI-004 | Mendares du Solstice (PNJ, légendaire) | 20 défis sur 25 | soigneur, part avec Double frappe et Soin |
 
 **Statut « promo »** : l'extension a son onglet dans la bibliothèque (local,

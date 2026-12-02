@@ -60,15 +60,14 @@ const pourcent = (x) => `${Math.round(x * 100)} %`;
  */
 const ecranDe = (p) => (!p ? "preparation" : p.ecran === "sortie" ? "sortie" : p.combat ? "combat" : p.rencontre ? "rencontre" : "carte");
 /**
- * Les reliques des descentes d'un joueur : celles de tous, plus les
- * artéfacts promo qu'il possède et, pendant l'événement, ceux de la saison
- * en cours pour tout le monde (`reliquesPromo`). Elles servent à **chaque**
- * tirage de relique de la descente : premier étage, étages suivants,
- * rencontres (01/12/2026).
+ * Les reliques des descentes : celles de tous, plus les artéfacts promo de la
+ * saison en cours, pour tout le monde et seulement pendant la saison
+ * (`reliquesPromo`). Elles servent à **chaque** tirage de relique de la
+ * descente : premier étage, étages suivants, rencontres (01/12/2026).
  */
-const reliquesDe = (collections, jour = jourDuDonjon()) => [
+const reliquesDe = (jour = jourDuDonjon()) => [
   ...POOLS.artefacts,
-  ...reliquesPromo(POOLS.promo.artefacts, collections, jour),
+  ...reliquesPromo(POOLS.promo.artefacts, jour),
 ];
 /** La rencontre d'une salle, rebâtie de sa graine : même texte, mêmes choix, mêmes issues. */
 function monterRencontre(p, artefacts = POOLS.artefacts) {
@@ -531,7 +530,7 @@ export default function Donjon({ jeu }) {
     const id = setTimeout(() => setBandeau(null), 2800);
     return () => clearTimeout(id);
   }, [bandeau]);
-  const [rencontre, setRencontre] = useState(() => (partieRef.current?.rencontre ? monterRencontre(partieRef.current, reliquesDe(etat.collections)) : null));
+  const [rencontre, setRencontre] = useState(() => (partieRef.current?.rencontre ? monterRencontre(partieRef.current, reliquesDe()) : null));
   const [fin, setFin] = useState(null);
   const [strategie, setStrategie] = useState("manuel");
   // La dernière stratégie automatique choisie : le bouton Auto y revient.
@@ -586,7 +585,7 @@ export default function Donjon({ jeu }) {
       allies: [...POOLS.allies, ...POOLS.promo.allies].filter(possede).sort(tri),
       lieux: [...POOLS.lieux, ...POOLS.promo.lieux].filter(possede).sort(triLieu),
       // Les reliques des descentes : celles de tous, plus les artéfacts promo (reliquesDe).
-      artefacts: reliquesDe(etat.collections),
+      artefacts: reliquesDe(),
     };
   }, [etat.collections]);
   const pools = useMemo(() => ({ ...POOLS, artefacts: collection.artefacts }), [collection]);
