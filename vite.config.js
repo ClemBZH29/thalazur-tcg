@@ -57,11 +57,12 @@ function csp(env) {
  * de tests/charte.test.js : le build échoue si le paquet le dépasse.
  *
  * Il pesait 624 Ko avant la 1.1.2, 525 Ko depuis que quatre pages se chargent
- * à la demande. Dépassé ? Charger la nouveauté à la demande (`lazy`, comme
+ * à la demande, 523 Ko depuis que l'ouverture des boosters fait de même
+ * (03/12/2026 : il avait atteint 551 Ko et bloqué le déploiement). Dépassé ? Charger la nouveauté à la demande (`lazy`, comme
  * les pages de src/App.jsx) plutôt que relever le chiffre : le relever est
  * une décision, pas une retouche. Le paquet a maigri ? Baisser le chiffre.
  */
-export const BUDGET_ENTREE_KO = 550;
+export const BUDGET_ENTREE_KO = 530;
 
 function budgetPaquet() {
   return {

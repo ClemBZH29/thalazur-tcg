@@ -9,7 +9,6 @@ import { conservateurPresent, jourCourant } from "./comptoir/jour.js";
 
 import PageAccueil from "./routes/PageAccueil.jsx";
 import PageBoutique from "./routes/PageBoutique.jsx";
-import PageOuverture from "./routes/PageOuverture.jsx";
 import PageBibliotheque from "./routes/PageBibliotheque.jsx";
 import BoutonCompte from "./components/BoutonCompte.jsx";
 import { Compte } from "./jeu/Compte.jsx";
@@ -56,6 +55,11 @@ const chargerReliquaire = () => import("./routes/PageReliquaire.jsx");
 const chargerSucces = () => import("./routes/PageSucces.jsx");
 const chargerMissions = () => import("./routes/PageMissions.jsx");
 const chargerProfil = () => import("./routes/PageProfil.jsx");
+/* L'ouverture d'un booster (sa cérémonie et ses animations) suit le même
+   chemin le 02/12/2026 : le paquet d'entrée dépassait son budget. Préchargée
+   au repos avec les autres, elle est prête bien avant le premier achat. */
+const chargerOuverture = () => import("./routes/PageOuverture.jsx");
+const PageOuverture = lazy(chargerOuverture);
 const PageSucces = lazy(chargerSucces);
 const PageMissions = lazy(chargerMissions);
 const PageProfil = lazy(chargerProfil);
@@ -127,7 +131,7 @@ function Route() {
   useEffect(() => { if (ancienne) remplacer("/profil"); }, [ancienne, remplacer]);
   const segments = chemin.split("/").filter(Boolean);
 
-  if (segments[0] === "boutique" && segments[1]) return <PageOuverture id={segments[1]} />;
+  if (segments[0] === "boutique" && segments[1]) return <Suspense fallback={<Attente />}><PageOuverture id={segments[1]} /></Suspense>;
   switch (segments[0]) {
     case undefined: return <PageAccueil />;
     case "boutique": return <PageBoutique />;
@@ -261,6 +265,7 @@ function Coque() {
       chargerSucces();
       chargerMissions();
       chargerProfil();
+      chargerOuverture();
       // Puis les illustrations : le cœur décodé, le reste seulement téléchargé,
       // par vagues (voir src/lib/prechargement.js).
       prechargerImages(BASE, BOOSTERS.map((b) => b.sachet).filter(Boolean), { annule: () => annule });
