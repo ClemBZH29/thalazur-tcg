@@ -528,7 +528,10 @@ export default function PageSaison() {
   const duJour = portes.find((p) => p.aujourdhui);
   const derniere = portes.find((p) => p.k === portes.length);
   // `nuit` tant que la dernière porte attend ; une fois ouverte, Mendares ne la réclame plus.
+  // Après la dernière porte, pendant la prolongation des défis : la voix de
+  // la grâce, sauf pour saluer un défi rempli.
   const humeur = defisFinis ? "grace" : jour === s.fin ? (derniere?.ouverte ? "nuitOuverte" : "nuit")
+    : jour > s.fin && !defi?.atteint ? "grace"
     : defi?.reclame ? "defiFait" : defi?.atteint ? "defiPret" : "accueil";
   const aRattraper = portes.filter((p) => p.ouvrable && !p.aujourdhui).length;
   const allerPorte = () => {
@@ -562,7 +565,9 @@ export default function PageSaison() {
         <div className="ssn-tete">
           <div>
             <h1 tabIndex={-1}>{s.nom}</h1>
-            <p className="ssn-sous">Une porte chaque soir, du {date(s.debut)} au {date(s.fin)}. Tout s'ouvre jusqu'au {date(s.grace)}.</p>
+            <p className="ssn-sous">Une porte chaque soir, du {date(s.debut)} au {date(s.fin)}. {s.finDefis && s.finDefis !== s.fin
+              ? <>Défis et chasse aux Kobolds jusqu'au {date(s.finDefis)}, portes ouvrables jusqu'au {date(s.grace)}.</>
+              : <>Tout s'ouvre jusqu'au {date(s.grace)}.</>}</p>
           </div>
           {s.scene?.eclipse && <span className="ssn-eclipse" aria-hidden="true" />}
           {duJour?.ouvrable && (

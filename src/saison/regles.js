@@ -60,8 +60,11 @@ export function reliquesPromo(artefacts, jour, saisons = SAISONS) {
 /** Le rang du jour dans la saison : 1 le premier jour. Peut dépasser les portes (grâce). */
 export const numero = (s, jour) => ecartJours(s.debut, jour) + 1;
 
+/** Le dernier jour des défis et de la chasse : `finDefis`, sinon `fin`. */
+export const finDefis = (s) => s.finDefis || s.fin;
+
 /** La saison a-t-elle encore des défis ce jour-là ? */
-export const enDefis = (s, jour) => s.debut <= jour && jour <= s.fin;
+export const enDefis = (s, jour) => s.debut <= jour && jour <= finDefis(s);
 
 /** Millisecondes jusqu'à minuit local, pour le compte à rebours du défi. */
 export function avantMinuit(d = new Date()) {
@@ -115,17 +118,31 @@ export function defiPrevu(s, k, ctx) {
 
 const avecN = (texte, n) => texte.replaceAll("{n}", n.toLocaleString("fr-FR")).replaceAll("{s}", n > 1 ? "s" : "");
 
+/**
+ * La cible d'un défi confié : celle du barème du jour si le défi est bien
+ * celui du barème (même type), sinon celle qu'il portait en étant confié.
+ * Un barème corrigé en cours de journée s'applique ainsi au défi déjà
+ * confié, sans toucher à `depart` : ce qui est déjà fait reste compté
+ * (23/12/2026, défi du jour à 4 commandes au lieu de 5).
+ */
+export function cibleDefi(s, D) {
+  const prevu = s.defis[D.k - 1];
+  return prevu && prevu.type === D.type ? prevu.n : D.n;
+}
+
 /** Le défi confronté aux compteurs du moment. */
 export function jugerDefi(s, D, mesures) {
   if (!D) return null;
   const t = TYPE_PAR_ID[D.type];
-  const valeur = Math.max(0, Math.min(D.n, (mesures[t.mesure] || 0) - (D.depart || 0)));
+  const n = cibleDefi(s, D);
+  const valeur = Math.max(0, Math.min(n, (mesures[t.mesure] || 0) - (D.depart || 0)));
   return {
     ...D,
-    quoi: avecN(t.quoi, D.n),
+    n,
+    quoi: avecN(t.quoi, n),
     mode: t.mode,
     valeur,
-    atteint: valeur >= D.n,
+    atteint: valeur >= n,
     recompense: s.defi,
   };
 }
@@ -328,7 +345,7 @@ export { SAISON_PAR_ID };
 
 /* ── La chasse communautaire ─────────────────────────────────────────────── */
 
-/** Les Kobolds se joignent aux combats pendant les défis (01/12 au 25/12). */
+/** Les Kobolds se joignent aux combats pendant les défis (`debut` à `finDefis`). */
 export const chasseOuverte = (s, jour) => !!s?.communaute && enDefis(s, jour);
 
 /** Ajoute les Kobolds abattus d'une descente (pendant la chasse seulement). */

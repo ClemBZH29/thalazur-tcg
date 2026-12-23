@@ -27,10 +27,9 @@ const passer = (e, d) => mettreAJourSaisons(e, { mesures: mesuresMissions(e), ct
 describe("le barème", () => {
   test("une porte et un défi par jour, du début à la fin", () => {
     for (const s of SAISONS) {
-      const jours = ecartJours(s.debut, s.fin) + 1;
-      expect(s.portes).toHaveLength(jours);
-      expect(s.defis).toHaveLength(jours);
-      expect(s.debut <= s.fin && s.fin <= s.grace).toBe(true);
+      expect(s.portes).toHaveLength(ecartJours(s.debut, s.fin) + 1);
+      expect(s.defis).toHaveLength(ecartJours(s.debut, s.finDefis || s.fin) + 1);
+      expect(s.debut <= s.fin && s.fin <= (s.finDefis || s.fin) && (s.finDefis || s.fin) <= s.grace).toBe(true);
     }
   });
   test("chaque défi est un type de mission connu", () => {
@@ -192,10 +191,25 @@ describe("le défi du jour", () => {
     const e = mettreAJourSaisons(joueur(), { mesures: mesuresMissions(joueur()), ctx: { ...ctx, pnj: 0 }, maintenant: le(2) });
     expect(lireSaison(e, S).defi.type).toBe(S.secours.type);
   });
-  test("pas de défi pendant la grâce", () => {
+  test("des défis jusqu'au 31/12, plus rien ensuite", () => {
     let e = passer(joueur(), le(25));
     e = passer(e, le(26));
+    expect(lireSaison(e, S).defi).toMatchObject({ jour: jourDe(26), k: 26 });
+    e = passer(e, le(31));
+    expect(lireSaison(e, S).defi).toMatchObject({ jour: jourDe(31), k: 31 });
+    e = passer(e, new Date(2027, 0, 1, 10));
     expect(lireSaison(e, S).defi).toBeNull();
+  });
+  test("une cible baissée au barème vaut pour le défi déjà confié, sans perdre l'avancée", () => {
+    // Confié le 23/12 avec l'ancienne cible (5 commandes), 4 déjà livrées.
+    const confie = { jour: jourDe(23), k: 23, type: "commandes", n: 5, depart: 10, reclame: false };
+    let e = { ...joueur(), stats: { ...joueur().stats, commandes: 14 } };
+    e = { ...e, saisons: { [S.id]: { ...lireSaison(e, S), defi: confie, cree: "2026-12-01" } } };
+    const vu = evaluerSaison(e, S, { jour: jourDe(23), mesures: mesuresMissions(e) }).defi;
+    expect(vu).toMatchObject({ n: 4, valeur: 4, atteint: true, quoi: "Livrer 4 commandes à Tafix" });
+    const avant = po(e);
+    e = reclamerDefi(e, S, { jour: jourDe(23), mesures: mesuresMissions(e), cartes: CARTES });
+    expect(po(e)).toBe(avant + 50);
   });
   test("dix défis : un booster ; vingt : la quatrième carte promo", () => {
     let e = { ...joueur(), boosters: { troupe: 0 } };
