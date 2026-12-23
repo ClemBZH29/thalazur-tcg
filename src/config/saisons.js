@@ -66,8 +66,12 @@ export const SAISONS = [
     promo: "saison",
     // Jours locaux, comme les missions : minuit à l'heure du joueur.
     debut: "2026-12-01",
-    // Dernier défi et dernière porte : la nuit du Solstice.
+    // Dernière porte : la nuit du Solstice.
     fin: "2026-12-25",
+    // Dernier défi et fin de la chasse aux Kobolds (23/12/2026, Clément :
+    // prolongés jusqu'au bout de la grâce, au lieu de s'arrêter le 25/12).
+    // Absent, c'est `fin`.
+    finDefis: "2026-12-31",
     // Les portes restent ouvrables jusqu'à ce jour inclus ; l'onglet s'efface après.
     grace: "2026-12-31",
     // Portes manquées rouvertes chaque jour, en plus de celle du jour, grâce comprise.
@@ -98,13 +102,19 @@ export const SAISONS = [
       { sachets: 2 },                       // 24/12, la veillée
       { cosmetique: "solstice-noir" },      // 25/12, la nuit du Solstice
     ],
-    // Un défi par jour. Les cibles reprennent celles des missions du jour.
+    // Un défi par jour, du premier jour à `finDefis`. Les cibles reprennent
+    // celles des missions du jour. Le 23/12 : 4 commandes au lieu de 5
+    // (23/12/2026, Clément) ; un défi déjà confié se juge sur la cible du
+    // barème (`cibleDefi`), sans rien perdre de ce qui est déjà livré.
     defis: [
       d("boosters", 2), d("descentes", 1), d("commandes", 3), d("ventes", 5), d("expeditions", 1),
       d("nouvelles", 2), d("gardiens", 2), d("dissous", 10), d("boosters", 3), d("commandes", 4),
       d("descentes", 1), d("ventes", 8), d("expeditions", 2), d("gardiens", 2), d("boosters", 2),
       d("dissous", 15), d("commandes", 3), d("descentes", 2), d("ventes", 5), d("nouvelles", 2),
-      d("gardiens", 3), d("expeditions", 1), d("commandes", 5), d("boosters", 3), d("descentes", 1),
+      d("gardiens", 3), d("expeditions", 1), d("commandes", 4), d("boosters", 3), d("descentes", 1),
+      // 26 à 31/12, la prolongation.
+      d("ventes", 5), d("expeditions", 1), d("commandes", 3), d("gardiens", 2), d("boosters", 2),
+      d("descentes", 1),
     ],
     // La disposition du calendrier, comme un calendrier de l'Avent : les
     // numéros dans le désordre, chaque case à la taille de ce qu'elle cache.
@@ -144,7 +154,7 @@ export const SAISONS = [
       { n: 20, recompense: { carte: 4 } },
     ],
     // La chasse communautaire (docs/conception/saison.md) : pendant les
-    // défis, un Kobold du Solstice peut s'ajouter aux adversaires d'un combat
+    // défis (jusqu'à `finDefis`), un Kobold du Solstice peut s'ajouter aux adversaires d'un combat
     // du Donjon (hors mimique). Ceux qu'on abat remplissent une jauge commune
     // à tous les joueurs ; ses paliers se réclament jusqu'à la fin de la
     // grâce, par qui a dépensé `ticketsRequis` tickets de l'infini pendant

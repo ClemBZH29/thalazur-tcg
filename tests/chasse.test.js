@@ -62,12 +62,14 @@ describe("la jauge et ses paliers", () => {
   const jour = "2026-12-10";
   const e0 = etatVide();
 
-  test("la chasse court pendant les défis, pas pendant la grâce", () => {
+  test("la chasse court pendant les défis, pas après", () => {
     expect(chasseOuverte(s, "2026-11-30")).toBe(false);
     expect(chasseOuverte(s, "2026-12-01")).toBe(true);
     expect(chasseOuverte(s, "2026-12-25")).toBe(true);
-    expect(chasseOuverte(s, "2026-12-27")).toBe(false);
-    expect(compterKobolds(e0, s, 3, { jour: "2026-12-28" })).toBe(e0);
+    // Prolongée jusqu'au 31/12 (23/12/2026).
+    expect(chasseOuverte(s, "2026-12-31")).toBe(true);
+    expect(chasseOuverte(s, "2027-01-01")).toBe(false);
+    expect(compterKobolds(e0, s, 3, { jour: "2027-01-01" })).toBe(e0);
   });
 
   test("un palier se réclame avec la jauge franchie et cinq tickets dépensés", () => {

@@ -44,6 +44,21 @@ lui, ne se rattrape pas : c'est ce qui garde sa valeur à la présence
 quotidienne, et c'est pourquoi la récompense la plus rare (la quatrième carte
 promo) est au palier de 20 défis sur 25 (cinq jours de marge).
 
+### La prolongation des défis (23/12/2026)
+
+Décision de Clément : les défis et la chasse aux Kobolds courent jusqu'au
+**31/12** (`finDefis`), au lieu de s'arrêter avec la dernière porte du 25/12.
+Les portes, elles, ne changent pas. Six défis s'ajoutent au barème (26 au
+31/12), soit 31 en tout : le palier de 20 garde onze jours de marge. Du 26 au
+31, Mendares parle avec la voix de la grâce, sauf pour saluer un défi rempli.
+
+Le même jour, le défi du 23/12 passe de 5 à 4 commandes à Tafix. Un défi déjà
+confié se juge sur la cible du barème du jour quand le type est le même
+(`cibleDefi`, src/saison/regles.js) : `depart` ne bouge pas, donc les
+commandes déjà livrées restent comptées, et qui en avait livré quatre peut
+réclamer tout de suite. Le barème peut ainsi être corrigé en cours de journée
+sans migration de la sauvegarde.
+
 ## Le barème du Solstice Noir (`src/config/saisons.js`)
 
 | Portes | Récompense |
@@ -251,7 +266,7 @@ l'oreille. Le mouvement réduit (profil) coupe rayons, éclats et secousse.
 Événement communautaire du Solstice, validé par Clément le 19/11/2026
 (`communaute`, src/config/saisons.js).
 
-**Au Donjon.** Du 01/12 au 25/12 (les jours de défis), un Kobold du Solstice
+**Au Donjon.** Du 01/12 au 31/12 (les jours de défis, prolongés le 23/12/2026), un Kobold du Solstice
 (carte promo n° 1) peut se joindre à un combat : 20 % de chances par combat,
 gardiens et élites compris, jamais aux mimiques, au plus un. C'est un
 adversaire comme les autres, à la force de l'étage (décision de Clément : pas
